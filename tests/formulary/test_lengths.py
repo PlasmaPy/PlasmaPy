@@ -146,6 +146,17 @@ class TestGyroradius:
 
             gyroradius(*args, **kwargs)
 
+    def test_missing_velocity_inputs(self) -> None:
+        """Perpendicular velocity must be specified."""
+        message = (
+            "gyroradius requires perpendicular velocity information. Provide "
+            "one of the keyword arguments Vperp, T, or lorentzfactor."
+        )
+        with pytest.raises(TypeError, match=message):
+            gyroradius(B=[1, 2] * u.T, particle=["p+", "e-"])
+        result = gyroradius(1 * u.T, particle="e-", Vperp=1e6 * u.m / u.s)
+        assert np.isfinite(result)
+
     @pytest.mark.parametrize(
         ("args", "kwargs", "nan_mask"),
         [

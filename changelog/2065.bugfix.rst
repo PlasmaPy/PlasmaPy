@@ -1,0 +1,2 @@
+Improved the error message from `~plasmapy.formulary.lengths.gyroradius` when
+perpendicular velocity information is not provided.

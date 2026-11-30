@@ -95,7 +95,7 @@ lambdaD_ = Debye_length
 
 
 @validate_quantities(
-    Vperp={"can_be_nan": True},  # none_shall_pass
+    Vperp={"units": u.m / u.s, "can_be_nan": True, "none_shall_pass": True},
     T={
         "can_be_nan": True,
         "equivalencies": u.temperature_energy(),
@@ -108,9 +108,9 @@ def gyroradius(
     B: u.Quantity[u.T],
     particle: ParticleLike,
     *,
-    Vperp: u.Quantity[u.m / u.s] = np.nan * u.m / u.s,
+    Vperp: u.Quantity[u.m / u.s] = None,
     T: u.Quantity[u.K] = None,
-    lorentzfactor=np.nan,
+    lorentzfactor=None,
     relativistic: bool = True,
     mass_numb: int | None = None,
     Z: float | None = None,
@@ -174,6 +174,10 @@ def gyroradius(
 
     `ValueError`
         If any argument contains invalid values.
+
+    `TypeError`
+        If none of ``Vperp``, ``T``, or ``lorentzfactor`` are provided to
+        specify perpendicular velocity.
 
     Warns
     -----
@@ -248,12 +252,22 @@ def gyroradius(
     >>> gyroradius(B=10 * u.uG, particle="p+", lorentzfactor=3e6).to("pc")
     <Quantity 0.30428378 pc>
     """
+    velocity_inputs_not_provided = (
+        Vperp is None and T is None and lorentzfactor is None
+    )
+
     if T is None:
         T = np.nan * u.K
 
+    if Vperp is None:
+        Vperp = np.nan * u.m / u.s
+
+    lorentzfactor_in = lorentzfactor
+    if lorentzfactor is None:
+        lorentzfactor = np.nan
+
     # Determine output shape and broadcast inputs accordingly
     target_shape = np.broadcast(T, Vperp, lorentzfactor, particle).shape  # ty:ignore[invalid-argument-type]
-    lorentzfactor_in = lorentzfactor
     lorentzfactor = np.array(np.broadcast_to(lorentzfactor, target_shape))
     Vperp = np.array(np.broadcast_to(Vperp, target_shape, subok=True), subok=True)
     T = np.array(np.broadcast_to(T, target_shape, subok=True), subok=True)
@@ -280,23 +294,36 @@ def gyroradius(
             stacklevel=2,
         )
 
-    # Check if V and T are both missing at any position but lorentzfactor is not scalar
-    if np.any(~isfinite_Vperp & ~isfinite_T) and not np.isscalar(lorentzfactor_in):
-        raise ValueError(
-            "Inferring velocity(s) from more than one Lorentz "
-            "factor is not currently supported",
-        )
-
     # In the positions where Vperp is missing but T is given, calculate the thermal speed
     if np.any(isfinite_T):
         Vperp[isfinite_T] = speeds.thermal_speed(T[isfinite_T], particle=particle)
     isfinite_Vperp = np.isfinite(Vperp)
 
+    if velocity_inputs_not_provided and np.any(~isfinite_Vperp):
+        raise TypeError(
+            "gyroradius requires perpendicular velocity information. Provide "
+            "one of the keyword arguments Vperp, T, or lorentzfactor.",
+        )
+
+    # Check if V and T are both missing at any position but lorentzfactor is not scalar
+    if (
+        np.any(~isfinite_Vperp & ~isfinite_T)
+        and lorentzfactor_in is not None
+        and not np.isscalar(lorentzfactor_in)
+    ):
+        raise ValueError(
+            "Inferring velocity(s) from more than one Lorentz "
+            "factor is not currently supported",
+        )
+
     # In the positions where Vperp is still missing, calculate Vperp from lorentzfactor
     if np.any(~isfinite_Vperp):
+        lorentzfactor_for_vperp = (
+            np.nan if lorentzfactor_in is None else lorentzfactor_in
+        )
         Vperp[~isfinite_Vperp] = RelativisticBody(
             particle,
-            lorentz_factor=lorentzfactor_in,
+            lorentz_factor=lorentzfactor_for_vperp,
         ).velocity
 
     # Calculate the final lorentzfactor
