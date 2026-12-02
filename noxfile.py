@@ -185,26 +185,46 @@ def validate_lockfile(session: nox.Session) -> None:
     This check is normally performed locally when running pre-commit or
     prek. Because pre-commit.ci blocks network access, this check is
     instead done in CI via a GitHub workflow that calls this session.
+
+    In CI, this session fails if uv.lock is out of date. When run
+    locally, this session updates uv.lock if it is out of date.
     """
+    uv_lock_check = ("uv", "lock", "--check", "--no-progress")
+
     if RUNNING_ON_CI:
-        errmsg = (
-            "The Python environments in file 'uv.lock' are inconsistent "
-            "with the requirements defined in 'pyproject.toml'. "
-            "After installing Nox, this problem can be fixed by running "
-            "`nox -s validate_lockfile` in the top-level directory of "
-            "your clone of PlasmaPy, and then pushing the updated "
-            "'uv.lock' to GitHub. "
-        )
+        try:
+            session.run(*uv_lock_check)
+        except nox.command.CommandFailed:
+            session.error(
+                "The Python environments in file 'uv.lock' are inconsistent "
+                "with the requirements defined in 'pyproject.toml'. "
+                "After installing Nox, this problem can be fixed by running "
+                "`nox -s validate_lockfile` in the top-level directory of "
+                "your clone of PlasmaPy, and then pushing the updated "
+                "'uv.lock' to GitHub.",
+            )
+        return
+
+    try:
+        session.run(*uv_lock_check, silent=True)
+    except nox.command.CommandFailed:
+        pass
     else:
-        errmsg = (
-            "File 'uv.lock' has been updated for consistency with the "
-            "requirements defined in 'pyproject.toml'."
-        )
+        session.log("✅ File 'uv.lock' is consistent with 'pyproject.toml'.")
+        return
 
     try:
         session.run("uv", "lock", "--no-progress")
     except nox.command.CommandFailed:
-        session.error(errmsg)
+        session.error(
+            "File 'uv.lock' could not be updated because the requirements "
+            "defined in 'pyproject.toml' could not be resolved.",
+        )
+
+    session.log(
+        "🔄 File 'uv.lock' has been updated for consistency with the "
+        "requirements defined in 'pyproject.toml'.",
+    )
 
 
 # Define pytest flags that are only sometimes used. Define flags that
