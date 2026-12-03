@@ -110,7 +110,7 @@ class AbstractGrid(ABC):
     # A named tuple describing a key recognized by PlasmaPy to correspond to
     # a particular physical quantity
     RecognizedQuantity = namedtuple(
-        "RecognizedQuantities",  # ty:ignore[mismatched-type-name]
+        "RecognizedQuantities",  # ty:ignore[mismatched-type-name]  # ty: ignore[unknown-rule-in-ignore-comment]
         ["key", "description", "unit"],
     )
 
@@ -673,10 +673,10 @@ class AbstractGrid(ABC):
             # `quantity.value` instead of `quantity` in the creation of
             # this DataArray.
             data = xr.DataArray(
-                quantity.value,
+                quantity.value,  # ty: ignore[missing-union-attribute]
                 dims=dims,
                 coords=coords,
-                attrs={"unit": quantity.unit},
+                attrs={"unit": quantity.unit},  # ty: ignore[missing-union-attribute]
             )
 
             self.ds[key] = data

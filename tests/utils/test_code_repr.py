@@ -352,7 +352,7 @@ def test__code_repr_of_ndarray(array_inputs, max_items, expected) -> None:
         )
 
 
-quantity_case = namedtuple("QuantityTestCases", ("quantity", "expected"))  # ty:ignore[mismatched-type-name]
+quantity_case = namedtuple("QuantityTestCases", ("quantity", "expected"))  # ty:ignore[mismatched-type-name]  # ty: ignore[unknown-rule-in-ignore-comment]
 
 
 @pytest.mark.parametrize(
