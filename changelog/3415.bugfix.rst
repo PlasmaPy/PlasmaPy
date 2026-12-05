@@ -1,0 +1,1 @@
+``copy.copy`` now works on a `~plasmapy.particles.particle_collections.ParticleList`; it used to raise a `KeyError`.
