@@ -7,6 +7,7 @@ from contextlib import nullcontext as does_not_raise
 
 import numpy as np
 import pytest
+from scipy.stats import linregress
 
 import plasmapy.analysis.fit_functions as ffuncs
 
@@ -569,6 +570,20 @@ class TestFFLinear(BaseFFTests):
             x_term = (m * x_err) ** 2
             err += x_term
         return np.sqrt(err)
+
+    def test_curve_fit_noisy_list_input(self) -> None:
+        """Test uncertainties from `curve_fit` on noisy data given as lists."""
+        xdata = list(range(10))
+        noise = [0.3, -0.5, 0.2, 0.8, -0.7, 0.1, 0.4, -0.3, 0.6, -0.2]
+        ydata = [2 * x + 1 + n for x, n in zip(xdata, noise, strict=True)]
+
+        ff_obj = self.ff_class()
+        ff_obj.curve_fit(xdata, ydata)
+
+        results = linregress(xdata, ydata)
+        np.testing.assert_allclose(
+            ff_obj.param_errors, (results.stderr, results.intercept_stderr)
+        )
 
     @pytest.mark.parametrize(
         ("params", "param_errors", "root", "root_err", "conditional"),
