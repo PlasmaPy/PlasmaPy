@@ -14,7 +14,7 @@ from collections import namedtuple
 
 import numpy as np
 
-_run_moment_tuple = namedtuple("Running_Moment", ["run_moment", "time"])  # ty:ignore[mismatched-type-name]
+_run_moment_tuple = namedtuple("Running_Moment", ["run_moment", "time"])  # ty:ignore[mismatched-type-name]  # ty: ignore[unknown-rule-in-ignore-comment]
 
 
 def running_mean(signal, radius: int):  # noqa: ANN201
