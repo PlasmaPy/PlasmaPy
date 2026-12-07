@@ -7,7 +7,6 @@ from contextlib import nullcontext as does_not_raise
 
 import numpy as np
 import pytest
-from scipy.stats import linregress
 
 import plasmapy.analysis.fit_functions as ffuncs
 
@@ -580,10 +579,8 @@ class TestFFLinear(BaseFFTests):
         ff_obj = self.ff_class()
         ff_obj.curve_fit(xdata, ydata)
 
-        results = linregress(xdata, ydata)
-        np.testing.assert_allclose(
-            ff_obj.param_errors, (results.stderr, results.intercept_stderr)
-        )
+        _, cov = np.polyfit(xdata, ydata, 1, cov=True)
+        np.testing.assert_allclose(np.array(ff_obj.param_errors), np.sqrt(np.diag(cov)))
 
     @pytest.mark.parametrize(
         ("params", "param_errors", "root", "root_err", "conditional"),
