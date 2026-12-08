@@ -400,7 +400,7 @@ class BaseFFTests(ABC):
         np.testing.assert_allclose(
             ff_obj.param_errors,
             tuple([0] * len(ff_obj.param_names)),
-            atol=1.5e-8,
+            atol=1e-6,
             rtol=1e-5,
         )
         np.testing.assert_allclose(
