@@ -344,7 +344,7 @@ lint.extend-per-file-ignores."docs/notebooks/analysis/nullpoint.ipynb" = [ "D103
 lint.extend-per-file-ignores."docs/notebooks/analysis/swept_langmuir/find_floating_potential.ipynb" = [ "FBT003" ]
 lint.extend-per-file-ignores."docs/notebooks/diagnostics/charged_particle_radiography_film_stacks.ipynb" = [
   "B007",
-  "PTH123"
+  "PTH123",
 ]
 lint.extend-per-file-ignores."docs/notebooks/diagnostics/charged_particle_radiography_particle_tracing.ipynb" = [
   "D103",
