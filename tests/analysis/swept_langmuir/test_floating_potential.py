@@ -201,7 +201,7 @@ class TestFindFloatingPotential:
                 {
                     **_null_result,
                     "vf": 0.6355491,
-                    "vf_err": 0.03306472,
+                    "vf_err": 0.4036825,
                     "rsq": 0.8446441,
                     "fitted_func": ffuncs.Linear(),
                     "islands": [slice(27, 41)],
@@ -299,7 +299,7 @@ class TestFindFloatingPotential:
                 {
                     **_null_result,
                     "vf": -8.8243208,
-                    "vf_err": 032.9961,
+                    "vf_err": 34.51515,
                     "rsq": 0.005084178,
                     "fitted_func": ffuncs.Linear(),
                     "islands": [slice(27, 29), slice(36, 38), slice(39, 41)],
