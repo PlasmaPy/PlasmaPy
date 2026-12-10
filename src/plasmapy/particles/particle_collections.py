@@ -191,6 +191,12 @@ class ParticleList(collections.UserList):
     def __init__(self, particles: Iterable | None = None) -> None:
         self._data = self._list_of_particles_and_custom_particles(particles)
 
+    def __copy__(self):  # noqa: D105
+        copied = ParticleList.__new__(type(self))
+        copied.__dict__.update(self.__dict__)
+        copied.__dict__["_data"] = self._data[:]
+        return copied
+
     @staticmethod
     def _cast_other_as_particle_list(other):
         if isinstance(other, ParticleList):

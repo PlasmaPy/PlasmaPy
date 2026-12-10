@@ -1,5 +1,7 @@
 """Tests for particle collections."""
 
+import copy
+
 import astropy.units as u
 import numpy as np
 import pytest
@@ -117,6 +119,33 @@ def test_particle_list_len() -> None:
     original_list = ["n", "p", "e-"]
     particle_list = ParticleList(original_list)
     assert len(particle_list) == len(original_list)
+
+
+def test_particle_list_copy(various_particles) -> None:
+    """Test that `copy.copy` returns a shallow copy of a `ParticleList`."""
+    copied = copy.copy(various_particles)
+
+    assert isinstance(copied, ParticleList)
+    assert copied.data == various_particles.data
+    assert copied.data is not various_particles.data
+    assert all(
+        copied_particle is original_particle
+        for copied_particle, original_particle in zip(
+            copied, various_particles, strict=True
+        )
+    )
+
+    deep_copied = copy.deepcopy(various_particles)
+    assert deep_copied.data == various_particles.data
+    assert all(
+        deep_copied_particle is not original_particle
+        for deep_copied_particle, original_particle in zip(
+            deep_copied, various_particles, strict=True
+        )
+    )
+
+    copied.append("p+")
+    assert len(copied) == len(various_particles) + 1
 
 
 def test_particle_list_append(various_particles) -> None:
