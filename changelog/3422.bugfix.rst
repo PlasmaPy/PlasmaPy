@@ -1,0 +1,3 @@
+Fixed ``copy.copy`` for ``ParticleList``, which raised ``KeyError: 'data'``
+because the items are stored in ``_data`` rather than ``data``
+(see :issue:`3414`).
