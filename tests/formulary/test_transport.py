@@ -287,6 +287,21 @@ class Test_classical_transport:
         )
         assert_quantity_allclose(ct_override.m_i, particle_mass("He-4 2+"))
 
+        # Charged non-atomic particles without an element/isotope retain their particle mass
+        ct_muon = ClassicalTransport(
+            T_e=1e6 * u.K,
+            n_e=1e20 * u.m**-3,
+            T_i=1e6 * u.K,
+            n_i=1e20 * u.m**-3,
+            ion="mu+",
+            Z=2,
+            coulomb_log_ei=15.0,
+            coulomb_log_ii=15.0,
+            hall_e=0.0,
+            hall_i=0.0,
+        )
+        assert_quantity_allclose(ct_muon.m_i, particle_mass("mu+"))
+
     @pytest.mark.filterwarnings("ignore::plasmapy.utils.exceptions.RelativityWarning")
     def test_coulomb_log_warnings(self) -> None:
         """Should warn CouplingWarning if coulomb log is near 1"""
