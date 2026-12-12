@@ -281,6 +281,11 @@ class ParticleList(collections.UserList):
         """
         return self._data
 
+    def __copy__(self) -> "ParticleList":  # noqa: D105
+        # collections.UserList.__copy__ looks for the list in the instance
+        # attribute ``data``, but here it is stored in ``_data``.
+        return ParticleList(self.data)
+
     def extend(self, iterable: Iterable[ParticleLike]) -> None:  # ty:ignore[invalid-method-override]
         """
         Extend the sequence by appending |particle-like| elements from
