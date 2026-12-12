@@ -13,7 +13,7 @@ __all__ = [
 
 import astropy.units as u
 import numpy as np
-from scipy.special import gamma
+from scipy.special import gamma, gammaln
 
 from plasmapy.formulary.speeds import kappa_thermal_speed, thermal_speed
 from plasmapy.particles import ParticleLike, particle_input
@@ -1023,7 +1023,7 @@ def kappa_velocity_1D(  # noqa: ANN201, PLR0917
     # calculating distribution function
     expTerm = (1 + vSq / (kappa * vThSq)) ** (-kappa)
     coeff1 = 1 / (np.sqrt(np.pi) * kappa ** (3 / 2) * vTh)
-    coeff2 = gamma(kappa + 1) / (gamma(kappa - 1 / 2))
+    coeff2 = np.exp(gammaln(kappa + 1) - gammaln(kappa - 1 / 2))
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
@@ -1204,7 +1204,7 @@ def kappa_velocity_3D(  # noqa: ANN201, PLR0917
     # calculating distribution function
     expTerm = (1 + vSq / (kappa * vThSq)) ** (-(kappa + 1))
     coeff1 = 1 / (2 * np.pi * (kappa * vThSq) ** (3 / 2))
-    coeff2 = gamma(kappa + 1) / (gamma(kappa - 1 / 2) * gamma(3 / 2))
+    coeff2 = np.exp(gammaln(kappa + 1) - gammaln(kappa - 1 / 2)) / gamma(3 / 2)
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_3D
