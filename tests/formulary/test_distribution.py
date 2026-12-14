@@ -1509,3 +1509,23 @@ class Test_kappa_velocity_3D:
                 vz_drift=self.vz_drift2.value,
                 units="Lorem ipsum",
             )
+
+
+def test_kappa_distributions_large_kappa_limit() -> None:
+    """
+    Test that the kappa distributions are finite for very large ``kappa``,
+    and tend to the corresponding Maxwellian distributions.
+    """
+    T = 1e6 * u.K
+    v = 1e6 * u.m / u.s
+    kwargs = {"T": T, "particle": "e-"}
+    np.testing.assert_allclose(
+        kappa_velocity_1D(v, kappa=1e6, **kwargs).value,
+        Maxwellian_1D(v, **kwargs).value,
+        rtol=1e-4,
+    )
+    np.testing.assert_allclose(
+        kappa_velocity_3D(v, 0 * v, 0 * v, kappa=1e6, **kwargs).value,
+        Maxwellian_velocity_3D(v, 0 * v, 0 * v, **kwargs).value,
+        rtol=1e-4,
+    )
