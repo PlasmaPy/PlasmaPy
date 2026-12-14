@@ -34,10 +34,10 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 ## Style
 
 - Lint changed files with `uvx pre-commit run --files <files>`, or every file with `uvx pre-commit run --all-files`.
-- Use SI units.
 
 ## Units and particles
 
+- Use SI units.
 - Represent physical quantities with `astropy.units` (usually imported as
   `u`; e.g., `5 * u.m`). Keep operations unit-aware and convert with
   `.to(...)`.
