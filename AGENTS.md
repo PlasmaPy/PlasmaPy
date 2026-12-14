@@ -77,7 +77,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Add `-m "not slow"` to skip tests marked with `@pytest.mark.slow`.
 - Doctests run only when `--doctest-modules` is given, e.g., `uv run pytest --doctest-modules src/plasmapy/formulary/speeds.py`. The `tests` Nox session runs doctests only with the newest supported version of Python.
 - Warnings are treated as errors during tests (see `filterwarnings` in `pyproject.toml`), so a new warning will make a test fail.
-- Fix any test errors until all tests are passing.
+- Fix test failures caused by your changes. Don't loosen tolerances or change expected values only to make a test pass. Report test failures that existed before your changes rather than fixing them unasked.
 
 ## Static type checking
 
