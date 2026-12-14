@@ -50,8 +50,8 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Use `@particle_input` when a function should accept particle-like
   values and convert them to particle objects. Annotate each relevant
   parameter with `ParticleLike` or `ParticleListLike`; use `require`,
-  `any_of`, or `exclude` for category constraints. Avoid implicit
-  default particle assumptions.
+  `any_of`, or `exclude` for category constraints. Don't add default
+  values such as `"p+"` to new particle parameters.
 - Use `@validate_quantities` to validate units and value constraints and
   convert `Quantity` arguments or configured return values to requested
   units. Prefer type annotations for expected units, and use decorator
