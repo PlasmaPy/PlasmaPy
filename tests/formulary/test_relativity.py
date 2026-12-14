@@ -314,6 +314,11 @@ def test_relativistic_body_with_multiple_particles_and_velocities() -> None:
 def test_relativistic_body_into_string(function) -> None:
     """Test that `repr` and `str` work on RelativisticBody."""
     relativistic_body = RelativisticBody("p+", V=5.0 * u.m / u.s)
-    expected = "RelativisticBody(p+, 5.0 m / s)"
     actual = function(relativistic_body)
-    assert actual == expected
+    prefix, suffix = "RelativisticBody(p+, ", " m / s)"
+    assert actual.startswith(prefix)
+    assert actual.endswith(suffix)
+    # The velocity is recomputed from the momentum, so its last digit
+    # can differ between platforms (e.g., 5.000000000000002 on Windows).
+    speed = float(actual.removeprefix(prefix).removesuffix(suffix))
+    assert speed == pytest.approx(5.0, rel=1e-14)
