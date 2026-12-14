@@ -35,9 +35,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 ## Units and particles
 
 - Use SI units.
-- Represent physical quantities with `astropy.units` (usually imported as
-  `u`; e.g., `5 * u.m`). Keep operations unit-aware and convert with
-  `.to(...)`.
+- Represent physical quantities with `astropy.units`, imported as `u`.
 - The eV is a unit of energy, so a temperature given in eV must be
   converted with `u.temperature_energy()`. For temperature arguments that
   accept energy units, add a temperature-energy equivalency to that
