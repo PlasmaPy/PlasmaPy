@@ -26,6 +26,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Testing guidelines are in `docs/contributing/testing_guide.rst`.
 - Changelog instructions are in `changelog/README.rst`.
 - Start every commit message with the name of the coding agent in square brackets (e.g., `[Gemini]`, `[Claude]` or `[Copilot]`).
+- Each pull request author's GitHub username must appear in `CITATION.cff` as `alias: <username>`, which is checked by `.github/workflows/check-author-included.yml`. When adding an author, follow the format in `docs/contributing/workflow.rst`. Ask the contributor whether they want to include their given and family names, affiliation, and ORCID iD, and mention that the project encourages contributors to get an ORCID iD. Never guess or look up these details. If you can't ask, add only the `alias` entry and say in the pull request description that the other fields can be added.
 
 ## Style
 
