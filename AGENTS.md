@@ -51,7 +51,8 @@ This file provides context, rules, and guidelines for AI coding assistants worki
   values such as `"p+"` to new particle parameters.
 - Use `@validate_quantities` to validate units and value constraints and
   convert `Quantity` arguments or configured return values to requested
-  units. Prefer type annotations for expected units, and use decorator
+  units. Prefer type annotations for expected units (e.g.,
+  `B: u.Quantity[u.T]` and `-> u.Quantity[u.m / u.s]`), and use decorator
   options for additional value constraints or equivalencies.
 
 ## Documentation
