@@ -60,6 +60,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - The documentation is written in reStructuredText and built with Sphinx.
 - The documentation is built with `uvx nox --session docs`.
 - Use numpydoc style docstrings.
+- For a physics formula, cite its source in the docstring with the reStructuredText role `:cite:t:` (e.g., `` :cite:t:`nrlformulary:2019` ``) and an entry in `docs/bibliography.bib`. Give an equation number only after checking it in the source. Prefer sources with permanent links. State the regime in which the formula is valid (e.g., the energy range or the state of matter), and say whether frequencies are angular frequencies.
 
 ## Changelog
 
