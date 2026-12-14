@@ -2,23 +2,14 @@
 
 ## Description of changes
 
-## AI Usage Disclosure
+## AI usage disclosure
 
-Have you used any AI tools (e.g., ChatGPT, GitHub Copilot, Claude, etc.) to generate any part of this contribution?
+<!-- If you used AI tools (e.g., ChatGPT, GitHub Copilot, Claude), say which tools,
+which parts of this PR they helped with, and how. Example: "Claude Code drafted
+`process_data()`, which I then rewrote and tested; I wrote the docstrings myself." -->
 
-- [ ] **No AI assistance used**
-- [ ] **AI assistance used** (complete the section below)
-
-### If AI was used, please answer the following:
-
-**AI tools used:**
-(e.g., ChatGPT, GitHub Copilot, Claude, etc.)
-
-**Specific areas where AI was used:**
-(e.g., "Code structure in `FILE_NAME.py`", "Docstring improvements", etc.)
-
-**How AI was used:**
-(e.g., "Used ChatGPT to generate an initial version of `process_data()`, then rewrote and tested it")
+- [ ] No AI tools were used.
+- [ ] AI tools were used as follows:
 
 ______________________________________________________________________
 
