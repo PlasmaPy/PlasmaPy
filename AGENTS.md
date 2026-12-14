@@ -74,7 +74,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Changelog
 
-- Add a changelog entry for each pull request, except very minor changes, following `changelog/README.rst`. The file name needs the pull request number. If no pull request exists yet, say so rather than guessing a number.
+- Add a changelog entry for each pull request, except very minor changes, following `changelog/README.rst`. The file name needs the pull request number. If no pull request exists yet, say so rather than guessing a number. Link to functions and modules by their full namespace in single backticks, e.g., `` `~plasmapy.formulary.speeds.Alfven_speed` ``.
 
 ## Testing instructions
 
