@@ -11,7 +11,7 @@
 
   If you did not use AI tools, write "None".
 
-  Please keep AI-assisted changes small, focused and well tested. Large AI-assisted PRs may take much longer to review.
+  Please keep AI-assisted changes small, focused and well tested. Large AI-assisted PRs may take much longer to review. See https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy.
 -->
 
 - [ ] I have reviewed and can explain every change in this PR, including any AI-generated text.
