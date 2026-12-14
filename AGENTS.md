@@ -16,7 +16,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Development environment
 
-- Set up the development environment with `uv venv` followed by `uv sync`.
+- Set up the development environment with `uv sync`.
 - If there is a merge conflict in `uv.lock`, run `uv lock`. If that doesn't work, run `uvx nox --session lock`.
 
 ## Contributor guide
