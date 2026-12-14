@@ -33,6 +33,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Before opening a pull request for an issue, check whether an open pull request already addresses it.
 - When opening a pull request, use the sections in `.github/PULL_REQUEST_TEMPLATE.md`. Fill in "AI Usage Disclosure" as required by the AI Contribution Policy in `docs/contributing/index.rst`: which AI tools were used, which parts of the contribution they helped with, and how. Leave the "Contribution Checklist" boxes for the human contributor to check.
 - Don't open pull requests, post comments or reply to reviews on GitHub unless the contributor asked you to. When you can, show them the text first so they can review it.
+- Keep each pull request focused on one change; large AI-assisted pull requests take longer to review.
 
 ## Style
 
