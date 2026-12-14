@@ -79,4 +79,4 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 ## Static type checking
 
 - Static type checking is performed with `uvx nox --session ty`.
-- Fix static type checking errors when possible, but use `# ty:ignore[rule-name]` with the specific rule name if necessary.
+- If a type checking error can't be fixed, use `# ty:ignore[rule-name]` with the specific rule name.
