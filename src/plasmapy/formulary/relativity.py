@@ -1,6 +1,6 @@
 """Calculation of quantities related to relativity."""
 
-__all__ = ["Lorentz_factor", "relativistic_energy", "RelativisticBody"]
+__all__ = ["Lorentz_factor", "RelativisticBody", "relativistic_energy"]
 
 from numbers import Real
 
@@ -354,7 +354,7 @@ class RelativisticBody:
         -------
         |Particle|, |CustomParticle|, or |ParticleList|
         """
-        return self._particle  # ty:ignore[invalid-return-type]
+        return self._particle  # ty:ignore[invalid-explicit-return]
 
     @property
     @validate_quantities

@@ -610,7 +610,7 @@ class TestIonizationStateCollectionAttributes:
         try:
             self.instance.abundances = new_abundances  # ty:ignore[invalid-assignment]
         except Exception:  # noqa: BLE001
-            pytest(f"Could not set abundances to {new_abundances}.")  # ty:ignore[call-non-callable]
+            pytest(f"Could not set abundances to {new_abundances}.")  # ty:ignore[not-callable]
         else:
             check_abundances_consistency(
                 self.instance.abundances,  # ty:ignore[invalid-argument-type]
@@ -896,7 +896,7 @@ physical_properties = ["charge", "mass"]
 @pytest.mark.parametrize("use_rms_charge", [False, True])
 @pytest.mark.parametrize(("base_particle", "ionic_fractions"), example_ionic_fractions)
 @pytest.mark.parametrize("physical_type", physical_properties)
-def test_average_ion_consistency(
+def test_average_ion_consistency(  # noqa: PLR0917
     base_particle,
     ionic_fractions,
     include_neutrals,

@@ -341,7 +341,7 @@ class AbstractPhysicalParticle(AbstractParticle):
             if arg is None:
                 return set()
             if isinstance(arg, set):
-                return arg  # ty:ignore[invalid-return-type]
+                return arg
             if isinstance(arg, str):
                 return {arg}
             return set(arg[0]) if isinstance(arg[0], tuple | list | set) else set(arg)
@@ -749,11 +749,11 @@ class Particle(AbstractPhysicalParticle):
         isotope = attributes["isotope"]
         ion = attributes["ion"]
 
-        if element:
+        if element:  # ty: ignore[redundant-condition]
             categories.add("element")
-        if isotope:
+        if isotope:  # ty: ignore[redundant-condition]
             categories.add("isotope")
-        if self.element and self._attributes["charge number"]:
+        if self.element and self._attributes["charge number"]:  # ty: ignore[redundant-condition]
             categories.add("ion")
 
         # Element properties
@@ -769,7 +769,7 @@ class Particle(AbstractPhysicalParticle):
 
         attributes["lepton number"] = 0  # ty:ignore[invalid-assignment]
 
-        if isotope:
+        if isotope:  # ty: ignore[redundant-condition]
             this_isotope = _isotopes.data_about_isotopes[isotope]
 
             attributes["baryon number"] = this_isotope["mass number"]
@@ -781,7 +781,7 @@ class Particle(AbstractPhysicalParticle):
             else:
                 attributes["half-life"] = this_isotope.get("half-life")
 
-        if element and not isotope:
+        if element and not isotope:  # ty: ignore[redundant-condition]
             attributes["standard atomic weight"] = this_element.get("atomic mass")
 
         if ion in _special_particles.special_ion_masses:
@@ -870,7 +870,7 @@ class Particle(AbstractPhysicalParticle):
         elif self._attributes["charge number"] is not None:
             self._attributes["charge"] = self._attributes["charge number"] * const.e.si
 
-        if self._attributes["charge number"]:
+        if self._attributes["charge number"]:  # ty: ignore[redundant-condition]
             self._categories.add("charged")
         elif self._attributes["charge number"] == 0:
             self._categories.add("uncharged")
@@ -1027,7 +1027,7 @@ class Particle(AbstractPhysicalParticle):
         >>> deuteron.symbol
         'D 1+'
         """
-        return self._attributes["symbol"]  # ty:ignore[invalid-return-type]
+        return self._attributes["symbol"]  # ty:ignore[invalid-explicit-return]
 
     @property
     def antiparticle(self) -> Self:
@@ -1054,7 +1054,7 @@ class Particle(AbstractPhysicalParticle):
         Particle("n")
         """
         if self.symbol in _special_particles.antiparticles:
-            return Particle(_special_particles.antiparticles[self.symbol])  # ty:ignore[invalid-return-type]
+            return Particle(_special_particles.antiparticles[self.symbol])  # ty:ignore[invalid-explicit-return]
         else:
             raise ParticleError(
                 "The unary operator can only be used for elementary "
@@ -1105,7 +1105,7 @@ class Particle(AbstractPhysicalParticle):
                 "it is not an element or isotope."
             )
             raise InvalidElementError(errmsg)
-        return Particle(self.isotope or self.element, Z=self.atomic_number)  # ty:ignore[invalid-return-type]
+        return Particle(self.isotope or self.element, Z=self.atomic_number)  # ty:ignore[invalid-explicit-return]
 
     @property
     def ionic_symbol(self) -> str | None:
@@ -1146,7 +1146,7 @@ class Particle(AbstractPhysicalParticle):
         >>> hydrogen_atom.roman_symbol
         'H I'
         """
-        if not self._attributes["element"]:
+        if not self._attributes["element"]:  # ty: ignore[redundant-condition]
             return None
         if self._attributes["charge number"] is None:
             raise ChargeError(f"The charge of particle {self} has not been specified.")
@@ -1176,7 +1176,7 @@ class Particle(AbstractPhysicalParticle):
         """
         if not self.element:
             raise InvalidElementError(_category_errmsg(self, "element"))
-        return self._attributes["element name"]  # ty:ignore[invalid-return-type]
+        return self._attributes["element name"]  # ty:ignore[invalid-explicit-return]
 
     @property
     def isotope_name(self) -> str | None:
@@ -1488,7 +1488,7 @@ class Particle(AbstractPhysicalParticle):
         """
         if not self.element:
             raise InvalidElementError(_category_errmsg(self, "element"))
-        return self._attributes["atomic number"]  # ty:ignore[invalid-return-type]
+        return self._attributes["atomic number"]  # ty:ignore[invalid-explicit-return]
 
     @property
     def mass_number(self) -> int:
@@ -1508,7 +1508,7 @@ class Particle(AbstractPhysicalParticle):
         """
         if not self.isotope:
             raise InvalidIsotopeError(_category_errmsg(self, "isotope"))
-        return self._attributes["mass number"]  # ty:ignore[invalid-return-type]
+        return self._attributes["mass number"]  # ty:ignore[invalid-explicit-return]
 
     @property
     def neutron_number(self) -> int:
@@ -1598,7 +1598,7 @@ class Particle(AbstractPhysicalParticle):
                 stacklevel=2,
             )
 
-        return abundance  # ty:ignore[invalid-return-type]
+        return abundance  # ty:ignore[invalid-explicit-return]
 
     @property
     def baryon_number(self) -> int:
@@ -1879,7 +1879,7 @@ class Particle(AbstractPhysicalParticle):
             self.__init__(base_particle, Z=new_charge_number)
             return None
         else:
-            return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-return-type]
+            return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
 
     def recombine(self, n: int = 1, inplace: bool = False) -> Self | None:  # noqa: FBT001, FBT002
         """
@@ -1952,7 +1952,7 @@ class Particle(AbstractPhysicalParticle):
             self.__init__(base_particle, Z=new_charge_number)
             return None
         else:
-            return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-return-type]
+            return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
 
     @property
     def ionization_energy(self) -> u.Quantity:
@@ -2123,7 +2123,7 @@ class DimensionlessParticle(AbstractParticle):
         # coulombs and reals
 
         if obj is None or np.isnan(obj):
-            return np.nan  # ty:ignore[invalid-return-type]
+            return np.nan  # ty:ignore[invalid-explicit-return]
         elif np.isinf(obj):
             return obj
         elif isinstance(obj, bool):
@@ -2348,7 +2348,7 @@ class CustomParticle(AbstractPhysicalParticle):
             The |charge number|, if not provided in ``quantities``.
         """
         if not quantities:
-            return CustomParticle(symbol=symbol, Z=Z)  # ty:ignore[invalid-return-type]
+            return CustomParticle(symbol=symbol, Z=Z)  # ty:ignore[invalid-explicit-return]
 
         if isinstance(quantities[0], str):
             raise TypeError("Unable to create CustomParticle from a string.")
@@ -2374,7 +2374,7 @@ class CustomParticle(AbstractPhysicalParticle):
         if u.physical.electrical_charge in physical_type_dict:
             new_kwargs["charge"] = physical_type_dict[u.physical.electrical_charge]
 
-        return CustomParticle(**new_kwargs)  # ty:ignore[invalid-return-type]
+        return CustomParticle(**new_kwargs)  # ty:ignore[invalid-explicit-return]
 
     def __repr__(self) -> str:
         """

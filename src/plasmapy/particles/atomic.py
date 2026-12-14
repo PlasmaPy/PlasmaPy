@@ -7,8 +7,8 @@ __all__ = [
     "electric_charge",
     "half_life",
     "ionic_levels",
-    "isotopic_abundance",
     "is_stable",
+    "isotopic_abundance",
     "known_isotopes",
     "mass_number",
     "particle_mass",
@@ -341,7 +341,7 @@ def charge_number(particle: ParticleLike) -> int:
     >>> charge_number("N-14++")
     2
     """
-    return particle.charge_number  # ty:ignore[invalid-return-type]
+    return particle.charge_number  # ty:ignore[invalid-explicit-return]
 
 
 @particle_input(any_of={"charged", "uncharged"})
@@ -1254,4 +1254,4 @@ def stopping_power(
         return (
             energies,
             np.exp(cs(np.log(energies.to("MeV").value))) * u.MeV * u.cm**2 / u.g,
-        )  # ty:ignore[invalid-return-type]
+        )  # ty:ignore[invalid-explicit-return]

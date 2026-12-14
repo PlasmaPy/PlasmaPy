@@ -3,8 +3,8 @@
 __all__ = [
     "create_alias_dicts",
     "dealias_particle_aliases",
-    "invalid_particle_errmsg",
     "extract_charge",
+    "invalid_particle_errmsg",
     "parse_and_check_atomic_input",
     "parse_and_check_molecule_input",
 ]
@@ -123,7 +123,7 @@ def dealias_particle_aliases(alias: str | int) -> str:
     elif isinstance(alias, str) and alias.lower() in case_insensitive_aliases:
         return case_insensitive_aliases[alias.lower()]
 
-    return alias  # ty:ignore[invalid-return-type]
+    return alias  # ty:ignore[invalid-explicit-return]
 
 
 def invalid_particle_errmsg(  # noqa: ANN202
@@ -326,7 +326,7 @@ def parse_and_check_atomic_input(  # noqa: ANN202, C901, PLR0912, PLR0915
             raise InvalidParticleError(
                 f"The string '{element_info}' does not correspond to a valid element.",
             )
-        return element  # ty:ignore[invalid-return-type]
+        return element  # ty:ignore[invalid-explicit-return]
 
     def reconstruct_isotope_symbol(element: str, mass_numb: int) -> str:
         """
