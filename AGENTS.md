@@ -7,6 +7,13 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - `plasmapy` is a Python package that contains software tools for plasma science.
 - Source code is located in `src/`.
 
+## Architecture
+
+- The `tests/` directory mirrors `src/plasmapy/`. For example, `plasmapy.formulary.speeds` is in `src/plasmapy/formulary/speeds.py` and its tests are in `tests/formulary/test_speeds.py`.
+- In `plasmapy.formulary`, aliases are short names that end with an underscore (e.g., `cwp_`). Modules list them in `__aliases__`, which is appended to `__all__`. Optimized versions of functions, called lite-functions, are listed in `__lite_funcs__`. `src/plasmapy/formulary/__init__.py` collects both lists from each module automatically. See "Aliases" and "Lite Functions" in `docs/contributing/coding_guide.rst`.
+- `@particle_input` is defined in `src/plasmapy/particles/decorators.py`, and `@validate_quantities` is defined in `src/plasmapy/utils/decorators/validators.py`.
+- Shared test helpers are in `src/plasmapy/utils/_pytest_helpers/` and `src/plasmapy/tests/_helpers/`.
+
 ## Development environment
 
 - Set up the development environment with `uv venv` followed by `uv sync`.
