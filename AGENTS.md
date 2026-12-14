@@ -5,7 +5,6 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 ## Project overview
 
 - `plasmapy` is a Python package that contains software tools for plasma science.
-- Source code is located in `src/`.
 
 ## Architecture
 
