@@ -13,6 +13,6 @@ AI-generated content may take longer to review. -->
 - [ ] No AI tools were used.
 - [ ] AI tools were used as follows:
 
-#### Contribution Checklist
+<!-- Required for all pull requests: -->
 
 - [ ] I have read the [AI Contribution Policy](https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy), and I have reviewed and can explain every change in this PR, including any AI-generated text.
