@@ -19,10 +19,6 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Set up the development environment with `uv venv` followed by `uv sync`.
 - If there is a merge conflict in `uv.lock`, run `uv lock`. If that doesn't work, run `uvx nox --session lock`.
 
-## Contribution guidelines
-
-- Start every commit message with the name of the coding agent in square brackets (e.g., `[Gemini]`, `[Claude]` or `[Copilot]`).
-
 ## Contributor guide
 
 - PlasmaPy's contributor guide is located in `docs/contributing/`.
@@ -30,6 +26,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Documentation guidelines are in `docs/contributing/doc_guide.rst`.
 - Testing guidelines are in `docs/contributing/testing_guide.rst`.
 - Changelog instructions are in `changelog/README.rst`.
+- Start every commit message with the name of the coding agent in square brackets (e.g., `[Gemini]`, `[Claude]` or `[Copilot]`).
 
 ## Style
 
