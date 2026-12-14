@@ -67,6 +67,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - The documentation is written in reStructuredText and built with Sphinx.
 - The documentation is built with `uvx nox --session docs`.
 - Use numpydoc style docstrings.
+- Write documentation and notebooks in plain, precise scientific prose. Avoid dramatic wording, heavy use of bold text, and headings that read like marketing. Don't put author names in notebooks or modules; authors are credited in `CITATION.cff`.
 - For a physics formula, cite its source in the docstring with the reStructuredText role `:cite:t:` (e.g., `` :cite:t:`nrlformulary:2019` ``) and an entry in `docs/bibliography.bib`. Give an equation number only after checking it in the source. Prefer sources with permanent links. State the regime in which the formula is valid (e.g., the energy range or the state of matter), and say whether frequencies are angular frequencies.
 
 ## Changelog
