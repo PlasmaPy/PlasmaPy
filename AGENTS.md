@@ -58,7 +58,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Changelog
 
-- When changes are not trivial, include a changelog entry in the `changelog/` directory using the guidelines in `changelog/README.md`.
+- When changes are not trivial, include a changelog entry in the `changelog/` directory using the guidelines in `changelog/README.rst`.
 
 ## Testing instructions
 
