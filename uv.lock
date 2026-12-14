@@ -1989,20 +1989,20 @@ zizmor = [
 
 [package.metadata]
 requires-dist = [
-    { name = "astropy", specifier = ">=6.1.7" },
-    { name = "h5py", specifier = ">=3.12.1" },
+    { name = "astropy", specifier = ">=7" },
+    { name = "h5py", specifier = ">=3.13" },
     { name = "lmfit", specifier = ">=1.3" },
     { name = "matplotlib", specifier = ">=3.10" },
     { name = "mpmath", specifier = ">=1.3" },
-    { name = "numpy", specifier = ">=1.26.4" },
+    { name = "numpy", specifier = ">=2.2" },
     { name = "packaging", specifier = ">=24.2" },
     { name = "pandas", specifier = ">=2.2.3" },
     { name = "pytest", specifier = ">=8.4" },
     { name = "requests", specifier = ">=2.32.2" },
-    { name = "scipy", specifier = ">=1.14" },
+    { name = "scipy", specifier = ">=1.15" },
     { name = "tqdm", specifier = ">=4.67" },
     { name = "wrapt", specifier = ">=1.17" },
-    { name = "xarray", specifier = ">=2024.7" },
+    { name = "xarray", specifier = ">=2025.1" },
 ]
 
 [package.metadata.requires-dev]
