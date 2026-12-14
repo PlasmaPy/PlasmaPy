@@ -1,0 +1,5 @@
+Expanded :file:`AGENTS.md` with an overview of the package architecture
+and more instructions for running tests, and fixed the path to the
+changelog guide. Changed the default |Nox| session to use the newest
+supported version of Python when |Nox| is run with an unsupported
+version of Python.
