@@ -166,15 +166,14 @@ def lock(session: nox.Session) -> None:
         # Use session.run() with silent=True to return the command output
         uv_output: str | bool = session.run(*uv_lock, silent=RUNNING_ON_CI)
     except nox.command.CommandFailed:
-        session.warn("⚠️ uv.lock is invalid, likely due to a git merge conflict.")
-        session.log(
-            "📥 Checking out uv.lock from the branch being merged into this one.",
+        session.error(
+            "⚠️ Unable to update uv.lock. If uv.lock has a git merge "
+            "conflict, replace it with the version from the base branch "
+            "and regenerate it by running "
+            "`git checkout upstream/main -- uv.lock` (using the name of "
+            "your remote for PlasmaPy/PlasmaPy) and then `uv lock`. "
+            "Then run this session again"
         )
-        session.log(
-            "🪧 If this next attempt is unsuccessful, delete uv.lock and try again.",
-        )
-        session.run("git", "checkout", "--theirs", "--", "uv.lock", external=True)
-        uv_output: str | bool = session.run(*uv_lock, silent=RUNNING_ON_CI)
 
     if RUNNING_ON_CI:
         session.log(uv_output)
