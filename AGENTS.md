@@ -12,7 +12,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - In `plasmapy.formulary`, aliases are short names that end with an underscore (e.g., `cwp_`). Modules list them in `__aliases__`, which is appended to `__all__`. Optimized versions of functions, called lite-functions, are listed in `__lite_funcs__`. `src/plasmapy/formulary/__init__.py` collects both lists from each module automatically. See "Aliases" and "Lite Functions" in `docs/contributing/coding_guide.rst`.
 - `@particle_input` is defined in `src/plasmapy/particles/decorators.py`, and `@validate_quantities` is defined in `src/plasmapy/utils/decorators/validators.py`.
 - Shared test helpers are in `src/plasmapy/utils/_pytest_helpers/` and `src/plasmapy/tests/_helpers/`.
-- Prefix helpers, module-level constants and data paths that aren't meant for users with an underscore, and list every public name in `__all__`. Don't read data files when a module is imported. Load them in a function decorated with `functools.cache`, using `importlib.resources.files`.
+- Prefix helpers, module-level constants and data paths that aren't meant for users with an underscore, and list every public name in `__all__`. Read data files shipped with the package with `importlib.resources.files`, e.g., `files("plasmapy.utils.data").joinpath(name).read_text(encoding="utf-8")`. Use `importlib.resources.as_file` only when a real filesystem path is needed. If only some functions need the data, load it on first use in a private function decorated with `functools.cache` instead of when the module is imported, and don't modify the cached object. Data needed by most of a subpackage, such as the particle data in `plasmapy.particles`, may be loaded at import.
 
 ## Development environment
 
