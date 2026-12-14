@@ -74,5 +74,5 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Static type checking
 
-- Static type checking is performed with `nox --session ty`.
+- Static type checking is performed with `uvx nox --session ty`.
 - Fix static type checking errors when possible, but use in-line ignore comments if necessary.
