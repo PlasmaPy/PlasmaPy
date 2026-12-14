@@ -27,10 +27,10 @@ ______________________________________________________________________
 - [ ] I have personally reviewed code/documentation changes
 - [ ] I understand every change and can explain it
 - [ ] I have not pasted AI-generated text directly into PR descriptions/comments/code without review
-- [ ] I have read the [AI Contribution Policy](docs/contributing/index.rst)
+- [ ] I have read the [AI Contribution Policy](https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy)
 
 ______________________________________________________________________
 
 <!-- Complex/large PRs with a significant amount of AI-generated content may take longer to review. Please keep AI-assisted changes focused on small areas and well-tested. -->
 
-See our [AI Contribution Policy](docs/contributing/index.rst) for full details.
+See our [AI Contribution Policy](https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy) for full details.
