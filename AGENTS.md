@@ -65,7 +65,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Changelog
 
-- When changes are not trivial, include a changelog entry in the `changelog/` directory using the guidelines in `changelog/README.rst`.
+- Add a changelog entry for each pull request, except very minor changes, following `changelog/README.rst`. The file name needs the pull request number. If no pull request exists yet, say so rather than guessing a number.
 
 ## Testing instructions
 
