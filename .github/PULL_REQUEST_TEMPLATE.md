@@ -6,19 +6,12 @@
 
 <!-- If you used AI tools (e.g., ChatGPT, GitHub Copilot, Claude), say which tools,
 which parts of this PR they helped with, and how. Example: "Claude Code drafted
-`process_data()`, which I then rewrote and tested; I wrote the docstrings myself." -->
+`process_data()`, which I then rewrote and tested; I wrote the docstrings myself."
+PRs with a lot of AI-generated content may take longer to review. -->
 
 - [ ] No AI tools were used.
 - [ ] AI tools were used as follows:
 
-______________________________________________________________________
-
 #### Contribution Checklist
 
 - [ ] I have read the [AI Contribution Policy](https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy), and I have reviewed and can explain every change in this PR, including any AI-generated text.
-
-______________________________________________________________________
-
-<!-- Complex/large PRs with a significant amount of AI-generated content may take longer to review. Please keep AI-assisted changes focused on small areas and well-tested. -->
-
-See our [AI Contribution Policy](https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy) for full details.
