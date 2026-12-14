@@ -17,6 +17,9 @@ Have you used any AI tools (e.g., ChatGPT, GitHub Copilot, Claude, etc.) to gene
 **Specific areas where AI was used:**
 (e.g., "Code structure in `FILE_NAME.py`", "Docstring improvements", etc.)
 
+**How AI was used:**
+(e.g., "Used ChatGPT to generate an initial version of `process_data()`, then rewrote and tested it")
+
 ______________________________________________________________________
 
 #### Contribution Checklist
@@ -24,10 +27,10 @@ ______________________________________________________________________
 - [ ] I have personally reviewed code/documentation changes
 - [ ] I understand every change and can explain it
 - [ ] I have not pasted AI-generated text directly into PR descriptions/comments/code without review
-- [ ] I have read the [AI Contribution Policy](docs/contributing/index.rst)
+- [ ] I have read the [AI Contribution Policy](https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy)
 
 ______________________________________________________________________
 
 <!-- Complex/large PRs with a significant amount of AI-generated content may take longer to review. Please keep AI-assisted changes focused on small areas and well-tested. -->
 
-See our [AI Contribution Policy](docs/contributing/index.rst) for full details.
+See our [AI Contribution Policy](https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy) for full details.
