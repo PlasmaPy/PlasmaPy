@@ -15,6 +15,7 @@ The [`.github/workflows`](.) directory contains [YAML] files that describe the [
 ### Maintenance and triage
 
 - [`upgrade-uv-lock.yml`](./upgrade-uv-lock.yml) — update the locked Python environments used in CI
+- [`copilot-setup-steps.yml`](./copilot-setup-steps.yml) — set up the development environment for GitHub Copilot's cloud agent
 
 ### Release process
 
