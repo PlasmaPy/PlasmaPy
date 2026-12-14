@@ -15,10 +15,7 @@ ______________________________________________________________________
 
 #### Contribution Checklist
 
-- [ ] I have personally reviewed code/documentation changes
-- [ ] I understand every change and can explain it
-- [ ] I have not pasted AI-generated text directly into PR descriptions/comments/code without review
-- [ ] I have read the [AI Contribution Policy](https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy)
+- [ ] I have read the [AI Contribution Policy](https://docs.plasmapy.org/en/latest/contributing/index.html#ai-contribution-policy), and I have reviewed and can explain every change in this PR, including any AI-generated text.
 
 ______________________________________________________________________
 
