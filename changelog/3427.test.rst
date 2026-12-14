@@ -1,6 +1,0 @@
-Changed the default |Nox| session to use the newest supported version
-of Python when |Nox| is run with an unsupported version of Python.
-When ``uv lock --upgrade`` fails in the ``lock`` |Nox| session, the
-session now stops and explains how to resolve a merge conflict in
-:file:`uv.lock`, instead of checking out a version of :file:`uv.lock`
-and upgrading every locked package.
