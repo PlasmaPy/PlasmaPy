@@ -7,7 +7,8 @@
 <!-- If you used AI tools (e.g., ChatGPT, GitHub Copilot, Claude), say which tools,
 which parts of this PR they helped with, and how. Example: "Claude Code drafted
 `process_data()`, which I then rewrote and tested; I wrote the docstrings myself."
-PRs with a lot of AI-generated content may take longer to review. -->
+Please keep AI-assisted changes small, focused and well tested. PRs with a lot of
+AI-generated content may take longer to review. -->
 
 - [ ] No AI tools were used.
 - [ ] AI tools were used as follows:
