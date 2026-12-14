@@ -3,7 +3,7 @@
 import astropy.units as u
 import numpy as np
 import pytest
-from astropy.constants import c
+from astropy.constants import c, m_p
 from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.relativity import (
@@ -104,13 +104,17 @@ def test_relativistic_energy_warnings(velocity, mass, warning) -> None:
         relativistic_energy(V=velocity, particle=mass)
 
 
+# Compute the expected values from the proton mass so that they stay
+# correct when Astropy updates its physical constants (e.g., CODATA 2022).
+_gamma_at_half_c = 2 / np.sqrt(3)  # 1 / sqrt(1 - 0.5**2)
+
 proton_at_half_c_inputs = [
     ("v_over_c", 0.5),
     ("velocity", 0.5 * c),
-    ("lorentz_factor", 1.1547005383792517),
-    ("total_energy", 1.7358354725115025e-10 * u.J),
-    ("kinetic_energy", 2.3255785652637692e-11 * u.J),
-    ("momentum", 2.8950619440057805e-19 * u.kg * u.m / u.s),
+    ("lorentz_factor", _gamma_at_half_c),
+    ("total_energy", (_gamma_at_half_c * m_p * c**2).to(u.J)),
+    ("kinetic_energy", ((_gamma_at_half_c - 1) * m_p * c**2).to(u.J)),
+    ("momentum", (_gamma_at_half_c * m_p * 0.5 * c).to(u.kg * u.m / u.s)),
 ]
 
 
@@ -130,7 +134,7 @@ def test_relativistic_body(parameter, argument, attribute, expected) -> None:
     relativistic_body = RelativisticBody(**kwargs)
     actual = getattr(relativistic_body, attribute)
 
-    assert_quantity_allclose(actual, expected, rtol=1e-7)
+    assert_quantity_allclose(actual, expected, rtol=1e-9)
 
 
 @pytest.mark.parametrize(("attr_to_set", "set_value"), proton_at_half_c_inputs)
