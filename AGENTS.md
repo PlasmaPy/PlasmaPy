@@ -38,9 +38,11 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Represent physical quantities with `astropy.units` (usually imported as
   `u`; e.g., `5 * u.m`). Keep operations unit-aware and convert with
   `.to(...)`.
-- Treat eV as energy. For temperature arguments that accept energy units,
-  add a temperature-energy equivalency to that parameter in
-  `@validate_quantities`, e.g., `T={"equivalencies": u.temperature_energy()}`.
+- The eV is a unit of energy, so a temperature given in eV must be
+  converted with `u.temperature_energy()`. For temperature arguments that
+  accept energy units, add a temperature-energy equivalency to that
+  parameter in `@validate_quantities`, e.g.,
+  `T={"equivalencies": u.temperature_energy()}`.
 - Use `Particle` for known species and `CustomParticle` for species with
   specified mass or charge (e.g., an average ion). Use `ParticleList` to
   collect particles.
