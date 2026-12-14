@@ -142,7 +142,7 @@ nox = [
   "nox-uv>=0.7",
 ]
 type_check = [
-  "ty>=0.0.35",
+  "ty>=1.4",
   { include-group = "docs" },
   { include-group = "test" },
 ]
@@ -340,7 +340,7 @@ lint.extend-per-file-ignores."docs/notebooks/analysis/nullpoint.ipynb" = [ "D103
 lint.extend-per-file-ignores."docs/notebooks/analysis/swept_langmuir/find_floating_potential.ipynb" = [ "FBT003" ]
 lint.extend-per-file-ignores."docs/notebooks/diagnostics/charged_particle_radiography_film_stacks.ipynb" = [
   "B007",
-  "PTH123"
+  "PTH123",
 ]
 lint.extend-per-file-ignores."docs/notebooks/diagnostics/charged_particle_radiography_particle_tracing.ipynb" = [
   "D103",
@@ -538,7 +538,10 @@ environment.python-platform = "all"
 # Because astropy.units.Quantity[u.kg] is not recognized
 rules.invalid-type-form = "ignore"
 # Because astropy.constants.m_p, etc. are not recognized
-rules.unresolved-attribute = "ignore"
+rules.missing-attribute = "ignore"
+# Because ty does not recognize the conversions done by @particle_input
+# and @validate_quantities
+rules.missing-union-attribute = "ignore"
 analysis.allowed-unresolved-imports = [ "astropy.constants.**" ]
 
 [tool.pytest]  # https://docs.pytest.org/en/stable/reference/customize.html#pyproject-toml

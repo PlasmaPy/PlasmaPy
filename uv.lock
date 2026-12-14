@@ -2330,7 +2330,7 @@ dev = [
     { name = "sphinxcontrib-globalsubs", specifier = ">=1.1" },
     { name = "sphinxemoji", specifier = ">=0.3.2" },
     { name = "towncrier", specifier = ">=24.8" },
-    { name = "ty", specifier = ">=0.0.35" },
+    { name = "ty", specifier = ">=1.4" },
     { name = "typing-extensions", specifier = ">=4.15" },
     { name = "unidecode", specifier = ">=1.4" },
     { name = "zizmor", specifier = "==1.22" },
@@ -2410,7 +2410,7 @@ type-check = [
     { name = "sphinxcontrib-globalsubs", specifier = ">=1.1" },
     { name = "sphinxemoji", specifier = ">=0.3.2" },
     { name = "towncrier", specifier = ">=24.8" },
-    { name = "ty", specifier = ">=0.0.35" },
+    { name = "ty", specifier = ">=1.4" },
     { name = "unidecode", specifier = ">=1.4" },
 ]
 zizmor = [{ name = "zizmor", specifier = "==1.22" }]

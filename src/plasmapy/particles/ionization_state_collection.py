@@ -749,7 +749,7 @@ class IonizationStateCollection:  # noqa: PLW1641
         """
         return {
             atom: np.log10(abundance) for atom, abundance in self.abundances.items()
-        }  # ty:ignore[invalid-return-type]
+        }  # ty:ignore[invalid-explicit-return]
 
     @log_abundances.setter
     def log_abundances(self, value: dict[str, float] | None):
@@ -920,7 +920,7 @@ class IonizationStateCollection:  # noqa: PLW1641
             use_rms_charge=use_rms_charge,
             use_rms_mass=use_rms_mass,
             abundances=all_abundances,
-        )  # ty:ignore[invalid-return-type]
+        )  # ty:ignore[invalid-explicit-return]
 
     def summarize(
         self,

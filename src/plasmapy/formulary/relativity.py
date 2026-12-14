@@ -354,7 +354,7 @@ class RelativisticBody:
         -------
         |Particle|, |CustomParticle|, or |ParticleList|
         """
-        return self._particle  # ty:ignore[invalid-return-type]
+        return self._particle  # ty:ignore[invalid-explicit-return]
 
     @property
     @validate_quantities
