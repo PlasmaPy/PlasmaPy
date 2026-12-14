@@ -33,7 +33,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Style
 
-- Lint files with `uvx pre-commit`.
+- Lint changed files with `uvx pre-commit run --files <files>`, or every file with `uvx pre-commit run --all-files`.
 - Use SI units.
 
 ## Units and particles
