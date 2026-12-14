@@ -58,7 +58,11 @@ CURRENT_PYTHON = f"{sys.version_info.major}.{sys.version_info.minor}"
 
 # Define what sessions get run when running `nox` without a session
 
-nox.options.sessions = [f"tests-{CURRENT_PYTHON}(all)"]
+DEFAULT_TEST_PYTHON = (
+    CURRENT_PYTHON if CURRENT_PYTHON in SUPPORTED_PYTHON_VERSIONS else MAXPYTHON
+)
+
+nox.options.sessions = [f"tests-{DEFAULT_TEST_PYTHON}(all)"]
 
 # The documentation should be build always using the same version of
 # Python, which should be the latest version of Python supported by Read
