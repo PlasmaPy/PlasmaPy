@@ -542,7 +542,10 @@ environment.python-platform = "all"
 # Because astropy.units.Quantity[u.kg] is not recognized
 rules.invalid-type-form = "ignore"
 # Because astropy.constants.m_p, etc. are not recognized
-rules.unresolved-attribute = "ignore"
+rules.missing-attribute = "ignore"
+# Because ty does not recognize the conversions done by @particle_input
+# and @validate_quantities
+rules.missing-union-attribute = "ignore"
 analysis.allowed-unresolved-imports = [ "astropy.constants.**" ]
 
 [tool.pytest]  # https://docs.pytest.org/en/stable/reference/customize.html#pyproject-toml
