@@ -266,6 +266,9 @@ def tests(session: nox.Session, test_specifier: nox._parametrize.Param) -> None:
             session.install(
                 ".",
                 "--resolution=lowest-direct",
+                # Use the oldest h5py with a wheel for this Python version,
+                # since building h5py from source requires HDF5.
+                "--only-binary=h5py",
                 "--group=test",
             )
         case _:
