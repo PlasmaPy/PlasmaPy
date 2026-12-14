@@ -17,6 +17,9 @@ Have you used any AI tools (e.g., ChatGPT, GitHub Copilot, Claude, etc.) to gene
 **Specific areas where AI was used:**
 (e.g., "Code structure in `FILE_NAME.py`", "Docstring improvements", etc.)
 
+**How AI was used:**
+(e.g., "Used ChatGPT to generate an initial version of `process_data()`, then rewrote and tested it")
+
 ______________________________________________________________________
 
 #### Contribution Checklist
