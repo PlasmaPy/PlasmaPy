@@ -17,7 +17,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 ## Development environment
 
 - Set up the development environment with `uv sync --python 3.14`, where 3.14 is the newest version in `SUPPORTED_PYTHON_VERSIONS` in `noxfile.py`.
-- If there is a merge conflict in `uv.lock`, run `uv lock`. If that doesn't work, run `uvx nox --session lock`.
+- If `uv.lock` has a merge conflict, replace it with the version from the base branch and regenerate it: `git checkout upstream/main -- uv.lock` (using the name of your remote for PlasmaPy/PlasmaPy), then `uv lock` and `git add uv.lock`. Don't use `uvx nox --session lock`, which upgrades every locked package.
 - Change dependencies with `uv add` or `uv remove`, or edit `pyproject.toml` and then run `uv lock`. Commit the updated `uv.lock`, and never edit it by hand.
 
 ## Contributor guide
