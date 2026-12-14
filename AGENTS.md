@@ -16,6 +16,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Development environment
 
+- The commands in this file use uv (`uv` and `uvx`). If uv isn't installed, ask the contributor before installing it on their machine; install it following https://docs.astral.sh/uv/getting-started/installation (see "Install uv" in `docs/contributing/getting_ready.rst`) or with `python -m pip install uv`.
 - Set up the development environment with `uv sync --python 3.14`, where 3.14 is the newest version in `SUPPORTED_PYTHON_VERSIONS` in `noxfile.py`.
 - If `uv.lock` has a merge conflict, replace it with the version from the base branch and regenerate it: `git checkout upstream/main -- uv.lock` (using the name of your remote for PlasmaPy/PlasmaPy), then `uv lock` and `git add uv.lock`. Don't use `uvx nox --session lock`, which upgrades every locked package.
 - Change dependencies with `uv add` or `uv remove`, or edit `pyproject.toml` and then run `uv lock`. Commit the updated `uv.lock`, and never edit it by hand.
