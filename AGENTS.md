@@ -54,6 +54,12 @@ This file provides context, rules, and guidelines for AI coding assistants worki
   units. Prefer type annotations for expected units (e.g.,
   `B: u.Quantity[u.T]` and `-> u.Quantity[u.m / u.s]`), and use decorator
   options for additional value constraints or equivalencies.
+- `@validate_quantities` converts arguments to the annotated units, so don't
+  convert them again in the function body. Some NumPy and SciPy functions
+  (e.g., `scipy.integrate.cumulative_trapezoid`) drop units; check and
+  reattach them. Use `astropy.constants` or `Particle` properties instead of
+  hard-coded values such as 1836.15 for the proton-to-electron mass ratio.
+  Make functions work with array inputs as well as scalars.
 
 ## Documentation
 
