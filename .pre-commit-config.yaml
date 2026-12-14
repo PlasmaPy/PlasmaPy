@@ -99,7 +99,7 @@ repos:
     exclude: CITATION.cff|docs/notebooks/dispersion/stix_dispersion.ipynb
 
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.17.6
+  rev: v0.17.7
   hooks:
   - id: ruff-check
     name: ruff-check (see https://docs.astral.sh/ruff/rules)
@@ -117,7 +117,7 @@ repos:
     - black==26.5.1
 
 - repo: https://github.com/sphinx-contrib/sphinx-lint
-  rev: v1.0.2
+  rev: v1.1.0
   hooks:
   - id: sphinx-lint
 
@@ -148,7 +148,7 @@ repos:
     name: format pyproject.toml
 
 - repo: https://github.com/astral-sh/uv-pre-commit
-  rev: 0.13.13
+  rev: 0.13.15
   hooks:
     # running uv lock requires network access or a warm cache, so it
     # cannot be run via pre-commit.ci, even with the `--offline`,
