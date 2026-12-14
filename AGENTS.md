@@ -67,7 +67,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Testing instructions
 
-- Find the CI plan in `.github/workflows/`, with Nox sessions defined in `noxfile.py`. The list of Nox sessions can be found by running `uvx nox --list`.
+- List Nox sessions with `uvx nox --list`.
 - The full test suite is run with `uvx nox --session 'tests-3.14(all)'` in the top-level directory, which invokes the `tests` session defined in `noxfile.py`. Here, 3.14 is the newest version in `SUPPORTED_PYTHON_VERSIONS` in `noxfile.py`.
 - Run individual tests with `uv run pytest`, e.g., `uv run pytest tests/particles/test_atomic.py::test_half_life`.
 - Tests run in parallel by default because `addopts` in `pyproject.toml` includes `--numprocesses=auto`. Add `-n 0` to run serially, such as when using `--pdb`.
