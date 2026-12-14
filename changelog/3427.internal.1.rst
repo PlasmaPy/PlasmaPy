@@ -1,0 +1,3 @@
+Expanded :file:`AGENTS.md` with an overview of the package architecture
+and more instructions for running tests, and fixed the path to the
+changelog guide.
