@@ -56,7 +56,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Documentation
 
-- The documentation is written in reStructuredText, built with Sphinx, and hosted on Read the Docs.
+- The documentation is written in reStructuredText and built with Sphinx.
 - The documentation is built with `uvx nox --session docs`.
 - Use numpydoc style docstrings.
 
