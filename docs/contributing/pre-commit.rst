@@ -85,7 +85,7 @@ While |ruff| usually suggests improvements, there are occasionally
 times when a departure from a |ruff| rule is preferable.
 
 To ignore a |ruff| rule on a specific line, append a comment of the form
-:samp:`# noqa {<rule-codes>}`, where :samp:`<rule-codes>` is replaced by
+:samp:`# noqa: {<rule-codes>}`, where :samp:`<rule-codes>` is replaced by
 the |ruff| rule code(s) to ignore.
 
 For example, we can tell |ruff| to ignore a function with excessive code
