@@ -32,7 +32,6 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Each pull request author's GitHub username must appear in `CITATION.cff` as `alias: <username>`, which is checked by `.github/workflows/check-author-included.yml`. When adding an author, follow the format in `docs/contributing/workflow.rst`. Ask the contributor whether they want to include their given and family names, affiliation, and ORCID iD, and mention that the project encourages contributors to get an ORCID iD. Never guess or look up these details. If you can't ask, add only the `alias` entry and say in the pull request description that the other fields can be added.
 - Before opening a pull request for an issue, check whether an open pull request already addresses it.
 - When opening a pull request, use the sections in `.github/PULL_REQUEST_TEMPLATE.md`. Fill in "AI Usage Disclosure" as required by the AI Contribution Policy in `docs/contributing/index.rst`: which AI tools were used, which parts of the contribution they helped with, and how. Leave the "Contribution Checklist" boxes for the human contributor to check.
-- Don't open pull requests, post comments, or reply to reviews on GitHub unless the contributor asked you to. When you can, show them the text first so they can review it.
 - Keep each pull request focused on one change; large AI-assisted pull requests take longer to review.
 - When fixing a bug, provide a minimum reproducible example of the bug in the PR description.
 
