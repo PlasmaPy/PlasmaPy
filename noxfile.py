@@ -176,9 +176,9 @@ def lock(session: nox.Session) -> None:
             "Then run this session again"
         )
 
-    if RUNNING_ON_CI:
+    if RUNNING_ON_CI and isinstance(uv_output, str):
         session.log(uv_output)
-        _create_lockfile_pr_message(uv_output=uv_output, session=session)  # ty:ignore[invalid-argument-type]
+        _create_lockfile_pr_message(uv_output=uv_output, session=session)
 
 
 @nox.session
