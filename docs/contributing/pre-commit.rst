@@ -19,13 +19,16 @@ pull request (PR).
 
 .. important::
 
-   Automatically fix most |pre-commit| failures by commenting
+   Automatically fix most |pre-commit| failures by adding this comment
+   to the :guilabel:`Conversation` tab of a PR:
+
+   .. code-block:: text
 
       pre-commit.ci autofix
 
-   in the :guilabel:`Conversation` tab of a PR. This comment triggers a
-   new commit that applies the available automatic fixes. Use
-   :bash:`git pull` to bring changes on GitHub back to your computer.
+   This comment triggers a new commit that applies the available
+   automatic fixes. Use :bash:`git pull` to bring changes on GitHub back
+   to your computer.
 
    For failures that ``pre-commit.ci autofix`` does not fix, see
    :ref:`pre-commit-troubleshooting`.
