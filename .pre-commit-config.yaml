@@ -170,7 +170,7 @@ repos:
     # session run separately as part of the comprehensive tests on
     # GitHub.
     additional_dependencies:
-     - validate-pyproject[all,store]
+    - validate-pyproject[all,store]
 
 - repo: local
   hooks:
