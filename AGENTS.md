@@ -63,11 +63,14 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 - Add a changelog entry for each pull request, except very minor changes, following `changelog/README.rst`. The file name needs the pull request number. Link to functions and modules by their full namespace in single backticks, e.g., `` `~plasmapy.formulary.speeds.Alfven_speed` ``.
 
-- If no pull request exists yet, predict its number with the command below, which adds one to the number of the most recently created issue or pull request. If the prediction fails (for example, if `gh` isn't installed or there's no network access), the command prints the placeholder `TBD` instead. Tell the user that the number is a prediction or placeholder, and after opening the pull request, rename the changelog file if its name doesn't match the pull request number.
+- If no pull request exists yet, predict its number with the command below, which adds one to the highest number used so far by an issue, pull request or discussion (they share one sequence). If the prediction fails (for example, if `gh` isn't installed or logged in, or there's no network access), the command prints the placeholder `TBD` instead. Tell the user that the number is a prediction or placeholder, and after opening the pull request, rename the changelog file if its name doesn't match the pull request number.
 
   ```sh
-  gh api 'repos/PlasmaPy/PlasmaPy/issues?state=all&sort=created&direction=desc&per_page=1' \
-      --jq '.[0].number + 1' 2>/dev/null || echo TBD
+  n=$(gh api graphql -f query='{repository(owner:"PlasmaPy",name:"PlasmaPy"){
+    issues(last:1){nodes{number}}
+    pullRequests(last:1){nodes{number}}
+    discussions(first:1,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number}}}}' \
+    --jq '[.data.repository[].nodes[0].number] | max + 1' 2>/dev/null) && echo "$n" || echo TBD
   ```
 
 ## Testing instructions
