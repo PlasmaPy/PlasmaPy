@@ -3,7 +3,7 @@
 # is to discover and address breaking changes before they make their way
 # into a release. The checks are defined in noxfile.py.
 
-name: upstream tests
+name: upstream docs
 
 on:
   schedule:
@@ -26,7 +26,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run upstream tests')) ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'build upstream docs')) ||
       (github.event_name == 'schedule' && github.repository == 'PlasmaPy/PlasmaPy' && github.ref == 'refs/heads/main')
 
     strategy:
@@ -35,61 +35,35 @@ jobs:
       matrix:
         include:
 
-        - name: Tests, Python 3.14, astropy-dev, Ubuntu
+        - name: Documentation, Python 3.14, sphinx-dev, Ubuntu
           os: ubuntu-latest
           python: '3.14'
-          nox_session: test_upstream(astropy)
-
-        - name: Tests, Python 3.14, numpy-dev, Ubuntu
-          os: ubuntu-latest
-          python: '3.14'
-          nox_session: test_upstream(numpy)
-
-        - name: Tests, Python 3.14, xarray-dev, Ubuntu
-          os: ubuntu-latest
-          python: '3.14'
-          nox_session: test_upstream(xarray)
-
-        - name: Tests, Python 3.14, pandas-dev, Ubuntu
-          os: ubuntu-latest
-          python: '3.14'
-          nox_session: test_upstream(pandas)
-
-        - name: Tests, Python 3.14, lmfit-dev, Ubuntu
-          os: ubuntu-latest
-          python: '3.14'
-          nox_session: test_upstream(lmfit)
-
-        - name: Documentation, Python 3.13, sphinx-dev, Ubuntu
-          os: ubuntu-latest
-          python: '3.13'
           nox_session: docs_upstream(sphinx)
 
-        - name: Documentation, Python 3.13, sphinx_rtd_theme-dev, Ubuntu
+        - name: Documentation, Python 3.14, sphinx_rtd_theme-dev, Ubuntu
           os: ubuntu-latest
-          python: '3.13'
+          python: '3.14'
           nox_session: docs_upstream(sphinx_rtd_theme)
 
-        - name: Documentation, Python 3.13, nbsphinx-dev, Ubuntu
+        - name: Documentation, Python 3.14, nbsphinx-dev, Ubuntu
           os: ubuntu-latest
-          python: '3.13'
+          python: '3.14'
           nox_session: docs_upstream(nbsphinx)
 
-        - name: Documentation, Python 3.13, plasmapy_sphinx-dev, Ubuntu
+        - name: Documentation, Python 3.14, plasmapy_sphinx-dev, Ubuntu
           os: ubuntu-latest
-          python: '3.13'
+          python: '3.14'
           nox_session: docs_upstream(plasmapy_sphinx)
 
     steps:
 
     - name: Checkout code
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
 
-    - name: Install graphviz and pandoc for doc builds
-      if: ${{ contains(matrix.nox_session, 'docs') }}
-      uses: mamba-org/setup-micromamba@v2
+    - name: Install graphviz and pandoc
+      uses: mamba-org/setup-micromamba@v3
       with:
         create-args: graphviz pandoc -c conda-forge
         init-shell: bash
@@ -98,7 +72,7 @@ jobs:
         post-cleanup: all
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         python-version: ${{ matrix.python }}
         enable-cache: true  # zizmor: ignore[cache-poisoning]
@@ -106,11 +80,11 @@ jobs:
 
     - name: Run Nox session ${{ matrix.nox_session }}
       shell: bash -el {0}
-      run: uvx nox -s '${{ matrix.nox_session }}'
+      run: uvx nox --session '${{ matrix.nox_session }}'
 
     - name: Upload coverage reports to Codecov
       if: ${{ contains(matrix.nox_session, 'cov') }}
-      uses: codecov/codecov-action@v5
+      uses: codecov/codecov-action@v7.1.1
       with:
         files: ./coverage.xml
         fail_ci_if_error: false

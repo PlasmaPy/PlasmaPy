@@ -14,7 +14,7 @@ PlasmaPy Documentation
 |PlasmaPy| is an open source community-developed |Python| |minpython|\ +
 package for plasma research and education. PlasmaPy is a platform by
 which the plasma community can share code and collaboratively develop
-new software tools for plasma research.
+new software tools for plasma research. |:sparkles:|
 
 If you are new to PlasmaPy, please check out our
 :ref:`getting started notebooks <getting-started-notebooks>` and our
@@ -29,7 +29,8 @@ ideas and ask questions as `GitHub discussions`_ or during our
 
    If you use PlasmaPy for work presented in a publication or talk,
    please support the project by following these instructions to
-   :ref:`cite or acknowledge <citation>` PlasmaPy.
+   :ref:`cite or acknowledge <citation>` PlasmaPy. We really appreciate
+   it!
 
 .. toctree::
    :caption: First steps
@@ -95,6 +96,12 @@ Example notebooks
    contributing/pre-commit
    contributing/doc_guide
    contributing/changelog_guide
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Other Useful Projects
+
+   Other Useful Projects <other_projects>
 
 .. _GitHub discussions: https://github.com/PlasmaPy/PlasmaPy/discussions
 .. _new discussion on GitHub: https://github.com/PlasmaPy/PlasmaPy/discussions/new/choose

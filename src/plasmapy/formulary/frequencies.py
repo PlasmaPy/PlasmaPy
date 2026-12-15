@@ -1,11 +1,11 @@
-"""Functions to calculate fundamental plasma frequency parameters."""
+"""Fundamental frequencies for a plasma."""
 
 __all__ = [
+    "Buchsbaum_frequency",
     "gyrofrequency",
     "lower_hybrid_frequency",
     "plasma_frequency",
     "upper_hybrid_frequency",
-    "Buchsbaum_frequency",
 ]
 __aliases__ = ["oc_", "wc_", "wlh_", "wp_", "wuh_"]
 __lite_funcs__ = ["plasma_frequency_lite"]
@@ -37,13 +37,13 @@ eps0_si_unitless = eps0.value
     validations_on_return={
         "units": [u.rad / u.s, u.Hz],
         "equivalencies": [(u.cy / u.s, u.Hz)],
-    }
+    },
 )
 @angular_freq_to_hz
 def gyrofrequency(
     B: u.Quantity[u.T],
     particle: ParticleLike,
-    signed: bool = False,
+    signed: bool = False,  # noqa: FBT001, FBT002
     Z: float | None = None,
     mass_numb: int | None = None,
 ) -> u.Quantity[u.rad / u.s]:
@@ -132,7 +132,7 @@ def gyrofrequency(
     >>> gyrofrequency(0.01 * u.T, particle="T+", to_hz=True)
     <Quantity 50923.9... Hz>
     >>> gyrofrequency(250 * u.G, particle="Fe", mass_numb=56, Z=13)
-    <Quantity 560682.34875287 rad / s>
+    <Quantity 560682.34... rad / s>
     >>> omega_ce = gyrofrequency(0.1 * u.T, "e-")
     >>> print(omega_ce)
     1758820... rad / s
@@ -159,7 +159,7 @@ def plasma_frequency_lite(
     n: float,
     mass: float,
     Z: float,
-    to_hz: bool = False,
+    to_hz: bool = False,  # noqa: FBT001, FBT002
 ) -> float:
     r"""
     The :term:`lite-function` for
@@ -198,7 +198,7 @@ def plasma_frequency_lite(
     The particle plasma frequency is
 
     .. math::
-        ω_p = \sqrt{\frac{n |q|}{ε_0 m}}
+        ω_p = \sqrt{\frac{n q^2}{ε_0 m}}
 
     where :math:`n` is the number density, :math:`q` is the particle
     charge, and :math:`m` is the particle mass.
@@ -212,11 +212,11 @@ def plasma_frequency_lite(
     >>> from plasmapy.particles import Particle
     >>> mass = Particle("p+").mass.value
     >>> plasma_frequency_lite(n=1e19, mass=mass, Z=1)
-    np.float64(4163294534.0...)
+    np.float64(4163294529.7...)
     >>> plasma_frequency_lite(n=1e19, mass=mass, Z=1, to_hz=True)
-    np.float64(662608904.6...)
+    np.float64(662608903.9...)
     """
-    omega_p = Z * e_si_unitless * np.sqrt(n / (eps0_si_unitless * mass))
+    omega_p = np.abs(Z) * e_si_unitless * np.sqrt(n / (eps0_si_unitless * mass))
 
     return omega_p / (2.0 * np.pi) if to_hz else omega_p
 
@@ -239,6 +239,9 @@ def plasma_frequency(
     Z: float | None = None,
 ) -> u.Quantity[u.rad / u.s]:
     r"""Calculate the particle plasma frequency.
+
+    This frequency is the natural rate at which electrons in plasma oscillate due to
+    electrostatic forces from ions.
 
     **Aliases:** `wp_`
 
@@ -322,15 +325,15 @@ def plasma_frequency(
     >>> from plasmapy.particles import Particle
     >>> mass = Particle("p+").mass.value
     >>> plasma_frequency.lite(n=1e19, mass=mass, Z=1)
-    np.float64(4163294534.0...)
+    np.float64(4163294529.7...)
     >>> plasma_frequency.lite(n=1e19, mass=mass, Z=1, to_hz=True)
-    np.float64(662608904.6...)
+    np.float64(662608903.9...)
     """
     return (
         plasma_frequency_lite(
             n=n.value,
             mass=particle.mass.value,
-            Z=np.abs(particle.charge_number),
+            Z=particle.charge_number,
         )
         * u.rad
         / u.s
@@ -350,7 +353,9 @@ wp_ = plasma_frequency
 )
 @angular_freq_to_hz
 def lower_hybrid_frequency(
-    B: u.Quantity[u.T], n_i: u.Quantity[u.m**-3], ion: ParticleLike
+    B: u.Quantity[u.T],
+    n_i: u.Quantity[u.m**-3],
+    ion: ParticleLike,
 ) -> u.Quantity[u.rad / u.s]:
     r"""
     Return the lower hybrid frequency.
@@ -450,7 +455,8 @@ wlh_ = lower_hybrid_frequency
 )
 @angular_freq_to_hz
 def upper_hybrid_frequency(
-    B: u.Quantity[u.T], n_e: u.Quantity[u.m**-3]
+    B: u.Quantity[u.T],
+    n_e: u.Quantity[u.m**-3],
 ) -> u.Quantity[u.rad / u.s]:
     r"""
     Return the upper hybrid frequency.
@@ -528,10 +534,10 @@ wuh_ = upper_hybrid_frequency
     validations_on_return={
         "units": [u.rad / u.s, u.Hz],
         "equivalencies": [(u.cy / u.s, u.Hz)],
-    }
+    },
 )
 @angular_freq_to_hz
-def Buchsbaum_frequency(
+def Buchsbaum_frequency(  # noqa: PLR0917
     B: u.Quantity[u.T],
     n1: u.Quantity[u.m**-3],
     n2: u.Quantity[u.m**-3],
@@ -615,7 +621,7 @@ def Buchsbaum_frequency(
     ...     0.1 * u.T, 1e18 * u.m**-3, 1e18 * u.m**-3, "proton", "He+", to_hz=True
     ... )
     >>> fbb
-    <Quantity 764831.28372462 Hz>
+    <Quantity 764831.28... Hz>
     >>> fc_helium = gyrofrequency(0.1 * u.T, "He+", to_hz=True)
     >>> fc_proton = gyrofrequency(0.1 * u.T, "proton", to_hz=True)
     >>> fbb / fc_helium
@@ -630,5 +636,5 @@ def Buchsbaum_frequency(
 
     return np.sqrt(
         (omega_p1_squared * omega_c2_squared + omega_p2_squared * omega_c1_squared)
-        / (omega_p1_squared + omega_p2_squared)
+        / (omega_p1_squared + omega_p2_squared),
     )

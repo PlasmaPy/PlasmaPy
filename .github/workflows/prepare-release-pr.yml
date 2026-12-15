@@ -1,3 +1,13 @@
+# Create a pull request that prepares the repository for a release.
+#
+# This workflow updates the package metadata, builds the changelog, and
+# deletes old changelog files. The pull request resulting from manually
+# triggering this workflow should be the last pull request merged before
+# performing the release on GitHub.
+#
+# Before running this workflow, reserve a DOI from Zenodo for the
+# forthcoming release.
+
 name: Prepare a release
 
 on:
@@ -6,7 +16,7 @@ on:
       version:
         description: Version
         required: true
-        default: 2025.8.0
+        default: 2026.2.0
       doi:
         description: Reserved DOI from Zenodo
         required: true
@@ -38,12 +48,12 @@ jobs:
         DOI: ${{ github.event.inputs.doi }}
 
     - name: Checkout code
-      uses: actions/checkout@v5
+      uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
 
     - name: Update version and DOI in CITATION.cff and docs/about/citation.rst
       run: |
@@ -54,7 +64,7 @@ jobs:
 
     - name: Build the changelog with towncrier
       run: |
-        uvx nox -s "changelog(final)" -- $VERSION
+        uv run noxfile.py -s "changelog(final)" -- $VERSION
       env:
         VERSION: ${{ github.event.inputs.version }}
 
@@ -73,7 +83,7 @@ jobs:
         private_key: ${{ secrets.APP_PRIVATE_KEY }}
 
     - name: Create pull request
-      uses: peter-evans/create-pull-request@271a8d0340265f705b14b6d32b9829c1cb33d45e # v7.0.8
+      uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
       with:
         title: Build changelog and update package metadata prior to a release
         commit-message: Build changelog & update citation info

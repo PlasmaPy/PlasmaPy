@@ -1,4 +1,3 @@
-import astropy
 import astropy.constants as const
 import astropy.units as u
 import numpy as np
@@ -36,9 +35,6 @@ class Test_MagneticDipole:
         assert np.all(np.isclose(B2.value, B2_expected.value))
         assert B2.unit == u.T
 
-    @pytest.mark.skipif(
-        astropy.__version__ < "5.3.0", reason="change in unit representation"
-    )
     def test_repr(self) -> None:
         """Test __repr__ function"""
         B1 = MagneticDipole(self.moment, self.p0)
@@ -48,7 +44,10 @@ class Test_MagneticDipole:
 class Test_GeneralWire:
     def setup_method(self) -> None:
         self.cw = CircularWire(
-            np.array([0, 0, 1]), np.array([0, 0, 0]) * u.m, 1 * u.m, 1 * u.A
+            np.array([0, 0, 1]),
+            np.array([0, 0, 0]) * u.m,
+            1 * u.m,
+            1 * u.A,
         )
         p1 = np.array([0.0, 0.0, 0.0]) * u.m
         p2 = np.array([0.0, 0.0, 1.0]) * u.m

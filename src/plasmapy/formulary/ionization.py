@@ -1,6 +1,6 @@
-"""Functions related to ionization states and the properties thereof."""
+"""Calculation of ionization equilibria."""
 
-__all__ = ["ionization_balance", "Saha", "Z_bal_"]
+__all__ = ["Saha", "Z_bal_", "ionization_balance"]
 __aliases__ = ["Z_bal_"]
 
 import astropy.units as u
@@ -11,7 +11,7 @@ from plasmapy.utils.decorators import validate_quantities
 
 
 @validate_quantities(
-    T_e={"can_be_negative": False, "equivalencies": u.temperature_energy()}
+    T_e={"can_be_negative": False, "equivalencies": u.temperature_energy()},
 )
 def ionization_balance(
     n: u.Quantity[u.m**-3],
@@ -95,10 +95,14 @@ Z_bal_ = ionization_balance
 
 
 @validate_quantities(
-    T_e={"can_be_negative": False, "equivalencies": u.temperature_energy()}
+    T_e={"can_be_negative": False, "equivalencies": u.temperature_energy()},
 )
 def Saha(
-    g_j, g_k, n_e: u.Quantity[u.m**-3], E_jk: u.Quantity[u.J], T_e: u.Quantity[u.K]
+    g_j,
+    g_k,
+    n_e: u.Quantity[u.m**-3],
+    E_jk: u.Quantity[u.J],
+    T_e: u.Quantity[u.K],
 ) -> u.Quantity[u.dimensionless_unscaled]:
     r"""
     Return the ratio of populations of two ionization states.
@@ -183,7 +187,7 @@ def Saha(
     >>> T_e = 1 * u.Ry
     >>> n = 1e23 * u.m**-3
     >>> Saha(g_j, g_k, n, E_jk, T_e)
-    <Quantity 1114595.586...>
+    <Quantity 1114595.58...>
     """
     E_h = 1 * u.Ry
 

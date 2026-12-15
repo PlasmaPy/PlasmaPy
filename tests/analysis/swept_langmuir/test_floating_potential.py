@@ -23,7 +23,6 @@ def test_floating_potential_namedtuple() -> None:
     Test structure of the namedtuple used to return computed floating potential
     data.
     """
-
     assert issubclass(VFExtras, tuple)
     assert hasattr(VFExtras, "_fields")
     assert VFExtras._fields == (
@@ -45,7 +44,11 @@ class TestFindFloatingPotential:
 
     _null_result = {
         **VFExtras(
-            vf_err=np.nan, rsq=None, fitted_func=None, islands=None, fitted_indices=None
+            vf_err=np.nan,
+            rsq=None,
+            fitted_func=None,
+            islands=None,
+            fitted_indices=None,
         )._asdict(),
         "vf": np.nan,
     }
@@ -225,7 +228,7 @@ class TestFindFloatingPotential:
                 if np.isnan(val):
                     assert np.isnan(rtn_val)
                 else:
-                    assert np.isclose(rtn_val, val)
+                    np.testing.assert_allclose(rtn_val, val, rtol=1e-5, atol=1e-8)
             else:
                 assert rtn_val == val
 
@@ -252,7 +255,7 @@ class TestFindFloatingPotential:
         """
         voltage = self._voltage
         current = self._linear_current if fit_type == "linear" else self._exp_current
-        vf, extras = find_floating_potential(
+        _vf, extras = find_floating_potential(
             voltage,
             current,
             min_points=min_points,
@@ -360,7 +363,7 @@ class TestFindFloatingPotential:
                 if np.isnan(val):
                     assert np.isnan(rtn_val)
                 else:
-                    assert np.isclose(rtn_val, val, atol=1e-7)
+                    np.testing.assert_allclose(rtn_val, val, atol=1e-7, rtol=1e-5)
             else:
                 assert rtn_val == val
 
@@ -378,12 +381,16 @@ class TestFindFloatingPotential:
         )
 
         assert isinstance(extras, VFExtras)
-        assert np.isclose(vf, -b / m)
-        assert np.isclose(extras.vf_err, 0.0)
-        assert np.isclose(extras.rsq, 1.0)
+        np.testing.assert_allclose(vf, -b / m, rtol=1e-5, atol=1e-8)
+        np.testing.assert_allclose(extras.vf_err, 0.0, rtol=1e-5, atol=1e-8)  # ty:ignore[no-matching-overload]
+        np.testing.assert_allclose(extras.rsq, 1.0, rtol=1e-5, atol=1e-8)  # ty:ignore[no-matching-overload]
         assert isinstance(extras.fitted_func, ffuncs.Linear)
-        assert np.allclose(extras.fitted_func.params, (m, b))
-        assert np.allclose(extras.fitted_func.param_errors, (0.0, 0.0), atol=2e-8)
+        np.testing.assert_allclose(
+            extras.fitted_func.params, (m, b), rtol=1e-5, atol=1e-8
+        )  # ty:ignore[no-matching-overload]
+        np.testing.assert_allclose(
+            extras.fitted_func.param_errors, (0.0, 0.0), atol=2e-8, rtol=1e-5
+        )  # ty:ignore[no-matching-overload]
 
     @pytest.mark.parametrize(
         ("a", "alpha", "b"),
@@ -402,9 +409,13 @@ class TestFindFloatingPotential:
         )
 
         assert isinstance(extras, VFExtras)
-        assert np.isclose(vf, np.log(-b / a) / alpha)
-        assert np.isclose(extras.vf_err, 0.0, 1e-7)
-        assert np.isclose(extras.rsq, 1.0)
+        np.testing.assert_allclose(vf, np.log(-b / a) / alpha, rtol=1e-5, atol=1e-8)
+        np.testing.assert_allclose(extras.vf_err, 0.0, 1e-7, atol=1e-8)  # ty:ignore[no-matching-overload]
+        np.testing.assert_allclose(extras.rsq, 1.0, rtol=1e-5, atol=1e-8)  # ty:ignore[no-matching-overload]
         assert isinstance(extras.fitted_func, ffuncs.ExponentialPlusOffset)
-        assert np.allclose(extras.fitted_func.params, (a, alpha, b))
-        assert np.allclose(extras.fitted_func.param_errors, (0.0, 0.0, 0.0), atol=2e-8)
+        np.testing.assert_allclose(
+            extras.fitted_func.params, (a, alpha, b), rtol=1e-5, atol=1e-8
+        )  # ty:ignore[no-matching-overload]
+        np.testing.assert_allclose(
+            extras.fitted_func.param_errors, (0.0, 0.0, 0.0), atol=2e-8, rtol=1e-5
+        )  # ty:ignore[no-matching-overload]

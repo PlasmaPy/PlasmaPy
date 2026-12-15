@@ -1,0 +1,50 @@
+# Set up the development environment for GitHub Copilot's cloud agent.
+# Documentation: https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/customize-the-agent-environment
+
+name: Copilot Setup Steps
+
+# Run the setup steps when they change so that they can be validated,
+# and allow running them manually from the "Actions" tab.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+    - .github/workflows/copilot-setup-steps.yml
+
+permissions: {}  # disable all GitHub permissions for the workflow
+
+jobs:
+
+  # The job must be named copilot-setup-steps for Copilot to use it.
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30  # Copilot allows at most 59 minutes
+    permissions:
+      contents: read
+
+    steps:
+
+    - name: Checkout code
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+
+    # Use apt rather than micromamba (as in ci.yml) so that graphviz
+    # and pandoc are on the PATH without activating an environment.
+    - name: Install graphviz and pandoc for doc builds
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes --no-install-recommends graphviz pandoc
+        dot -V
+        pandoc --version
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
+
+    # Use the newest version in SUPPORTED_PYTHON_VERSIONS in noxfile.py,
+    # as described in AGENTS.md.
+    - name: Create the development environment
+      run: uv sync --python 3.14
+
+    - name: Install pre-commit hook environments
+      run: uvx pre-commit install-hooks

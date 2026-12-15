@@ -8,7 +8,8 @@ import pytest
 from plasmapy.utils.data.downloader import _API_CONNECTION_ESTABLISHED, Downloader
 
 check_database_connection = pytest.mark.skipif(
-    not _API_CONNECTION_ESTABLISHED, reason="failed to connect to data repository"
+    not _API_CONNECTION_ESTABLISHED,
+    reason="failed to connect to data repository",
 )
 
 
@@ -38,13 +39,14 @@ def downloader_validated(tmpdir_factory) -> Downloader:
 @pytest.mark.slow
 @check_database_connection
 @pytest.mark.skipif(
-    not in_ci(), reason="Tests only use authenticated API calls when run in CI."
+    not in_ci(),
+    reason="Tests only use authenticated API calls when run in CI.",
 )
 def test_api_token(downloader_validated: Downloader) -> None:
     """
     Test whether the API connection is valid
     """
-    limit, used = downloader_validated._api_usage
+    limit, _used = downloader_validated._api_usage
     # API limit is 5000/hr for auth user accounts, 60/hr without auth
     assert limit >= 5000
 
@@ -68,7 +70,9 @@ test_urls = [
 @pytest.mark.slow
 @pytest.mark.parametrize(("url", "expected"), test_urls)
 def test_http_request(
-    downloader_validated: Downloader, url: str, expected: None | Exception
+    downloader_validated: Downloader,
+    url: str,
+    expected: Exception | None,
 ) -> None:
     """
     Test exceptions from http downloader
@@ -76,7 +80,7 @@ def test_http_request(
     if expected is None:
         downloader_validated._http_request(url)
     else:
-        with pytest.raises(expected):
+        with pytest.raises(expected):  # ty:ignore[invalid-argument-type]
             downloader_validated._http_request(url)
 
 
@@ -137,15 +141,18 @@ test_files = [
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
-    "downloader", ["downloader_validated", "downloader_unvalidated"]
+    "downloader",
+    ["downloader_validated", "downloader_unvalidated"],
 )
 @pytest.mark.parametrize(("filename", "expected"), test_files)
 @check_database_connection
 def test_get_file(
-    filename: str, expected: Exception | None, downloader: Downloader, request
+    filename: str,
+    expected: Exception | None,
+    downloader: Downloader,
+    request,
 ) -> None:
     """Test the get_file function."""
-
     # Get the downloader fixture based on the string name provided
     dl = request.getfixturevalue(downloader)
 
@@ -155,7 +162,7 @@ def test_get_file(
     filepath = dl._filepath(filename)
 
     if expected is not None:
-        with pytest.raises(expected):
+        with pytest.raises(expected):  # ty:ignore[invalid-argument-type]
             dl.get_file(filename)
     else:
         # Download data (or check that it already exists)
@@ -167,14 +174,14 @@ def test_get_file(
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
-    "downloader", ["downloader_validated", "downloader_unvalidated"]
+    "downloader",
+    ["downloader_validated", "downloader_unvalidated"],
 )
 @check_database_connection
 def test_get_local_only_file(downloader: Downloader, request) -> None:
     """
     Test various file retrieval modes
     """
-
     # Get the downloader fixture based on the string name provided
     dl = request.getfixturevalue(downloader)
 
@@ -210,7 +217,6 @@ def test_get_local_only_file(downloader: Downloader, request) -> None:
 @check_database_connection
 def test_get_file_NIST_PSTAR_datafile(downloader_validated) -> None:
     """Test getting a particular file and checking for known contents"""
-
     # Silence warnings from files not found on the repository
     warnings.filterwarnings("ignore", category=UserWarning)
 
@@ -218,12 +224,14 @@ def test_get_file_NIST_PSTAR_datafile(downloader_validated) -> None:
     path = downloader_validated.get_file("NIST_PSTAR_aluminum.txt")
 
     arr = np.loadtxt(path, skiprows=7)
-    assert np.allclose(arr[0, :], np.array([1e-3, 1.043e2]))
+    np.testing.assert_allclose(
+        arr[0, :], np.array([1e-3, 1.043e2]), rtol=1e-5, atol=1e-8
+    )
 
 
 @pytest.mark.skip(
     "This test fails intermittently, but should be un-skipped when "
-    "updating the downloader."
+    "updating the downloader.",
 )
 @pytest.mark.slow
 @check_database_connection
@@ -236,12 +244,12 @@ def test_at_most_one_api_call(downloader_validated) -> None:
 
     files = ["NIST_PSTAR_aluminum.txt", "plasmapy_logo.png", "test.h5"]
 
-    limit, used0 = downloader_validated._api_usage
+    _limit0, used0 = downloader_validated._api_usage
 
     for file in files:
         downloader_validated.get_file(file)
 
-    limit, used1 = downloader_validated._api_usage
+    _limit1, used1 = downloader_validated._api_usage
 
     assert used1 <= used0 + 1
 
@@ -253,7 +261,6 @@ def test_creating_another_downloader(downloader_validated) -> None:
     Test creating a second downloader in the same directory.
     This will test reading in the existing blob file.
     """
-
     dl2 = Downloader(directory=downloader_validated._download_directory)
 
     filename = "NIST_PSTAR_aluminum.txt"
@@ -268,7 +275,6 @@ def test_ensure_update_blob_dict_runs(downloader_validated: Downloader) -> None:
     """
     Ensure the _update_blob_dict method gets run if it hasn't already.
     """
-
     # Only run this test if the downloader fixture hasn't already updated
     # form the repo (so tests remain limited to 1 api call)
     # It seems that sometimes this can happen, in which case this test

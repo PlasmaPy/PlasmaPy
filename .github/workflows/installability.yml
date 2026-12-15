@@ -1,3 +1,5 @@
+# Verify that PlasmaPy can be installed from official channels.
+
 name: Installability
 
 on:
@@ -20,11 +22,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-latest, ubuntu-latest, ubuntu-22.04, ubuntu-24.04]
         python-version: ['3.12', '3.13', '3.14']
 
     steps:
-    - uses: actions/setup-python@v6
+    - uses: actions/setup-python@v7.1.0
       with:
         python-version: ${{ matrix.python-version }}
 
@@ -46,12 +48,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-latest, ubuntu-latest, ubuntu-22.04, ubuntu-24.04]
         python-version: ['3.12', '3.13', '3.14']
 
     steps:
     - name: Install uv and set the Python version
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         python-version: ${{ matrix.python-version }}
         activate-environment: true
@@ -77,11 +79,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-latest, ubuntu-latest, ubuntu-22.04, ubuntu-24.04]
         python-version: ['3.12', '3.13', '3.14']
 
     steps:
-    - uses: conda-incubator/setup-miniconda@v3
+    - uses: conda-incubator/setup-miniconda@v4.1.0
       with:
         python-version: ${{ matrix.python-version }}
         channels: conda-forge

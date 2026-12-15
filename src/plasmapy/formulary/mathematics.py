@@ -9,7 +9,8 @@ from mpmath import polylog
 
 
 def Fermi_integral(
-    x: complex | np.ndarray, j: complex | np.ndarray
+    x: complex | np.ndarray,
+    j: complex | np.ndarray,
 ) -> complex | np.ndarray:
     r"""
     Calculate the complete Fermi-Dirac integral.
@@ -121,7 +122,7 @@ def rot_a_to_b(a: np.ndarray, b: np.ndarray) -> np.ndarray:
     :math:`\vec b` is
 
     .. math::
-        c = \vec a · \vec b \cos{θ}
+        c = \vec a · \vec b
 
     Then the rotation matrix :math:`R` is
 
@@ -164,31 +165,32 @@ def rot_a_to_b(a: np.ndarray, b: np.ndarray) -> np.ndarray:
            [ 0.93243873,  0.2467179 , -0.2639854 ]])
 
     """
-
     # Normalize and validate both vectors
 
     a = np.squeeze(a)
     if a.shape != (3,):
         raise ValueError(
-            f"Argument 'a' must have shape (3,) but input has shape {a.shape}."
+            f"Argument 'a' must have shape (3,) but input has shape {a.shape}.",
         )
     a = a / np.linalg.norm(a)
 
     b = np.squeeze(b)
     if b.shape != (3,):
         raise ValueError(
-            f"Argument 'b' must have shape (3,) but input has shape {b.shape}."
+            f"Argument 'b' must have shape (3,) but input has shape {b.shape}.",
         )
     b = b / np.linalg.norm(b)
 
+    c = np.dot(a, b)
+
     # Manually handle the case where a and b point in opposite directions
-    if np.dot(a, b) == -1:
+    # Use isclose because float rounding means c may be -0.99999994 instead of -1.
+    if np.isclose(c, -1.0, rtol=0.0, atol=1e-6):
         return -np.identity(3)
 
     axb = np.cross(a, b)
-    c = np.dot(a, b)
     vskew = np.array(
-        [[0, -axb[2], axb[1]], [axb[2], 0, -axb[0]], [-axb[1], axb[0], 0]]
+        [[0, -axb[2], axb[1]], [axb[2], 0, -axb[0]], [-axb[1], axb[0], 0]],
     ).T  # Transpose to get right orientation
 
     return np.identity(3) + vskew + np.dot(vskew, vskew) / (1 + c)

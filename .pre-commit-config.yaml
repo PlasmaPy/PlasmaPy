@@ -1,10 +1,22 @@
-# Configuration file for pre-commit and pre-commit.ci.
+# pre-commit is a framework for running code quality checks and making
+# automated fixes. These checks are defined below as "hooks", which each
+# run a specific tool or perform a specific check.
 #
-# Contributor guide: https://docs.plasmapy.org/en/latest/contributing/pre-commit.html
+# All of these hooks are run on every pull request via pre-commit.ci. To
+# apply all pre-commit autofixes on a pull request, add the following
+# comment to the conversation tab:
 #
-# Configuration references
-#  - pre-commit: https://pre-commit.com/#adding-pre-commit-plugins-to-your-project
-#  - pre-commit.ci: https://pre-commit.ci/#configuration
+#     pre-commit.ci autofix
+#
+# To perform all checks and apply all autofixes, run:
+#
+#     pre-commit run --all-files
+#
+# For more information, please refer to the following resources.
+#
+# PlasmaPy Contributor Guide: https://docs.plasmapy.org/en/latest/contributing/pre-commit.html
+# pre-commit.ci configuration: https://pre-commit.ci/#configuration
+# pre-commit docs: https://pre-commit.com/#adding-pre-commit-plugins-to-your-project
 
 ci:
   autofix_prs: false
@@ -40,23 +52,21 @@ repos:
   - id: check-yaml
 
 - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-  rev: v2.15.0
+  rev: v2.16.0
   hooks:
   - id: pretty-format-yaml
     args: [--autofix]
     # Labels with spaces must be put in quotes in `labeler.yml`.
     # pretty-format-yaml removes those quotes and breaks the action.
     exclude: .github/labeler.yml
-  - id: pretty-format-ini
-    args: [--autofix]
 
 - repo: https://github.com/python-jsonschema/check-jsonschema
-  rev: 0.35.0
+  rev: 0.40.0
   hooks:
   - id: check-github-workflows
 
 - repo: https://github.com/sirosen/texthooks
-  rev: 0.7.1
+  rev: 1.0.0
   hooks:
   - id: fix-smartquotes
   - id: fix-spaces
@@ -64,7 +74,7 @@ repos:
   - id: forbid-bidi-controls
 
 - repo: https://github.com/codespell-project/codespell
-  rev: v2.4.1
+  rev: v2.4.3
   hooks:
   - id: codespell
     name: codespell (add false positives to pyproject.toml)
@@ -74,14 +84,14 @@ repos:
 - repo: https://github.com/adhtruong/mirrors-typos
   # Use mirrors-typos because `pre-commit autoupdate` has been reverting
   # the version of the primary typos repo from v1.x.y to v1.
-  rev: v1.39.2
+  rev: v1.53.0
   hooks:
   - id: typos
     name: typos (add false positives to _typos.toml)
     exclude: CITATION.cff|docs/notebooks/dispersion/stix_dispersion.ipynb
 
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.14.6
+  rev: v0.17.7
   hooks:
   - id: ruff-check
     name: ruff-check (see https://docs.astral.sh/ruff/rules)
@@ -89,14 +99,14 @@ repos:
   - id: ruff-format
 
 - repo: https://github.com/asottile/blacken-docs
-  rev: 1.20.0
+  rev: 1.21.0
   hooks:
   - id: blacken-docs
     name: autoformat code blocks in docs
     # docstrings are formatted using the ruff-format hook
     exclude: .*\.py|docs/contributing/coding_guide.rst
     additional_dependencies:
-    - black
+    - black==26.12.0
 
 - repo: https://github.com/pre-commit/pygrep-hooks
   rev: v1.10.0
@@ -107,29 +117,25 @@ repos:
   - id: text-unicode-replacement-char
 
 - repo: https://github.com/sphinx-contrib/sphinx-lint
-  rev: v1.0.2
+  rev: v1.1.0
   hooks:
   - id: sphinx-lint
     name: validate reStructuredText
 
-
-- repo: local
+- repo: https://github.com/citation-file-format/cffconvert
+  rev: 054bda51dbe278b3e86f27c890e3f3ac877d616c
   hooks:
-  - id: cff
+  - id: validate-cff
     name: validate CITATION.cff
-    entry: cffconvert --validate
-    language: python
-    additional_dependencies: [cffconvert]
-    pass_filenames: false
 
 - repo: https://github.com/astral-sh/uv-pre-commit
-  rev: 0.9.11
+  rev: 0.13.15
   hooks:
     # running uv lock requires network access or a warm cache, so it
     # cannot be run via pre-commit.ci, even with the `--offline`,
     # `--no-index`, and/or `--check` flags
   - id: uv-lock
-    name: uv lock (skipped in CI; use `nox -s requirements` for problems)
+    name: uv lock (skipped in CI; use `nox -s lock` for problems)
 
 - repo: https://github.com/hukkin/mdformat
   rev: 1.0.0
@@ -140,19 +146,63 @@ repos:
     # avoid messing up GitHub formatting of files in .github/content
     exclude: licenses/.*|LICENSE.md|PATENT.md
     additional_dependencies:
+    - mdformat-beautysh
     - mdformat-footnote
     - mdformat-gfm
     - mdformat-gfm-alerts
     - mdformat-ruff
 
 - repo: https://github.com/tox-dev/pyproject-fmt
-  rev: v2.11.1
+  rev: v2.31.4
   hooks:
   - id: pyproject-fmt
     name: format pyproject.toml
 
 - repo: https://github.com/abravalheri/validate-pyproject
-  rev: v0.24.1
+  rev: v0.27
   hooks:
   - id: validate-pyproject
-    additional_dependencies: ['validate-pyproject-schema-store[all,store]']
+    name: validate pyproject.toml
+    # This hook may fail when we start using a new configuration option
+    # for a tool that has not yet been added to any of the schemas
+    # being compared against. If this becomes a recurring problem, we
+    # can drop this from pre-commit, and consider adding it as a Nox
+    # session run separately as part of the comprehensive tests on
+    # GitHub.
+    additional_dependencies:
+    # Temporarily pin validate-pyproject-schema-store==2026.7.8 (see
+    # https://github.com/henryiii/validate-pyproject-schema-store/issues/269)
+    # After that's addressed, we can consolidate the following two lines...
+    - validate-pyproject[all]
+    - validate-pyproject-schema-store==2026.7.8
+    # ... back into:
+    # - validate-pyproject[all,store]
+
+- repo: local
+  hooks:
+  - id: bibtex-tidy
+    # The official pre-commit hook for bibtex-tidy did not install its
+    # Node.js requirement, so this is a workaround.
+    name: autoformat bibliography file
+    entry: bibtex-tidy
+    language: node
+    additional_dependencies: [bibtex-tidy@1.14.0]
+    files: docs/bibliography.bib
+    args: # https://github.com/FlamingTempura/bibtex-tidy#cli
+    - --modify
+    - --omit=abstract,month,address,adsurl,adsnote
+    - --curly
+    - --numeric
+    - --no-align
+    - --blank-lines
+    - --sort
+    - --duplicates
+    - --no-strip-comments
+    - --trailing-commas
+    - --encode-urls
+    - --drop-all-caps
+    - --no-escape
+    - --sort-fields
+    - --remove-empty-fields
+    - --no-wrap
+    - --tidy-comments

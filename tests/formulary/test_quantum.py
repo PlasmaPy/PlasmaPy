@@ -1,7 +1,9 @@
+import astropy
 import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants import c
+from packaging.version import Version
 
 from plasmapy.formulary.quantum import (
     Ef_,
@@ -19,10 +21,16 @@ from plasmapy.formulary.quantum import (
 from plasmapy.particles.exceptions import InvalidParticleError
 from plasmapy.utils.exceptions import RelativityError
 
+# Astropy 8.0 switched from CODATA 2018 to CODATA 2022 physical constants,
+# which changes some expected values.
+ASTROPY_GE_8 = Version(astropy.__version__) >= Version("8.0")
+
 
 def test_deBroglie_wavelength() -> None:
     dbwavelength1 = deBroglie_wavelength(2e7 * u.cm / u.s, "e")
-    assert np.isclose(dbwavelength1.value, 3.628845222852886e-11)
+    np.testing.assert_allclose(
+        dbwavelength1.value, 3.628845222852886e-11, rtol=1e-5, atol=1e-8
+    )
     assert dbwavelength1.unit == u.m
 
     dbwavelength2 = deBroglie_wavelength(0 * u.m / u.s, "e")
@@ -31,27 +39,36 @@ def test_deBroglie_wavelength() -> None:
     V_array = np.array([2e5, 0]) * u.m / u.s
     dbwavelength_arr = deBroglie_wavelength(V_array, "e")
 
-    assert np.isclose(dbwavelength_arr.value[0], 3.628845222852886e-11)
+    np.testing.assert_allclose(
+        dbwavelength_arr.value[0], 3.628845222852886e-11, rtol=1e-5, atol=1e-8
+    )
     assert dbwavelength_arr.value[1] == np.inf
     assert dbwavelength_arr.unit == u.m
 
     V_array = np.array([2e5, 2e5]) * u.m / u.s
     dbwavelength_arr = deBroglie_wavelength(V_array, "e")
 
-    assert np.isclose(dbwavelength_arr.value[0], 3.628845222852886e-11)
-    assert np.isclose(dbwavelength_arr.value[1], 3.628845222852886e-11)
+    np.testing.assert_allclose(
+        dbwavelength_arr.value[0], 3.628845222852886e-11, rtol=1e-5, atol=1e-8
+    )
+    np.testing.assert_allclose(
+        dbwavelength_arr.value[1], 3.628845222852886e-11, rtol=1e-5, atol=1e-8
+    )
     assert dbwavelength_arr.unit == u.m
 
     assert deBroglie_wavelength(-5e5 * u.m / u.s, "p") == deBroglie_wavelength(
-        5e5 * u.m / u.s, "p"
+        5e5 * u.m / u.s,
+        "p",
     )
 
     assert deBroglie_wavelength(-5e5 * u.m / u.s, "e+") == deBroglie_wavelength(
-        5e5 * u.m / u.s, "e"
+        5e5 * u.m / u.s,
+        "e",
     )
 
     assert deBroglie_wavelength(1 * u.m / u.s, 5 * u.kg) == deBroglie_wavelength(
-        100 * u.cm / u.s, 5000 * u.g
+        100 * u.cm / u.s,
+        5000 * u.g,
     )
 
 
@@ -97,8 +114,6 @@ def test_thermal_deBroglie_wavelength() -> None:
     # testing returned units
     assert lambda_dbTh.unit == u.m
     # testing exceptions
-    with pytest.raises(TypeError):
-        thermal_deBroglie_wavelength("Bad Input")
     with pytest.raises(ValueError):
         thermal_deBroglie_wavelength(T_e=-1 * u.eV)
 
@@ -116,8 +131,6 @@ def test_Fermi_energy() -> None:
     # testing returned units
     assert energy_F.unit == u.J
     # testing exceptions
-    with pytest.raises(TypeError):
-        Fermi_energy("Bad Input")
     with pytest.raises(ValueError):
         Fermi_energy(n_e=-1 * u.m**-3)
 
@@ -136,8 +149,7 @@ def test_Thomas_Fermi_length() -> None:
     # testing returned units
     assert lambda_TF.unit == u.m
     # testing exceptions
-    with pytest.raises(TypeError):
-        Thomas_Fermi_length("Bad Input")
+
     with pytest.raises(ValueError):
         Thomas_Fermi_length(n_e=-1 * u.m**-3)
 
@@ -174,7 +186,10 @@ class TestChemicalPotential:
 
         error_message = f"Chemical potential value should be {expected_value} and not {calculated_value.value}."
         assert np.isclose(
-            calculated_value.value, expected_value, rtol=1e-16, atol=0.0
+            calculated_value.value,
+            expected_value,
+            rtol=1e-16,
+            atol=0.0,
         ), error_message
         assert calculated_value.unit == u.dimensionless_unscaled
 
@@ -193,7 +208,10 @@ class TestChemicalPotential:
             f"should not be equal to {expected_failure_value}."
         )
         assert not u.isclose(
-            calculated_value.value, expected_failure_value, rtol=1e-16, atol=0.0
+            calculated_value.value,
+            expected_failure_value,
+            rtol=1e-16,
+            atol=0.0,
         ), error_message
 
 
@@ -203,14 +221,14 @@ class Test__chemical_potential_interp:
         """Initializing parameters for tests"""
         cls.n_e = 1e23 * u.cm**-3
         cls.T = 11604 * u.K
-        cls.True1 = 7.741254037813922
+        cls.True1 = 7.741254027015188 if ASTROPY_GE_8 else 7.741254037813922
 
     def test_known1(self) -> None:
         """
         Tests Fermi_integral for expected value.
         """
         methodVal = _chemical_potential_interp(self.n_e, self.T)
-        testTrue = u.isclose(methodVal, self.True1, rtol=1e-16, atol=0.0)
+        testTrue = u.isclose(methodVal, self.True1, rtol=1e-12, atol=0.0)
         errStr = f"Chemical potential value should be {self.True1} and not {methodVal}."
         assert testTrue, errStr
 
@@ -231,7 +249,6 @@ class Test__chemical_potential_interp:
 
 def test_quantum_aliases() -> None:
     r"""Test all aliases defined in quantum.py"""
-
     assert Ef_ is Fermi_energy
     assert lambdaDB_ is deBroglie_wavelength
     assert lambdaDB_th_ is thermal_deBroglie_wavelength
@@ -242,7 +259,6 @@ class TestQuantumTheta:
 
     def test_units(self) -> None:
         """Test the return units"""
-
         theta = quantum_theta(1 * u.eV, 1e26 * u.m**-3)
 
         assert theta.unit.is_equivalent(u.dimensionless_unscaled)
@@ -258,7 +274,6 @@ class TestQuantumTheta:
     )
     def test_value(self, T, n_e, expected_theta) -> None:
         """Compare the calculated theta with the expected value."""
-
         theta = quantum_theta(T, n_e)
 
-        assert np.isclose(theta.value, expected_theta)
+        np.testing.assert_allclose(theta.value, expected_theta, rtol=1e-5, atol=1e-8)

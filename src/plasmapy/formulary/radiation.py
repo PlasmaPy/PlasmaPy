@@ -1,7 +1,4 @@
-"""
-Functions for calculating quantities associated with electromagnetic
-radiation.
-"""
+"""Quantities associated with electromagnetic radiation."""
 
 __all__ = [
     "thermal_bremsstrahlung",
@@ -26,7 +23,7 @@ from plasmapy.utils.exceptions import PhysicsError
     T_e={"can_be_negative": False, "equivalencies": u.temperature_energy()},
 )
 @particle_input
-def thermal_bremsstrahlung(
+def thermal_bremsstrahlung(  # noqa: PLR0917
     frequencies: u.Quantity[u.Hz],
     n_e: u.Quantity[u.m**-3],
     T_e: u.Quantity[u.K],
@@ -100,19 +97,18 @@ def thermal_bremsstrahlung(
     >>> import astropy.units as u
     >>> import numpy as np
     >>> thermal_bremsstrahlung(10**15 * u.Hz, 1e10 * u.cm**-3, 2e7 * u.K)  # solar flare
-    <Quantity 8.17560238e-23 kg / (m s2)>
+    <Quantity 8.175602...e-23 kg / (m s2)>
     >>> thermal_bremsstrahlung(
     ...     10 ** np.arange(15, 16, 0.1) * u.Hz, 1e22 * u.cm**-3, 1e2 * u.eV
     ... )
-    <Quantity [ 79.59052452, 117.73282254, 127.85119908, 127.12505588,
-           121.01549498, 112.02367743, 101.45553309,  90.04503155,
-            78.23475796,  66.32227273] kg / (m s2)>
+    <Quantity [ 79.59052..., 117.73282..., 127.85119..., 127.1250... ,
+               121.01549..., 112.02367..., 101.45553...,  90.04503...,
+                78.23475...,  66.32227...] kg / (m s2)>
     >>> thermal_bremsstrahlung(
     ...     1e17 * u.Hz, 1e16 * u.cm**-3, 1e4 * u.eV, ion="Fe-56 12+"
     ... )
-    <Quantity 2.16932808e-10 kg / (m s2)>
+    <Quantity 2.169328...e-10 kg / (m s2)>
     """
-
     if n_i is None:  # default is quasineutrality
         n_i = n_e / ion.charge_number
 
@@ -127,7 +123,7 @@ def thermal_bremsstrahlung(
     if np.min(ω) < np.max(ω_pe):
         raise PhysicsError(
             "Lowest frequency must be larger than the electron "
-            f"plasma frequency {ω_pe:.1e}, but min(ω) = {np.min(ω):.1e}"
+            f"plasma frequency {ω_pe:.1e}, but min(ω) = {np.min(ω):.1e}",
         )
 
     # Check that the parameters given fall within the Rayleigh-Jeans limit
@@ -139,7 +135,7 @@ def thermal_bremsstrahlung(
         raise PhysicsError(
             "Rayleigh-Jeans limit not satisfied: "
             f"ℏω/kT_e = {rj_const.value:.2e} > 0.1. "
-            "Try lower ω or higher T_e."
+            "Try lower ω or higher T_e.",
         )
 
     # Calculate the bremsstrahlung power spectral density in several steps

@@ -1,0 +1,1 @@
+Improved the precision of `~plasmapy.formulary.distribution.kappa_velocity_1D` and `~plasmapy.formulary.distribution.kappa_velocity_3D` for large ``kappa``, which had relative errors of about ``kappa`` times the machine epsilon (e.g., about :math:`10^{-6}` for ``kappa`` of :math:`10^9`).

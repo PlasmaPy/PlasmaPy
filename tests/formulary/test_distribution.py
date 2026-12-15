@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 import scipy.integrate as spint
 from astropy.constants import k_B, m_e
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.distribution import (
     Maxwellian_1D,
@@ -42,9 +43,14 @@ class Test_Maxwellian_1D:
         when there is no drift applied.
         """
         max_index = Maxwellian_1D(
-            self.v_vect, T=self.T_e, particle=self.particle, v_drift=0 * u.m / u.s
+            self.v_vect,
+            T=self.T_e,
+            particle=self.particle,
+            v_drift=0 * u.m / u.s,
         ).argmax()
-        assert np.isclose(self.v_vect[max_index].value, 0.0)
+        np.testing.assert_allclose(
+            self.v_vect[max_index].value, 0.0, rtol=1e-5, atol=1e-8
+        )
 
     def test_max_drift(self) -> None:
         """
@@ -52,9 +58,14 @@ class Test_Maxwellian_1D:
         when there is drift applied.
         """
         max_index = Maxwellian_1D(
-            self.v_vect, T=self.T_e, particle=self.particle, v_drift=self.v_drift
+            self.v_vect,
+            T=self.T_e,
+            particle=self.particle,
+            v_drift=self.v_drift,
         ).argmax()
-        assert np.isclose(self.v_vect[max_index].value, self.v_drift.value)
+        np.testing.assert_allclose(
+            self.v_vect[max_index].value, self.v_drift.value, rtol=1e-5, atol=1e-8
+        )
 
     def test_norm(self) -> None:
         """
@@ -90,14 +101,17 @@ class Test_Maxwellian_1D:
         ).sum()
         std = np.sqrt(std)
         T_distri = (std**2 / k_B * m_e).to(u.K)
-        assert np.isclose(T_distri.value, self.T_e.value)
+        np.testing.assert_allclose(T_distri.value, self.T_e.value, rtol=1e-5, atol=1e-8)
 
     def test_units_no_vTh(self) -> None:
         """
         Tests distribution function with units, but not passing vTh.
         """
         distFunc = Maxwellian_1D(
-            v=self.v, T=self.T_e, particle=self.particle, units="units"
+            v=self.v,
+            T=self.T_e,
+            particle=self.particle,
+            units="units",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -111,7 +125,11 @@ class Test_Maxwellian_1D:
         Tests distribution function with units and passing vTh.
         """
         distFunc = Maxwellian_1D(
-            v=self.v, T=self.T_e, vTh=self.vTh, particle=self.particle, units="units"
+            v=self.v,
+            T=self.T_e,
+            vTh=self.vTh,
+            particle=self.particle,
+            units="units",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -128,7 +146,10 @@ class Test_Maxwellian_1D:
         T_e = self.T_e.to(u.K, equivalencies=u.temperature_energy())
         T_e = T_e.si.value
         distFunc = Maxwellian_1D(
-            v=self.v.si.value, T=T_e, particle=self.particle, units="unitless"
+            v=self.v.si.value,
+            T=T_e,
+            particle=self.particle,
+            units="unitless",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -233,7 +254,10 @@ class Test_Maxwellian_speed_1D:
         Tests distribution function with units, but not passing vTh.
         """
         distFunc = Maxwellian_speed_1D(
-            v=self.v, T=self.T, particle=self.particle, units="units"
+            v=self.v,
+            T=self.T,
+            particle=self.particle,
+            units="units",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -247,7 +271,11 @@ class Test_Maxwellian_speed_1D:
         Tests distribution function with units and passing vTh.
         """
         distFunc = Maxwellian_speed_1D(
-            v=self.v, T=self.T, vTh=self.vTh, particle=self.particle, units="units"
+            v=self.v,
+            T=self.T,
+            vTh=self.vTh,
+            particle=self.particle,
+            units="units",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -264,7 +292,10 @@ class Test_Maxwellian_speed_1D:
         T = self.T.to(u.K, equivalencies=u.temperature_energy())
         T = T.si.value
         distFunc = Maxwellian_speed_1D(
-            v=self.v.si.value, T=T, particle=self.particle, units="unitless"
+            v=self.v.si.value,
+            T=T,
+            particle=self.particle,
+            units="unitless",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -322,7 +353,10 @@ class Test_Maxwellian_speed_1D:
         )
         errStr = f"Distribution function should be 0.0 and not {distFunc}."
         assert np.isclose(
-            distFunc.value, self.distFuncDrift.value, rtol=1e-5, atol=0.0
+            distFunc.value,
+            self.distFuncDrift.value,
+            rtol=1e-5,
+            atol=0.0,
         ), errStr
 
     def test_no_units(self) -> None:
@@ -385,7 +419,11 @@ class Test_Maxwellian_velocity_2D:
         Tests distribution function with units, but not passing vTh.
         """
         distFunc = Maxwellian_velocity_2D(
-            vx=self.vx, vy=self.vy, T=self.T, particle=self.particle, units="units"
+            vx=self.vx,
+            vy=self.vy,
+            T=self.T,
+            particle=self.particle,
+            units="units",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -537,7 +575,10 @@ class Test_Maxwellian_speed_2D:
         Tests distribution function with units, but not passing vTh.
         """
         distFunc = Maxwellian_speed_2D(
-            v=self.v, T=self.T, particle=self.particle, units="units"
+            v=self.v,
+            T=self.T,
+            particle=self.particle,
+            units="units",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -551,7 +592,11 @@ class Test_Maxwellian_speed_2D:
         Tests distribution function with units and passing vTh.
         """
         distFunc = Maxwellian_speed_2D(
-            v=self.v, T=self.T, vTh=self.vTh, particle=self.particle, units="units"
+            v=self.v,
+            T=self.T,
+            vTh=self.vTh,
+            particle=self.particle,
+            units="units",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -568,7 +613,10 @@ class Test_Maxwellian_speed_2D:
         T = self.T.to(u.K, equivalencies=u.temperature_energy())
         T = T.si.value
         distFunc = Maxwellian_speed_2D(
-            v=self.v.si.value, T=T, particle=self.particle, units="unitless"
+            v=self.v.si.value,
+            T=T,
+            particle=self.particle,
+            units="unitless",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -663,7 +711,7 @@ class Test_Maxwellian_velocity_3D:
         reason=(
             "This test is extremely slow because of the 3D integral, so "
             "it should only be run when updating distribution.py."
-        )
+        ),
     )
     def test_norm(self) -> None:
         """
@@ -862,7 +910,10 @@ class Test_Maxwellian_speed_3D:
         Tests distribution function with units, but not passing vTh.
         """
         distFunc = Maxwellian_speed_3D(
-            v=self.v, T=self.T, particle=self.particle, units="units"
+            v=self.v,
+            T=self.T,
+            particle=self.particle,
+            units="units",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -876,7 +927,11 @@ class Test_Maxwellian_speed_3D:
         Tests distribution function with units and passing vTh.
         """
         distFunc = Maxwellian_speed_3D(
-            v=self.v, T=self.T, vTh=self.vTh, particle=self.particle, units="units"
+            v=self.v,
+            T=self.T,
+            vTh=self.vTh,
+            particle=self.particle,
+            units="units",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -893,7 +948,10 @@ class Test_Maxwellian_speed_3D:
         T = self.T.to(u.K, equivalencies=u.temperature_energy())
         T = T.si.value
         distFunc = Maxwellian_speed_3D(
-            v=self.v.si.value, T=T, particle=self.particle, units="unitless"
+            v=self.v.si.value,
+            T=T,
+            particle=self.particle,
+            units="unitless",
         )
         errStr = (
             f"Distribution function should be {self.distFuncTrue} and not {distFunc}."
@@ -1010,7 +1068,9 @@ class Test_kappa_velocity_1D:
             particle=self.particle,
             v_drift=0 * u.m / u.s,
         ).argmax()
-        assert np.isclose(self.v_vect[max_index].value, 0.0)
+        np.testing.assert_allclose(
+            self.v_vect[max_index].value, 0.0, rtol=1e-5, atol=1e-8
+        )
 
     def test_max_drift(self) -> None:
         """
@@ -1024,10 +1084,9 @@ class Test_kappa_velocity_1D:
             particle=self.particle,
             v_drift=self.v_drift,
         ).argmax()
-        assert np.isclose(self.v_vect[max_index].value, self.v_drift.value)
-
-    # TODO: Need to add a test to see if the kappa distribution goes to a
-    # Maxwellian in the limit of large κ
+        np.testing.assert_allclose(
+            self.v_vect[max_index].value, self.v_drift.value, rtol=1e-5, atol=1e-8
+        )
 
     def test_norm(self) -> None:
         """
@@ -1058,14 +1117,17 @@ class Test_kappa_velocity_1D:
         """
         std = (
             kappa_velocity_1D(
-                self.v_vect, T=self.T_e, kappa=self.kappa, particle=self.particle
+                self.v_vect,
+                T=self.T_e,
+                kappa=self.kappa,
+                particle=self.particle,
             )
             * self.v_vect**2
             * self.dv
         ).sum()
         std = np.sqrt(std)
         T_distri = (std**2 / k_B * m_e).to(u.K)
-        assert np.isclose(T_distri.value, self.T_e.value)
+        np.testing.assert_allclose(T_distri.value, self.T_e.value, rtol=1e-5, atol=1e-8)
 
     def test_units_no_vTh(self) -> None:
         """
@@ -1271,7 +1333,7 @@ class Test_kappa_velocity_3D:
         reason=(
             "This test is extremely slow because of the 3D integral, so "
             "it should only be run when updating distribution.py."
-        )
+        ),
     )
     def test_norm(self) -> None:
         """
@@ -1445,3 +1507,61 @@ class Test_kappa_velocity_3D:
                 vz_drift=self.vz_drift2.value,
                 units="Lorem ipsum",
             )
+
+
+# The values of kappa bracket the switch to scipy.special.poch for the
+# normalization (kappa > 170) and to log1p for the power-law factor
+# (kappa > 1000), and extend far beyond where scipy.special.gamma overflows.
+_LARGE_KAPPAS = [170, 171, 1000, 1001, 1e6, 1e9, 1e12]
+
+
+def _large_kappa_rtol(kappa: float) -> float:
+    # The expansions in the tests below neglect terms of order 1 / kappa**2,
+    # whose coefficients are at most about 720 for |v| <= 3 v_th; the 1e-13
+    # term allows for roundoff, which is a few times 1e-15.
+    return 1e3 / kappa**2 + 1e-13
+
+
+@pytest.mark.parametrize("kappa", _LARGE_KAPPAS)
+def test_kappa_velocity_1D_large_kappa(kappa: float) -> None:
+    r"""
+    Test that `kappa_velocity_1D` approaches `Maxwellian_1D` as
+    :math:`κ → ∞`, including the correction of order :math:`1/κ`.
+
+    With :math:`s = v^2 / v_{th}^2` and :math:`v_{th} = \sqrt{2 k_B T / m}`,
+    ``kappa_velocity_1D`` uses :math:`κ θ^2 = (κ - 3/2) v_{th}^2`. Using
+    :math:`Γ(κ + 1) / Γ(κ - 1/2) ≈ κ^{3/2} (1 - 3 / (8 κ))` and expanding
+    the power-law factor gives
+    :math:`f_κ / f_M ≈ 1 + (3/8 - 3 s / 2 + s^2 / 2) / κ`.
+    """
+    T = 1e6 * u.K
+    v_th = thermal_speed(T, "e-")
+    s = np.array([0, 0.01, 0.25, 1, 4, 9])
+    v = np.sqrt(s) * v_th
+    expected = Maxwellian_1D(v, T=T, particle="e-") * (
+        1 + (3 / 8 - 3 * s / 2 + s**2 / 2) / kappa
+    )
+    actual = kappa_velocity_1D(v, T=T, kappa=kappa, particle="e-")
+    assert_quantity_allclose(actual, expected, rtol=_large_kappa_rtol(kappa))
+
+
+@pytest.mark.parametrize("kappa", _LARGE_KAPPAS)
+def test_kappa_velocity_3D_large_kappa(kappa: float) -> None:
+    r"""
+    Test that `kappa_velocity_3D` approaches `Maxwellian_velocity_3D` as
+    :math:`κ → ∞`, including the correction of order :math:`1/κ`.
+
+    With :math:`s = |\mathbf{v}|^2 / v_{th}^2`, the same expansion as for
+    the 1D case gives
+    :math:`f_κ / f_M ≈ 1 + (15/8 - 5 s / 2 + s^2 / 2) / κ`.
+    """
+    T = 1e6 * u.K
+    v_th = thermal_speed(T, "e-")
+    x = np.array([0, 0.1, 0.5, 1, 2, 2.5])
+    vx, vy, vz = x * v_th, 0.5 * x * v_th, -x * v_th / 3
+    s = x**2 * (1 + 1 / 4 + 1 / 9)
+    expected = Maxwellian_velocity_3D(vx, vy, vz, T=T, particle="e-") * (
+        1 + (15 / 8 - 5 * s / 2 + s**2 / 2) / kappa
+    )
+    actual = kappa_velocity_3D(vx, vy, vz, T=T, kappa=kappa, particle="e-")
+    assert_quantity_allclose(actual, expected, rtol=_large_kappa_rtol(kappa))
