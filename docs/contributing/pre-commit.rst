@@ -61,7 +61,7 @@ Troubleshooting pre-commit failures
 
 The following sections contain suggestions for how to fix pre-commit
 failures that were not corrected by commenting ``pre-commit.ci autofix``
-on the issue.
+on the pull request.
 
 ruff
 ----
