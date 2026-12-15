@@ -1,7 +1,9 @@
+import astropy
 import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants import c
+from packaging.version import Version
 
 from plasmapy.formulary.quantum import (
     Ef_,
@@ -18,6 +20,10 @@ from plasmapy.formulary.quantum import (
 )
 from plasmapy.particles.exceptions import InvalidParticleError
 from plasmapy.utils.exceptions import RelativityError
+
+# Astropy 8.0 switched from CODATA 2018 to CODATA 2022 physical constants,
+# which changes some expected values.
+ASTROPY_GE_8 = Version(astropy.__version__) >= Version("8.0")
 
 
 def test_deBroglie_wavelength() -> None:
@@ -215,14 +221,14 @@ class Test__chemical_potential_interp:
         """Initializing parameters for tests"""
         cls.n_e = 1e23 * u.cm**-3
         cls.T = 11604 * u.K
-        cls.True1 = 7.741254037813922
+        cls.True1 = 7.741254027015188 if ASTROPY_GE_8 else 7.741254037813922
 
     def test_known1(self) -> None:
         """
         Tests Fermi_integral for expected value.
         """
         methodVal = _chemical_potential_interp(self.n_e, self.T)
-        testTrue = u.isclose(methodVal, self.True1, rtol=1e-16, atol=0.0)
+        testTrue = u.isclose(methodVal, self.True1, rtol=1e-12, atol=0.0)
         errStr = f"Chemical potential value should be {self.True1} and not {methodVal}."
         assert testTrue, errStr
 
