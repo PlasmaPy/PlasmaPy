@@ -12,7 +12,7 @@ Using pre-commit
 Introduction
 ============
 
-PlasmaPy uses |pre-commit| to run code quality checks (via _hooks_
+PlasmaPy uses |pre-commit| to run code quality checks (via *hooks*
 defined in |.pre-commit-config.yaml|_) and apply automatic fixes, when
 available. All |pre-commit| hooks are run for every pull request (PR).
 
