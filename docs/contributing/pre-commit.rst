@@ -14,7 +14,8 @@ Introduction
 
 PlasmaPy uses |pre-commit| to run code quality checks (via *hooks*
 defined in |.pre-commit-config.yaml|_) and apply automatic fixes, when
-available. All |pre-commit| hooks are run for every pull request (PR).
+available. All |pre-commit| hooks except ``uv-lock`` are run for every
+pull request (PR).
 
 .. important::
 

@@ -2,9 +2,9 @@
 # automated fixes. These checks are defined below as "hooks", which each
 # run a specific tool or perform a specific check.
 #
-# All of these hooks are run on every pull request via pre-commit.ci. To
-# apply all pre-commit autofixes on a pull request, add the following
-# comment to the conversation tab:
+# All of these hooks except uv-lock are run on every pull request via
+# pre-commit.ci. To apply all pre-commit autofixes on a pull request,
+# add the following comment to the conversation tab:
 #
 #     pre-commit.ci autofix
 #
