@@ -1,0 +1,2 @@
+Updated :file:`AGENTS.md` to ask AI agents to include a minimal
+reproducible example in the description of pull requests that fix bugs.
