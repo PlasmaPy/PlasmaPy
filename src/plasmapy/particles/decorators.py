@@ -252,7 +252,7 @@ class _ParticleInput:
         -------
         `dict` of `str` to `object`
         """
-        return self._data.get("annotations")  # ty:ignore[invalid-return-type]
+        return self._data.get("annotations")  # ty:ignore[invalid-explicit-return]
 
     @property
     def require(self) -> Iterable[str] | None:
@@ -601,15 +601,15 @@ class _ParticleInput:
             if not hasattr(argument, "__len__") or len(argument) != 2:
                 raise ValueError(f"The length of {argument} must be 2.")
             return Particle(argument[0]), Particle(argument[1])
-        elif annotation in [ParticleList, ParticleListLike]:
-            # If the argument is already an iterable, it will be
-            # cast to a `ParticleList` by the `_physical_particle_factory` function.
-
-            if not isinstance(argument, ParticleList) and (
-                not isinstance(argument, Iterable) or isinstance(argument, str)
-            ):
-                # If the passed argument is not an iterable, cast it to a list
-                argument = [argument]
+        elif (
+            annotation in [ParticleList, ParticleListLike]
+            and not isinstance(argument, ParticleList)
+            and (not isinstance(argument, Iterable) or isinstance(argument, str))
+        ):
+            # If the passed argument is not an iterable, cast it to a list.
+            # If it is already an iterable, it will be cast to a
+            # `ParticleList` by the `_physical_particle_factory` function.
+            argument = [argument]
 
         if annotation in _basic_particle_input_annotations and argument is None:
             raise TypeError(f"{parameter} may not be None.")

@@ -110,7 +110,7 @@ class AbstractGrid(ABC):
     # A named tuple describing a key recognized by PlasmaPy to correspond to
     # a particular physical quantity
     RecognizedQuantity = namedtuple(
-        "RecognizedQuantities",  # ty:ignore[mismatched-type-name]
+        "RecognizedQuantities",
         ["key", "description", "unit"],
     )
 
