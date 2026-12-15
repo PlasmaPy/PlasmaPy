@@ -30,7 +30,6 @@ repos:
   rev: v6.0.0
   hooks:
   - id: check-ast
-    name: validate python
   - id: trailing-whitespace
     exclude: .*\.py  # use ruff format instead
   - id: end-of-file-fixer

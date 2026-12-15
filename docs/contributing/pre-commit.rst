@@ -20,7 +20,7 @@ pull request (PR).
 .. important::
 
    Automatically fix most |pre-commit| failures by adding this comment
-   to the :guilabel:`Conversation` tab of a PR:
+   to the :guilabel:`Overview` tab of a PR:
 
    .. code-block:: text
 
