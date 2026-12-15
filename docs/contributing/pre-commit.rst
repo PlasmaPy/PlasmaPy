@@ -47,10 +47,9 @@ The ``-a`` is short for ``--all-files``.
 
 .. tip::
 
-   If you get tired of the verbose output of |pre-commit|, consider
-   using |prek|: an emerging drop-in replacement to |pre-commit| with
-   better performance and improved user experience. To only show failure
-   and error messages, run this command instead:
+   |prek| is a faster drop-in replacement for |pre-commit| that uses the
+   same configuration file. To run all hooks and only show failures and
+   errors, run:
 
    .. code-block:: bash
 
