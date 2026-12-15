@@ -1,0 +1,3 @@
+Added a command to :file:`AGENTS.md` for predicting the number of the
+next pull request, so that changelog entries can be added before a pull
+request is opened.
