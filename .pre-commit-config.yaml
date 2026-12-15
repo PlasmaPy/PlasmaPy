@@ -36,6 +36,7 @@ repos:
   - id: end-of-file-fixer
     exclude: .*\.py
   - id: check-merge-conflict
+    # rst section underlines like ======= look like conflict markers
     exclude: .*\.rst
   - id: check-case-conflict
   - id: check-illegal-windows-names
