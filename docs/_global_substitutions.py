@@ -152,6 +152,7 @@ links_to_become_subs: dict[str, str] = {
     "PlasmaPy's Matrix chat room": "https://app.element.io/#/room/#plasmapy:openastronomy.org",
     "PlasmaPy's website": "https://www.plasmapy.org",
     "pre-commit": "https://pre-commit.com",
+    "prek": "https://prek.j178.dev",
     "pygments": "https://pygments.org",
     "PyPI": "https://pypi.org",
     "pytest": "https://docs.pytest.org",
