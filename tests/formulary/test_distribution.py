@@ -1087,9 +1087,6 @@ class Test_kappa_velocity_1D:
             self.v_vect[max_index].value, self.v_drift.value, rtol=1e-5, atol=1e-8
         )
 
-    # TODO: Need to add a test to see if the kappa distribution goes to a  # noqa: FIX002
-    # Maxwellian in the limit of large κ
-
     def test_norm(self) -> None:
         """
         Tests whether distribution function is normalized, and integrates to 1.
