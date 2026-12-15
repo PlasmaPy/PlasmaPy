@@ -105,8 +105,8 @@ example:
    def overly_complicated_function():  # noqa: C901, PLR0912, PLR0915
        """A function with 97 lines and multiple nested if/else blocks."""
 
-When writing new code, it is almost always preferable to refactor the
-code to remove the error than to add a ``# noqa`` comment to ignore the
+When writing new code, it is almost always better to refactor the code
+to remove the error than to add a ``# noqa`` comment to ignore the
 rule. Complex functions flagged by C901_ could be simplified by
 extracting sections of code into separate functions that do exactly one
 thing with no side effects.
