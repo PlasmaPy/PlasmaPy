@@ -32,8 +32,8 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Each pull request author's GitHub username must appear in `CITATION.cff` as `alias: <username>`, which is checked by `.github/workflows/check-author-included.yml`. When adding an author, follow the format in `docs/contributing/workflow.rst`. Ask the contributor whether they want to include their given and family names, affiliation, and ORCID iD, and mention that the project encourages contributors to get an ORCID iD. Never guess or look up these details. If you can't ask, add only the `alias` entry and say in the pull request description that the other fields can be added.
 - Before opening a pull request for an issue, check whether an open pull request already addresses it.
 - When opening a pull request, use the sections in `.github/PULL_REQUEST_TEMPLATE.md`. Fill in "AI Usage Disclosure" as required by the AI Contribution Policy in `docs/contributing/index.rst`: which AI tools were used, which parts of the contribution they helped with, and how. Leave the "Contribution Checklist" boxes for the human contributor to check.
-- Don't open pull requests, post comments or reply to reviews on GitHub unless the contributor asked you to. When you can, show them the text first so they can review it.
 - Keep each pull request focused on one change; large AI-assisted pull requests take longer to review.
+- When fixing a bug, provide a minimum reproducible example of the bug in the PR description.
 
 ## Style
 
@@ -61,7 +61,17 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Changelog
 
-- Add a changelog entry for each pull request, except very minor changes, following `changelog/README.rst`. The file name needs the pull request number. If no pull request exists yet, say so rather than guessing a number. Link to functions and modules by their full namespace in single backticks, e.g., `` `~plasmapy.formulary.speeds.Alfven_speed` ``.
+- Add a changelog entry for each pull request, except very minor changes, following `changelog/README.rst`. The file name needs the pull request number. Link to functions and modules by their full namespace in single backticks, e.g., `` `~plasmapy.formulary.speeds.Alfven_speed` ``.
+
+- If no pull request exists yet, predict its number with the command below, which adds one to the highest number used so far by an issue, pull request or discussion (they share one sequence). If the prediction fails (for example, if `gh` isn't installed or logged in, or there's no network access), the command prints the placeholder `TBD` instead. The command works in POSIX shells and fish (`env` lets fish print `TBD` when `gh` isn't installed). Tell the user that the number is a prediction or placeholder, and after opening the pull request, rename the changelog file if its name doesn't match the pull request number.
+
+  ```sh
+  env gh api graphql -f query='{repository(owner:"PlasmaPy",name:"PlasmaPy"){
+    issues(first:1,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number}}
+    pullRequests(first:1,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number}}
+    discussions(first:1,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number}}}}' \
+      --jq '[.data.repository[].nodes[0].number] | max + 1' 2>/dev/null | grep -x '[0-9][0-9]*' || echo TBD
+  ```
 
 ## Testing instructions
 
