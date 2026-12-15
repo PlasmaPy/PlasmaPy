@@ -39,7 +39,7 @@ repository with:
 
    uvx pre-commit run -a
 
-The ``-a`` is short for ``--all-files``. This
+The ``-a`` is short for ``--all-files``.
 
 .. tip::
 
