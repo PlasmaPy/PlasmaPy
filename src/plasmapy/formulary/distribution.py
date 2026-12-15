@@ -13,7 +13,7 @@ __all__ = [
 
 import astropy.units as u
 import numpy as np
-from scipy.special import gamma, gammaln
+from scipy.special import gamma, poch
 
 from plasmapy.formulary.speeds import kappa_thermal_speed, thermal_speed
 from plasmapy.particles import ParticleLike, particle_input
@@ -30,6 +30,31 @@ def _v_drift_conversion(v_drift: float | u.Quantity[u.m / u.s]):  # noqa: ANN202
     if isinstance(v_drift, u.Quantity):
         v_drift = v_drift.to_value(SPEED_UNITS)
     return v_drift
+
+
+def _kappa_gamma_ratio(kappa: float) -> float:
+    r"""
+    Return :math:`Γ(κ + 1) / Γ(κ - 1/2)` for the kappa distributions.
+
+    The ratio of gamma functions is used for :math:`κ ≤ 170`, where
+    neither gamma function overflows. For larger :math:`κ`, the ratio
+    is computed with the Pochhammer symbol
+    :math:`(κ - 1/2)_{3/2} = Γ(κ + 1) / Γ(κ - 1/2)`, which stays
+    accurate to near machine precision as :math:`κ → ∞`.
+
+    Parameters
+    ----------
+    kappa : `float`
+        The spectral index :math:`κ`, which must be greater than 3/2.
+
+    Returns
+    -------
+    `float`
+        The ratio :math:`Γ(κ + 1) / Γ(κ - 1/2)`.
+    """
+    if kappa <= 170:
+        return gamma(kappa + 1) / gamma(kappa - 1 / 2)
+    return poch(kappa - 1 / 2, 3 / 2)
 
 
 @particle_input
@@ -1023,7 +1048,7 @@ def kappa_velocity_1D(  # noqa: ANN201, PLR0917
     # calculating distribution function
     expTerm = (1 + vSq / (kappa * vThSq)) ** (-kappa)
     coeff1 = 1 / (np.sqrt(np.pi) * kappa ** (3 / 2) * vTh)
-    coeff2 = np.exp(gammaln(kappa + 1) - gammaln(kappa - 1 / 2))
+    coeff2 = _kappa_gamma_ratio(kappa)
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
@@ -1204,7 +1229,7 @@ def kappa_velocity_3D(  # noqa: ANN201, PLR0917
     # calculating distribution function
     expTerm = (1 + vSq / (kappa * vThSq)) ** (-(kappa + 1))
     coeff1 = 1 / (2 * np.pi * (kappa * vThSq) ** (3 / 2))
-    coeff2 = np.exp(gammaln(kappa + 1) - gammaln(kappa - 1 / 2)) / gamma(3 / 2)
+    coeff2 = _kappa_gamma_ratio(kappa) / gamma(3 / 2)
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_3D
