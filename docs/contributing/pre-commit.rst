@@ -45,6 +45,10 @@ repository with:
 
 The ``-a`` is short for ``--all-files``.
 
+To run the hooks automatically on the changed files before each commit,
+run ``uvx pre-commit install``. Use ``git commit --no-verify`` to skip
+them for one commit.
+
 .. tip::
 
    |prek| is a faster drop-in replacement for |pre-commit| that uses the
