@@ -1046,7 +1046,12 @@ def kappa_velocity_1D(  # noqa: ANN201, PLR0917
     # Get square of relative particle velocity
     vSq = (v - v_drift) ** 2
     # calculating distribution function
-    expTerm = (1 + vSq / (kappa * vThSq)) ** (-kappa)
+    # For large kappa, log1p avoids the loss of about kappa * eps of
+    # relative precision in (1 + x / kappa) ** (-kappa).
+    if kappa > 1000:
+        expTerm = np.exp(-kappa * np.log1p(vSq / (kappa * vThSq)))
+    else:
+        expTerm = (1 + vSq / (kappa * vThSq)) ** (-kappa)
     coeff1 = 1 / (np.sqrt(np.pi) * kappa ** (3 / 2) * vTh)
     coeff2 = _kappa_gamma_ratio(kappa)
     distFunc = coeff1 * coeff2 * expTerm
@@ -1227,7 +1232,12 @@ def kappa_velocity_3D(  # noqa: ANN201, PLR0917
     # Get square of relative particle velocity
     vSq = (vx - vx_drift) ** 2 + (vy - vy_drift) ** 2 + (vz - vz_drift) ** 2
     # calculating distribution function
-    expTerm = (1 + vSq / (kappa * vThSq)) ** (-(kappa + 1))
+    # For large kappa, log1p avoids the loss of about kappa * eps of
+    # relative precision in (1 + x / kappa) ** (-(kappa + 1)).
+    if kappa > 1000:
+        expTerm = np.exp(-(kappa + 1) * np.log1p(vSq / (kappa * vThSq)))
+    else:
+        expTerm = (1 + vSq / (kappa * vThSq)) ** (-(kappa + 1))
     coeff1 = 1 / (2 * np.pi * (kappa * vThSq) ** (3 / 2))
     coeff2 = _kappa_gamma_ratio(kappa) / gamma(3 / 2)
     distFunc = coeff1 * coeff2 * expTerm
