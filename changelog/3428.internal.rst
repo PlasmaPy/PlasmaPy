@@ -1,0 +1,2 @@
+Simplified how `plasmapy.formulary.fusion` reads its data files by using
+`importlib.resources.files` without `importlib.resources.as_file`.

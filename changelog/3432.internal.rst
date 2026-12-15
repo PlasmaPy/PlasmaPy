@@ -1,0 +1,1 @@
+Made the AI usage disclosure in the pull request template more concise.
