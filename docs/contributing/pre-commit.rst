@@ -26,7 +26,8 @@ available. All |pre-commit| hooks are run for every pull request (PR).
    new commit that applies the available automatic fixes. Use
    :bash:`git pull` to bring changes on GitHub back to your computer.
 
-   For confusing
+   For failures that ``pre-commit.ci autofix`` does not fix, see
+   :ref:`pre-commit-troubleshooting`.
 
 Running pre-commit locally
 ==========================
