@@ -85,12 +85,12 @@ jobs:
 
         - name: Check MANIFEST.in
           os: ubuntu-latest
-          python: '3.14'
+          python: '3.15'
           nox_session: manifest
 
         - name: Lint
           os: ubuntu-latest
-          python: '3.14'
+          python: '3.15'
           nox_session: lint
 
         - name: Documentation, Python 3.14, Windows

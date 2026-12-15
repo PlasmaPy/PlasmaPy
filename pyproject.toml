@@ -142,6 +142,7 @@ nox = [
 type_check = [
   "ty>=1.4",
   { include-group = "docs" },
+  { include-group = "nox" },
   { include-group = "test" },
 ]
 zizmor = [
@@ -161,7 +162,7 @@ write_to = "src/plasmapy/_version.py"
 
 [tool.uv]
 # Prefer pre-built distributions when using lowest-direct resolution strategy or when using nightly wheels
-no-build-package = [ "astropy", "h5py", "matplotlib", "numpy", "pandas", "scipy", "wrapt" ]
+no-build-package = [ "astropy", "matplotlib", "numpy", "pandas", "scipy", "wrapt" ]
 # Use a dependency cooldown so that security vulnerabilities in upstream
 # packages can be identified and yanked before we start using them.
 exclude-newer = "1 day"

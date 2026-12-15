@@ -18,7 +18,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 ## Development environment
 
 - The commands in this file use uv (`uv` and `uvx`). If uv isn't installed, ask the contributor before installing it on their machine; install it following https://docs.astral.sh/uv/getting-started/installation (see "Install uv" in `docs/contributing/getting_ready.rst`) or with `python -m pip install uv`.
-- Set up the development environment with `uv sync --python 3.14`, where 3.14 is the newest version in `SUPPORTED_PYTHON_VERSIONS` in `noxfile.py`.
+- Set up the development environment with `uv sync --python 3.15`, where 3.15 is the newest version in `SUPPORTED_PYTHON_VERSIONS` in `noxfile.py`.
 - If `uv.lock` has a merge conflict, replace it with the version from the base branch and regenerate it: `git checkout upstream/main -- uv.lock` (using the name of your remote for PlasmaPy/PlasmaPy), then `uv lock` and `git add uv.lock`. Don't use `uvx nox --session lock`, which upgrades every locked package.
 - Change dependencies with `uv add` or `uv remove`, or edit `pyproject.toml` and then run `uv lock`. Commit the updated `uv.lock`, and never edit it by hand.
 
@@ -76,7 +76,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 ## Testing instructions
 
 - List Nox sessions with `uvx nox --list`.
-- The full test suite is run with `uvx nox --session 'tests-3.14(all)'` in the top-level directory, which invokes the `tests` session defined in `noxfile.py`. Here, 3.14 is the newest version in `SUPPORTED_PYTHON_VERSIONS` in `noxfile.py`.
+- The full test suite is run with `uvx nox --session 'tests-3.15(all)'` in the top-level directory, which invokes the `tests` session defined in `noxfile.py`. Here, 3.15 is the newest version in `SUPPORTED_PYTHON_VERSIONS` in `noxfile.py`.
 - Run individual tests with `uv run pytest`, e.g., `uv run pytest tests/particles/test_atomic.py::test_half_life`.
 - Tests run in parallel by default because `addopts` in `pyproject.toml` includes `--numprocesses=auto`. Add `-n 0` to run serially, such as when using `--pdb`.
 - Add `-m "not slow"` to skip tests marked with `@pytest.mark.slow`.
