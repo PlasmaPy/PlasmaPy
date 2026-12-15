@@ -9,7 +9,6 @@ from types import LambdaType
 from typing import Any
 from unittest import mock
 
-import astropy
 import astropy.units as u
 import numpy as np
 import pytest
@@ -31,6 +30,14 @@ from plasmapy.utils.exceptions import (
 )
 
 does_not_warn = does_not_raise
+
+
+# astropy<7.1 creates new conversion functions on each call to an
+# equivalency function, and functions compare by identity, so create
+# each equivalency once and reuse it in both the checks and the
+# expected values.
+_TEMPERATURE_ENERGY = u.temperature_energy()
+_TEMPERATURE = u.temperature()
 
 
 class TestCheckBase:
@@ -206,12 +213,12 @@ class TestCheckUnits:
                     "checks": {
                         "x": {
                             "units": [u.cm],
-                            "equivalencies": u.temperature_energy(),
+                            "equivalencies": _TEMPERATURE_ENERGY,
                         },
                     },
                 },
                 {
-                    "x": {"units": [u.cm], "equivalencies": u.temperature_energy()},
+                    "x": {"units": [u.cm], "equivalencies": _TEMPERATURE_ENERGY},
                     "y": {"units": [u.cm]},
                 },
                 does_not_warn(),
@@ -231,8 +238,8 @@ class TestCheckUnits:
                         "x": {
                             "units": [u.cm],
                             "equivalencies": [
-                                u.temperature_energy(),
-                                u.temperature(),
+                                _TEMPERATURE_ENERGY,
+                                _TEMPERATURE,
                             ],
                         },
                         "y": {"pass_equivalent_units": False},
@@ -241,7 +248,7 @@ class TestCheckUnits:
                 {
                     "x": {
                         "units": [u.cm],
-                        "equivalencies": u.temperature_energy() + u.temperature(),
+                        "equivalencies": _TEMPERATURE_ENERGY + _TEMPERATURE,
                     },
                     "y": {"units": [u.cm], "pass_equivalent_units": False},
                 },
@@ -257,17 +264,17 @@ class TestCheckUnits:
                     "checks": {
                         "x": {
                             "units": [u.K],
-                            "equivalencies": next(iter(u.temperature())),
+                            "equivalencies": next(iter(_TEMPERATURE)),
                         },
-                        "y": {"units": [u.K], "equivalencies": list(u.temperature())},
+                        "y": {"units": [u.K], "equivalencies": list(_TEMPERATURE)},
                     },
                 },
                 {
                     "x": {
                         "units": [u.K],
-                        "equivalencies": [next(iter(u.temperature()))],
+                        "equivalencies": [next(iter(_TEMPERATURE))],
                     },
-                    "y": {"units": [u.K], "equivalencies": list(u.temperature())},
+                    "y": {"units": [u.K], "equivalencies": list(_TEMPERATURE)},
                 },
                 does_not_warn(),
                 does_not_raise(),
@@ -449,7 +456,6 @@ class TestCheckUnits:
             ),
         ],
     )
-    @pytest.mark.skipif(astropy.__version__ < "7", reason="see #3065")
     def test_cu_method__get_unit_checks(
         self,
         description: str,

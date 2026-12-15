@@ -4,17 +4,23 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Project overview
 
-- `plasmapy` is a Python package that contains software tools for plasma science.
-- Source code is located in `src/`.
+- `plasmapy` is a Python package that contains software tools for plasma science and education.
+
+## Architecture
+
+- The `tests/` directory mirrors `src/plasmapy/`. For example, `plasmapy.formulary.speeds` is in `src/plasmapy/formulary/speeds.py` and its tests are in `tests/formulary/test_speeds.py`.
+- In `plasmapy.formulary`, aliases are short names that end with an underscore (e.g., `cwp_`). Modules list them in `__aliases__`, which is appended to `__all__`. Optimized versions of functions, called lite-functions, are listed in `__lite_funcs__`. `src/plasmapy/formulary/__init__.py` collects both lists from each module automatically. See "Aliases" and "Lite Functions" in `docs/contributing/coding_guide.rst`. Don't create aliases or lite-functions unless asked to.
+- `@particle_input` is defined in `src/plasmapy/particles/decorators.py`, and `@validate_quantities` is defined in `src/plasmapy/utils/decorators/validators.py`.
+- Shared test helpers are in `src/plasmapy/utils/_pytest_helpers/` and `src/plasmapy/tests/_helpers/`. Don't use them in new tests; use `pytest.mark.parametrize`, `pytest.raises`, `pytest.warns` and `astropy.tests.helper.assert_quantity_allclose` instead. Existing tests that use them don't need to be rewritten.
+- Prefix helpers, module-level constants and data paths that aren't meant for users with an underscore, and list every public name in `__all__`.
+- Read data files shipped with the package with `importlib.resources.files`, e.g., `files("plasmapy.utils.data").joinpath(name).read_text(encoding="utf-8")`. Use `importlib.resources.as_file` only when a real filesystem path is needed. If only some functions need the data, load it on first use in a private function decorated with `functools.cache` instead of when the module is imported, and don't modify the cached object. Data needed by most of a subpackage, such as the particle data in `plasmapy.particles`, may be loaded at import.
 
 ## Development environment
 
-- Set up the development environment with `uv venv` followed by `uv sync`.
-- If there is a merge conflict in `uv.lock`, run `uv lock`. If that doesn't work, run `uvx nox --session lock`.
-
-## Contribution guidelines
-
-- Start every commit message with the name of the coding agent in square brackets (e.g., `[Gemini]`, `[Claude]` or `[Copilot]`).
+- The commands in this file use uv (`uv` and `uvx`). If uv isn't installed, ask the contributor before installing it on their machine; install it following https://docs.astral.sh/uv/getting-started/installation (see "Install uv" in `docs/contributing/getting_ready.rst`) or with `python -m pip install uv`.
+- Set up the development environment with `uv sync --python 3.15`, where 3.15 is the newest version in `SUPPORTED_PYTHON_VERSIONS` in `noxfile.py`.
+- If `uv.lock` has a merge conflict, replace it with the version from the base branch and regenerate it: `git checkout upstream/main -- uv.lock` (using the name of your remote for PlasmaPy/PlasmaPy), then `uv lock` and `git add uv.lock`. Don't use `uvx nox --session lock`, which upgrades every locked package.
+- Change dependencies with `uv add` or `uv remove`, or edit `pyproject.toml` and then run `uv lock`. Commit the updated `uv.lock`, and never edit it by hand.
 
 ## Contributor guide
 
@@ -23,52 +29,64 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Documentation guidelines are in `docs/contributing/doc_guide.rst`.
 - Testing guidelines are in `docs/contributing/testing_guide.rst`.
 - Changelog instructions are in `changelog/README.rst`.
+- Each pull request author's GitHub username must appear in `CITATION.cff` as `alias: <username>`, which is checked by `.github/workflows/check-author-included.yml`. When adding an author, follow the format in `docs/contributing/workflow.rst`. Ask the contributor whether they want to include their given and family names, affiliation, and ORCID iD, and mention that the project encourages contributors to get an ORCID iD. Never guess or look up these details. If you can't ask, add only the `alias` entry and say in the pull request description that the other fields can be added.
+- Before opening a pull request for an issue, check whether an open pull request already addresses it.
+- When opening a pull request, use the sections in `.github/PULL_REQUEST_TEMPLATE.md`. Fill in "AI Usage Disclosure" as required by the AI Contribution Policy in `docs/contributing/index.rst`: which AI tools were used, which parts of the contribution they helped with, and how. Leave the "Contribution Checklist" boxes for the human contributor to check.
+- Keep each pull request focused on one change; large AI-assisted pull requests take longer to review.
+- When fixing a bug, provide a minimum reproducible example of the bug in the PR description.
 
 ## Style
 
-- Lint files with `uvx pre-commit`.
-- Use SI units.
+- Lint changed files with `uvx pre-commit run --files <files>`, or every file with `uvx pre-commit run --all-files`.
 
 ## Units and particles
 
-- Represent physical quantities with `astropy.units` (usually imported as
-  `u`; e.g., `5 * u.m`). Keep operations unit-aware and convert with
-  `.to(...)`.
-- Treat eV as energy. For temperature arguments that accept energy units,
-  add a temperature-energy equivalency to that parameter in
-  `@validate_quantities`, e.g., `T={"equivalencies": u.temperature_energy()}`.
-- Use `Particle` for known species and `CustomParticle` for species with
-  specified mass or charge (e.g., an average ion). Use `ParticleList` to
-  collect particles.
-- Use `@particle_input` when a function should accept particle-like
-  values and convert them to particle objects. Annotate each relevant
-  parameter with `ParticleLike` or `ParticleListLike`; use `require`,
-  `any_of`, or `exclude` for category constraints. Avoid implicit
-  default particle assumptions.
-- Use `@validate_quantities` to validate units and value constraints and
-  convert `Quantity` arguments or configured return values to requested
-  units. Prefer type annotations for expected units, and use decorator
-  options for additional value constraints or equivalencies.
+- Use SI units.
+- Represent physical quantities with `astropy.units`, imported as `u`.
+- Plasma temperatures are often given in eV, meaning the energy k_B T (1 eV corresponds to about 11604.518 K). Convert between them with `u.temperature_energy()`, and for temperature arguments that accept energy units, add a temperature-energy equivalency to that parameter in `@validate_quantities`, e.g., `T={"equivalencies": u.temperature_energy()}`.
+- Use `Particle` for known species and `CustomParticle` for species with specified mass or charge (e.g., an average ion). Use `ParticleList` for multiple particles.
+- Use `@particle_input` when a function should accept particle-like values and convert them to particle objects. Annotate each relevant parameter with `ParticleLike` or `ParticleListLike`; use `require`, `any_of`, or `exclude` for category constraints. Don't add default values such as `"p+"` to new particle parameters.
+- Use `@validate_quantities` to validate units and value constraints and convert `u.Quantity` arguments or configured return values to requested units. Prefer type annotations for expected units (e.g., `B: u.Quantity[u.T]` and `-> u.Quantity[u.m / u.s]`), and use decorator options for additional value constraints or equivalencies.
+- `@validate_quantities` converts arguments to the annotated units, so don't convert them again in the function body. Some NumPy and SciPy functions (e.g., `scipy.integrate.cumulative_trapezoid`) drop units; check and reattach them. Use `astropy.constants` or `Particle` properties instead of hard-coded values such as 1836.15 for the proton-to-electron mass ratio.
+- Make functions work with array inputs as well as scalars.
 
 ## Documentation
 
-- The documentation is written in reStructuredText, built with Sphinx, and hosted on Read the Docs.
+- The documentation is written in reStructuredText and built with Sphinx.
 - The documentation is built with `uvx nox --session docs`.
-- Use numpydoc style docstrings.
+- Use [numpydoc](https://numpydoc.readthedocs.io/en/latest/format.html) style docstrings.
+- Describe a `u.Quantity` parameter as being "in units convertible to <unit>" (e.g., "in units convertible to tesla"). Use a raw string (`r"""`) for a docstring that contains a backslash, such as a LaTeX command (e.g., `\omega`) or an escaped space after a reStructuredText role (e.g., `` :math:`n_e`\ . ``). Otherwise, Python treats the backslash as the start of an escape sequence (e.g., `\t` becomes a tab), and ruff reports rule D301.
+- Write documentation and notebooks in plain, precise scientific prose. Avoid dramatic wording, heavy use of bold text, and headings that read like marketing. Don't put author names in notebooks or modules; authors are credited in `CITATION.cff`.
+- For a physics formula, cite its source in the docstring with the reStructuredText role `:cite:t:` (e.g., `` :cite:t:`nrlformulary:2019` ``) and an entry in `docs/bibliography.bib`. Give an equation number only after checking it in the source. Prefer sources with permanent links. State the regime in which the formula is valid (e.g., the energy range or the state of matter), and say whether frequencies are angular frequencies.
 
 ## Changelog
 
-- When changes are not trivial, include a changelog entry in the `changelog/` directory using the guidelines in `changelog/README.md`.
+- Add a changelog entry for each pull request, except very minor changes, following `changelog/README.rst`. The file name needs the pull request number. Link to functions and modules by their full namespace in single backticks, e.g., `` `~plasmapy.formulary.speeds.Alfven_speed` ``.
+
+- If no pull request exists yet, predict its number with the command below, which adds one to the highest number used so far by an issue, pull request or discussion (they share one sequence). If the prediction fails (for example, if `gh` isn't installed or logged in, or there's no network access), the command prints the placeholder `TBD` instead. The command works in POSIX shells and fish (`env` lets fish print `TBD` when `gh` isn't installed). Tell the user that the number is a prediction or placeholder, and after opening the pull request, rename the changelog file if its name doesn't match the pull request number.
+
+  ```sh
+  env gh api graphql -f query='{repository(owner:"PlasmaPy",name:"PlasmaPy"){
+    issues(first:1,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number}}
+    pullRequests(first:1,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number}}
+    discussions(first:1,orderBy:{field:CREATED_AT,direction:DESC}){nodes{number}}}}' \
+      --jq '[.data.repository[].nodes[0].number] | max + 1' 2>/dev/null | grep -x '[0-9][0-9]*' || echo TBD
+  ```
 
 ## Testing instructions
 
-- Tests are located in the `tests/` directory.
-- Find the CI plan in `.github/workflows/`, with Nox sessions defined in `noxfile.py`. The list of Nox sessions can be found by running `nox --list`.
-- The full test suite is run with `uvx nox --session 'tests-3.15(all)'` in the top-level directory, which invokes the `tests` session defined in `noxfile.py`.
-- Use pytest to run small numbers of tests when trying to fix failing tests. For example, use `pytest tests/particles/test_atomic.py::test_half_life` to run the test named `test_half_life` in `tests/particles/test_atomic.py`, or use `pytest tests/formulary/test_lengths.py` to run all tests in `tests/formulary/test_lengths.py`.
-- Fix any test errors until all tests are passing.
+- List Nox sessions with `uvx nox --list`.
+- The full test suite is run with `uvx nox --session 'tests-3.15(all)'` in the top-level directory, which invokes the `tests` session defined in `noxfile.py`. Here, 3.15 is the newest version in `SUPPORTED_PYTHON_VERSIONS` in `noxfile.py`.
+- Run individual tests with `uv run pytest`, e.g., `uv run pytest tests/particles/test_atomic.py::test_half_life`.
+- Tests run in parallel by default because `addopts` in `pyproject.toml` includes `--numprocesses=auto`. Add `-n 0` to run serially, such as when using `--pdb`.
+- Add `-m "not slow"` to skip tests marked with `@pytest.mark.slow`.
+- Doctests run only when `--doctest-modules` is given, e.g., `uv run pytest --doctest-modules src/plasmapy/formulary/speeds.py`. The `tests` Nox session runs doctests only with the newest supported version of Python.
+- Warnings are treated as errors during tests (see `filterwarnings` in `pyproject.toml`), so a new warning will make a test fail.
+- Add tests for new or changed behavior. In the pull request's AI Usage Disclosure, say which tests were written with AI so that the contributor can review them.
+- Test public functions rather than private helpers. Compare results against expected values, such as analytic solutions or published values, not only `numpy.isfinite` or the shape of the output. Avoid input values of 1, which can hide missing factors. Test each exception a function raises with `pytest.raises`.
+- Fix test failures caused by your changes. Don't loosen tolerances or change expected values only to make a test pass. Report test failures that existed before your changes rather than fixing them unasked.
 
 ## Static type checking
 
-- Static type checking is performed with `nox --session ty`.
-- Fix static type checking errors when possible, but use in-line ignore comments if necessary.
+- Static type checking is performed with `uvx nox --session ty`.
+- If a type checking error can't be fixed, use `# ty:ignore[rule-name]` with the specific rule name.

@@ -1,0 +1,3 @@
+Added ``ubuntu-22.04`` and ``ubuntu-24.04`` runners to the installability
+workflow alongside ``ubuntu-latest``, so that installation from PyPI and
+conda-forge is checked on older Ubuntu versions as well.

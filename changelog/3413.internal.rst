@@ -1,0 +1,3 @@
+The ``validate_lockfile`` Nox session now fails in CI when :file:`uv.lock`
+is inconsistent with :file:`pyproject.toml`, and only updates
+:file:`uv.lock` when it is out of date when run locally.
