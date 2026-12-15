@@ -38,6 +38,7 @@ import shutil
 import sys
 
 import nox
+import nox.command
 import nox_uv
 
 # SPEC 0 indicates that scientific Python packages should support
@@ -164,7 +165,7 @@ def lock(session: nox.Session) -> None:
     )
     try:
         # Use session.run() with silent=True to return the command output
-        uv_output: str | bool = session.run(*uv_lock, silent=RUNNING_ON_CI)
+        uv_output: str | bool | None = session.run(*uv_lock, silent=RUNNING_ON_CI)
     except nox.command.CommandFailed:
         session.error(
             "⚠️ Unable to update uv.lock. If uv.lock has a git merge "

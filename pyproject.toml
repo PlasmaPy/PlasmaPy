@@ -142,6 +142,7 @@ nox = [
 type_check = [
   "ty>=1.4",
   { include-group = "docs" },
+  { include-group = "nox" },
   { include-group = "test" },
 ]
 zizmor = [
