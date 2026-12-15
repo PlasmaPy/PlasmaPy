@@ -77,7 +77,7 @@ PlasmaPy uses |ruff| as its primary linter and code formatter. |ruff|
 quickly finds and often fixes many code quality issues.
 
 Every issue detected by |ruff| corresponds to a specific linter rule. For
-example, lint rule F401_ removes unused :py:`import` statements.
+example, lint rule F401_ flags unused :py:`import` statements.
 
 .. tip::
 
