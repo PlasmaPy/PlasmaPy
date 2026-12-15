@@ -32,7 +32,7 @@ available. All |pre-commit| hooks are run for every pull request (PR).
 Running pre-commit locally
 ==========================
 
-After `installing uv`_, run all |pre-commit| hooks in your clone of the
+After |installing uv|, run all |pre-commit| hooks in your clone of the
 repository with:
 
 .. code-block:: bash
