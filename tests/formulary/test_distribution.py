@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 import scipy.integrate as spint
 from astropy.constants import k_B, m_e
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.distribution import (
     Maxwellian_1D,
@@ -1087,9 +1088,6 @@ class Test_kappa_velocity_1D:
             self.v_vect[max_index].value, self.v_drift.value, rtol=1e-5, atol=1e-8
         )
 
-    # TODO: Need to add a test to see if the kappa distribution goes to a  # noqa: FIX002
-    # Maxwellian in the limit of large κ
-
     def test_norm(self) -> None:
         """
         Tests whether distribution function is normalized, and integrates to 1.
@@ -1511,21 +1509,59 @@ class Test_kappa_velocity_3D:
             )
 
 
-def test_kappa_distributions_large_kappa_limit() -> None:
-    """
-    Test that the kappa distributions are finite for very large ``kappa``,
-    and tend to the corresponding Maxwellian distributions.
+# The values of kappa bracket the switch to scipy.special.poch for the
+# normalization (kappa > 170) and to log1p for the power-law factor
+# (kappa > 1000), and extend far beyond where scipy.special.gamma overflows.
+_LARGE_KAPPAS = [170, 171, 1000, 1001, 1e6, 1e9, 1e12]
+
+
+def _large_kappa_rtol(kappa: float) -> float:
+    # The expansions in the tests below neglect terms of order 1 / kappa**2,
+    # whose coefficients are at most about 720 for |v| <= 3 v_th; the 1e-13
+    # term allows for roundoff, which is a few times 1e-15.
+    return 1e3 / kappa**2 + 1e-13
+
+
+@pytest.mark.parametrize("kappa", _LARGE_KAPPAS)
+def test_kappa_velocity_1D_large_kappa(kappa: float) -> None:
+    r"""
+    Test that `kappa_velocity_1D` approaches `Maxwellian_1D` as
+    :math:`κ → ∞`, including the correction of order :math:`1/κ`.
+
+    With :math:`s = v^2 / v_{th}^2` and :math:`v_{th} = \sqrt{2 k_B T / m}`,
+    ``kappa_velocity_1D`` uses :math:`κ θ^2 = (κ - 3/2) v_{th}^2`. Using
+    :math:`Γ(κ + 1) / Γ(κ - 1/2) ≈ κ^{3/2} (1 - 3 / (8 κ))` and expanding
+    the power-law factor gives
+    :math:`f_κ / f_M ≈ 1 + (3/8 - 3 s / 2 + s^2 / 2) / κ`.
     """
     T = 1e6 * u.K
-    v = 1e6 * u.m / u.s
-    kwargs = {"T": T, "particle": "e-"}
-    np.testing.assert_allclose(
-        kappa_velocity_1D(v, kappa=1e6, **kwargs).value,
-        Maxwellian_1D(v, **kwargs).value,
-        rtol=1e-4,
+    v_th = thermal_speed(T, "e-")
+    s = np.array([0, 0.01, 0.25, 1, 4, 9])
+    v = np.sqrt(s) * v_th
+    expected = Maxwellian_1D(v, T=T, particle="e-") * (
+        1 + (3 / 8 - 3 * s / 2 + s**2 / 2) / kappa
     )
-    np.testing.assert_allclose(
-        kappa_velocity_3D(v, 0 * v, 0 * v, kappa=1e6, **kwargs).value,
-        Maxwellian_velocity_3D(v, 0 * v, 0 * v, **kwargs).value,
-        rtol=1e-4,
+    actual = kappa_velocity_1D(v, T=T, kappa=kappa, particle="e-")
+    assert_quantity_allclose(actual, expected, rtol=_large_kappa_rtol(kappa))
+
+
+@pytest.mark.parametrize("kappa", _LARGE_KAPPAS)
+def test_kappa_velocity_3D_large_kappa(kappa: float) -> None:
+    r"""
+    Test that `kappa_velocity_3D` approaches `Maxwellian_velocity_3D` as
+    :math:`κ → ∞`, including the correction of order :math:`1/κ`.
+
+    With :math:`s = |\mathbf{v}|^2 / v_{th}^2`, the same expansion as for
+    the 1D case gives
+    :math:`f_κ / f_M ≈ 1 + (15/8 - 5 s / 2 + s^2 / 2) / κ`.
+    """
+    T = 1e6 * u.K
+    v_th = thermal_speed(T, "e-")
+    x = np.array([0, 0.1, 0.5, 1, 2, 2.5])
+    vx, vy, vz = x * v_th, 0.5 * x * v_th, -x * v_th / 3
+    s = x**2 * (1 + 1 / 4 + 1 / 9)
+    expected = Maxwellian_velocity_3D(vx, vy, vz, T=T, particle="e-") * (
+        1 + (15 / 8 - 5 * s / 2 + s**2 / 2) / kappa
     )
+    actual = kappa_velocity_3D(vx, vy, vz, T=T, kappa=kappa, particle="e-")
+    assert_quantity_allclose(actual, expected, rtol=_large_kappa_rtol(kappa))
