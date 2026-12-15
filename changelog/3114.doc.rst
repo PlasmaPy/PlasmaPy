@@ -1,1 +1,1 @@
-Discussed usage of |prek| as an alternative to |pre-commit| in the |contributor guide|.
+Updated the page on using |pre-commit| in the |contributor guide| to run |pre-commit| with |uv|, and to describe |prek| as a faster drop-in alternative to |pre-commit|.
