@@ -1,0 +1,3 @@
+Added a field to the pull request template asking how AI was used, as
+required by the AI Contribution Policy, and fixed the template's links
+to the policy.

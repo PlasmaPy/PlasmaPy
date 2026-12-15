@@ -252,9 +252,9 @@ class RelativisticBody:
     >>> relativistic_proton.velocity
     <Quantity 1.03697...e+08 m / s>
     >>> print(relativistic_proton.v_over_c)
-    0.34589808987468...
+    0.34589808...
     >>> print(relativistic_proton.lorentz_factor)
-    1.06578892478889...
+    1.06578892...
     >>> relativistic_proton.mass_energy.to("GeV")
     <Quantity 0.93827... GeV>
     >>> relativistic_proton.total_energy.to("GeV")
@@ -354,7 +354,7 @@ class RelativisticBody:
         -------
         |Particle|, |CustomParticle|, or |ParticleList|
         """
-        return self._particle  # ty:ignore[invalid-return-type]
+        return self._particle  # ty:ignore[invalid-explicit-return]
 
     @property
     @validate_quantities

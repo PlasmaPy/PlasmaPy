@@ -50,8 +50,8 @@ jobs:
           python: '3.14'
           nox_session: tests-3.14(skipslow)
 
-        - name: Tests, Python 3.13, with code coverage, macOS
-          os: macos-latest
+        - name: Tests, Python 3.13, with code coverage, Ubuntu
+          os: ubuntu-latest
           python: '3.13'
           nox_session: tests-3.13(cov)
 
