@@ -1,0 +1,5 @@
+Expanded :file:`AGENTS.md` with an overview of the package architecture
+and more instructions for running tests, and fixed the path to the
+changelog guide. Added :file:`GEMINI.md` and updated :file:`CLAUDE.md`
+and :file:`.github/copilot-instructions.md` so that Claude Code, Gemini
+CLI, and GitHub Copilot are each directed to :file:`AGENTS.md`.

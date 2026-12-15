@@ -536,7 +536,7 @@ an error.
 
    @particle_input
    def f(particle: ParticleLike) -> Particle | CustomParticle | ParticleList:
-       return particle  # ty:ignore[invalid-return-type]
+       return particle  # ty:ignore[invalid-explicit-return]
 
 .. important::
 
@@ -578,9 +578,9 @@ or |ParticleList|.
 
    @particle_input
    def get_particle(particle: ParticleLike) -> Particle | CustomParticle:
-       return particle  # ty:ignore[invalid-return-type]
+       return particle  # ty:ignore[invalid-explicit-return]
 
-The :py:`# ty:ignore[invalid-return-type]` comment is needed because
+The :py:`# ty:ignore[invalid-explicit-return]` comment is needed because
 |particle_input| dynamically (rather than statically) changes
 the type of ``particle``.
 

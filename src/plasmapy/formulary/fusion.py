@@ -14,8 +14,7 @@ __all__ = [
 import json
 import warnings
 from functools import cache
-from importlib.resources import as_file, files
-from pathlib import Path
+from importlib.resources import files
 
 import astropy.units as u
 import numpy as np
@@ -38,8 +37,7 @@ _NUCLIDES = {
 
 @cache
 def _load_reactions(name):
-    with as_file(_DATA_DIR) as physical_path, Path.open(physical_path / name) as f:
-        return json.load(f)["reactions"]
+    return json.loads(_DATA_DIR.joinpath(name).read_text(encoding="utf-8"))["reactions"]
 
 
 def available_cross_section_reactions() -> list[str]:
