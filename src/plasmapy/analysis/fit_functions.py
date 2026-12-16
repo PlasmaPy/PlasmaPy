@@ -627,10 +627,7 @@ class Linear(AbstractFitFunction):
         b = results[1]
         self.params = (m, b)
 
-        m_err = results[4]
-        b_err = np.sum(xdata**2) - ((np.sum(xdata) ** 2) / xdata.size)
-        b_err = m_err * np.sqrt(1.0 / b_err)
-        self.param_errors = (m_err, b_err)
+        self.param_errors = (results.stderr, results.intercept_stderr)
 
         self._rsq = results[2] ** 2
 
