@@ -37,8 +37,9 @@ import re
 import shutil
 import sys
 
-import nox  # ty:ignore[import-not-found]
-import nox_uv  # ty:ignore[import-not-found]
+import nox
+import nox.command
+import nox_uv
 
 # SPEC 0 indicates that scientific Python packages should support
 # versions of Python that have been released in the last 3 years, or
@@ -46,7 +47,7 @@ import nox_uv  # ty:ignore[import-not-found]
 # The minimum version of Python should be incremented immediately
 # following the first release after October of each year.
 
-SUPPORTED_PYTHON_VERSIONS: tuple[str, ...] = ("3.12", "3.13", "3.14")
+SUPPORTED_PYTHON_VERSIONS: tuple[str, ...] = ("3.12", "3.13", "3.14", "3.15")
 SUPPORTED_OPERATING_SYSTEMS: tuple[str, ...] = ("linux", "macos", "windows")
 
 MAXPYTHON = max(SUPPORTED_PYTHON_VERSIONS)
@@ -164,7 +165,7 @@ def lock(session: nox.Session) -> None:
     )
     try:
         # Use session.run() with silent=True to return the command output
-        uv_output: str | bool = session.run(*uv_lock, silent=RUNNING_ON_CI)
+        uv_output: str | bool | None = session.run(*uv_lock, silent=RUNNING_ON_CI)
     except nox.command.CommandFailed:
         session.error(
             "⚠️ Unable to update uv.lock. If uv.lock has a git merge "
@@ -175,9 +176,9 @@ def lock(session: nox.Session) -> None:
             "Then run this session again"
         )
 
-    if RUNNING_ON_CI:
+    if RUNNING_ON_CI and isinstance(uv_output, str):
         session.log(uv_output)
-        _create_lockfile_pr_message(uv_output=uv_output, session=session)  # ty:ignore[invalid-argument-type]
+        _create_lockfile_pr_message(uv_output=uv_output, session=session)
 
 
 @nox.session
@@ -289,6 +290,9 @@ def tests(session: nox.Session, test_specifier: nox._parametrize.Param) -> None:
             session.install(
                 ".",
                 "--resolution=lowest-direct",
+                # Use the oldest h5py with a wheel for this Python version,
+                # since building h5py from source requires HDF5.
+                "--only-binary=h5py",
                 "--group=test",
             )
         case _:

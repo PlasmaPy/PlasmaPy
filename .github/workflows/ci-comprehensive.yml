@@ -85,12 +85,12 @@ jobs:
 
         - name: Check MANIFEST.in
           os: ubuntu-latest
-          python: '3.14'
+          python: '3.15'
           nox_session: manifest
 
         - name: Lint
           os: ubuntu-latest
-          python: '3.14'
+          python: '3.15'
           nox_session: lint
 
         - name: Documentation, Python 3.14, Windows
@@ -116,7 +116,7 @@ jobs:
         post-cleanup: all
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v10.4.0
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         python-version: ${{ matrix.python }}
         enable-cache: true  # zizmor: ignore[cache-poisoning]

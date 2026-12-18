@@ -807,6 +807,11 @@ authors:
 
 - alias: mustonej
 
+- given-names: Ayush
+  family-names: Kumar
+  orcid: https://orcid.org/0009-0007-1152-4773
+  alias: ayush-shft-ctrl
+
 - given-names: Dinesh
   family-names: Kumar
   affiliation: Indian Institute of Science Bengaluru

@@ -2,9 +2,9 @@
 # automated fixes. These checks are defined below as "hooks", which each
 # run a specific tool or perform a specific check.
 #
-# All of these hooks are run on every pull request via pre-commit.ci. To
-# apply all pre-commit autofixes on a pull request, add the following
-# comment to the conversation tab:
+# All of these hooks except uv-lock are run on every pull request via
+# pre-commit.ci. To apply all pre-commit autofixes on a pull request,
+# add the following comment to the conversation tab:
 #
 #     pre-commit.ci autofix
 #
@@ -21,7 +21,7 @@
 ci:
   autofix_prs: false
   autoupdate_schedule: monthly
-  # skip hooks that require network access, which pre-commit.ci forbids
+  # Skip hooks that require network access, which pre-commit.ci forbids.
   skip: [uv-lock]
 
 repos:
@@ -30,12 +30,12 @@ repos:
   rev: v6.0.0
   hooks:
   - id: check-ast
-    name: validate Python code
   - id: trailing-whitespace
     exclude: .*\.py  # use ruff format instead
   - id: end-of-file-fixer
     exclude: .*\.py
   - id: check-merge-conflict
+    # rst section underlines like ======= look like conflict markers
     exclude: .*\.rst
   - id: check-case-conflict
   - id: check-illegal-windows-names
@@ -73,14 +73,6 @@ repos:
   - id: fix-ligatures
   - id: forbid-bidi-controls
 
-- repo: https://github.com/pre-commit/pygrep-hooks
-  rev: v1.10.0
-  # skip the hooks in this repo covered by ruff rules
-  hooks:
-  - id: rst-directive-colons
-  - id: rst-inline-touching-normal
-  - id: text-unicode-replacement-char
-
 - repo: https://github.com/codespell-project/codespell
   rev: v2.4.3
   hooks:
@@ -90,8 +82,8 @@ repos:
     exclude: CITATION.cff
 
 - repo: https://github.com/adhtruong/mirrors-typos
-  # use mirrors-typos because `pre-commit autoupdate` drops the version
-  # of the primary typos repo from v1.x.y to v1
+  # Use mirrors-typos because `pre-commit autoupdate` has been reverting
+  # the version of the primary typos repo from v1.x.y to v1.
   rev: v1.53.0
   hooks:
   - id: typos
@@ -112,14 +104,59 @@ repos:
   - id: blacken-docs
     name: autoformat code blocks in docs
     # docstrings are formatted using the ruff-format hook
-    exclude: docs/contributing/coding_guide.rst|.*\.py
+    exclude: .*\.py|docs/contributing/coding_guide.rst
     additional_dependencies:
-    - black==26.5.1
+    - black==26.12.0
+
+- repo: https://github.com/pre-commit/pygrep-hooks
+  rev: v1.10.0
+  # skip the hooks in this repo covered by ruff rules
+  hooks:
+  - id: rst-directive-colons
+  - id: rst-inline-touching-normal
+  - id: text-unicode-replacement-char
 
 - repo: https://github.com/sphinx-contrib/sphinx-lint
   rev: v1.1.0
   hooks:
   - id: sphinx-lint
+    name: validate reStructuredText
+
+- repo: https://github.com/citation-file-format/cffconvert
+  rev: 054bda51dbe278b3e86f27c890e3f3ac877d616c
+  hooks:
+  - id: validate-cff
+    name: validate CITATION.cff
+
+- repo: https://github.com/astral-sh/uv-pre-commit
+  rev: 0.13.15
+  hooks:
+    # running uv lock requires network access or a warm cache, so it
+    # cannot be run via pre-commit.ci, even with the `--offline`,
+    # `--no-index`, and/or `--check` flags
+  - id: uv-lock
+    name: uv lock (skipped in CI; use `nox -s lock` for problems)
+
+- repo: https://github.com/hukkin/mdformat
+  rev: 1.0.0
+  hooks:
+  - id: mdformat
+    name: format markdown
+    # skip wrapping line length to preserve semantic line breaks and
+    # avoid messing up GitHub formatting of files in .github/content
+    exclude: licenses/.*|LICENSE.md|PATENT.md
+    additional_dependencies:
+    - mdformat-beautysh
+    - mdformat-footnote
+    - mdformat-gfm
+    - mdformat-gfm-alerts
+    - mdformat-ruff
+
+- repo: https://github.com/tox-dev/pyproject-fmt
+  rev: v2.31.4
+  hooks:
+  - id: pyproject-fmt
+    name: format pyproject.toml
 
 - repo: https://github.com/abravalheri/validate-pyproject
   rev: v0.27
@@ -133,49 +170,7 @@ repos:
     # session run separately as part of the comprehensive tests on
     # GitHub.
     additional_dependencies:
-    # Temporarily pin validate-pyproject-schema-store==2026.7.8 (see
-    # https://github.com/henryiii/validate-pyproject-schema-store/issues/269)
-    # After that's addressed, we can consolidate the following two lines...
-    - validate-pyproject[all]
-    - validate-pyproject-schema-store==2026.7.8
-    # ... back into:
-    # - validate-pyproject[all,store]
-
-- repo: https://github.com/tox-dev/pyproject-fmt
-  rev: v2.31.4
-  hooks:
-  - id: pyproject-fmt
-    name: format pyproject.toml
-
-- repo: https://github.com/astral-sh/uv-pre-commit
-  rev: 0.13.15
-  hooks:
-    # running uv lock requires network access or a warm cache, so it
-    # cannot be run via pre-commit.ci, even with the `--offline`,
-    # `--no-index`, and/or `--check` flags
-  - id: uv-lock
-    name: uv-lock (skipped in CI; use `nox -s lock` for problems)
-
-- repo: https://github.com/hukkin/mdformat
-  rev: 1.0.0
-  hooks:
-  - id: mdformat
-    name: format .md files
-    # skip wrapping line length to preserve semantic line breaks and
-    # avoid messing up GitHub formatting of files in .github/content
-    exclude: licenses/.*|LICENSE.md|PATENT.md
-    additional_dependencies:
-    - mdformat-beautysh
-    - mdformat-footnote
-    - mdformat-gfm
-    - mdformat-gfm-alerts
-    - mdformat-ruff
-
-- repo: https://github.com/citation-file-format/cffconvert
-  rev: 054bda51dbe278b3e86f27c890e3f3ac877d616c
-  hooks:
-  - id: validate-cff
-    name: validate CITATION.cff
+    - validate-pyproject[all,store]
 
 - repo: local
   hooks:
