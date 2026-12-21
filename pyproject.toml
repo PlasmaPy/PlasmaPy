@@ -105,7 +105,6 @@ docs = [
   "plasmapy-sphinx>=2026.1",
   "pygments>=2.21",
   "sphinx>=9.1",
-  "sphinx-changelog>=1.6",
   "sphinx-copybutton>=0.5.2",
   "sphinx-gallery>=0.22.1",
   "sphinx-issues>=6",
@@ -125,7 +124,8 @@ autotyping = [
   "typing-extensions>=4.16",
 ]
 changelog = [
-  "towncrier>=24.8",
+  "sphinx-changelog>=1.6",
+  "towncrier>=24.8",       # since sphinx-changelog v1.6 pins towncrier v24.8
 ]
 lint = [
   "pre-commit>=4.7",
