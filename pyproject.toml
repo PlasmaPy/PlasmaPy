@@ -87,7 +87,7 @@ dev = [
 ]
 test = [
   "hypothesis>=6.173",
-  "pytest==9.0.3",
+  "pytest>=9.0.3",
   "pytest-cov>=7.1",
   "pytest-filter-subpackage>=0.2",
   "pytest-regressions>=2.11",
@@ -105,7 +105,6 @@ docs = [
   "plasmapy-sphinx>=2026.1",
   "pygments>=2.21",
   "sphinx>=9.1",
-  "sphinx-changelog>=1.6",
   "sphinx-copybutton>=0.5.2",
   "sphinx-gallery>=0.22.1",
   "sphinx-issues>=6",
@@ -125,12 +124,12 @@ autotyping = [
   "typing-extensions>=4.16",
 ]
 changelog = [
-  "towncrier>=24.8",
+  "sphinx-changelog>=1.6",
+  "towncrier>=24.8",       # since sphinx-changelog v1.6 pins towncrier v24.8
 ]
 lint = [
   "pre-commit>=4.7",
-  # Include ruff to make it available for IDEs in virtual environments
-  "ruff>=0.17.7",
+  "ruff>=0.17.7",    # make ruff available to IDEs
 ]
 manifest = [
   "check-manifest>=0.51",
@@ -165,7 +164,7 @@ write_to = "src/plasmapy/_version.py"
 no-build-package = [ "astropy", "matplotlib", "numpy", "pandas", "scipy", "wrapt" ]
 # Use a dependency cooldown so that security vulnerabilities in upstream
 # packages can be identified and yanked before we start using them.
-exclude-newer = "1 day"
+exclude-newer = "2 days"
 exclude-newer-package = { plasmapy-sphinx = false }
 
 [tool.ruff]
@@ -640,3 +639,21 @@ towncrier_changelog.changelog_skip_label = "no changelog entry needed"
 towncrier_changelog.changelog_noop_label = "skip changelog checks"
 towncrier_changelog.whatsnew_label = "needs changelog entry"
 towncrier_changelog.whatsnew_pattern = "changelog\\/\\d+\\.[a-zA-Z]+(\\.\\d+)?\\.rst"
+
+[tool.bump-minimum-dependencies]
+drop-months = 24
+cooldown-months = 21
+require-wheels = true
+bump-markers = true
+skip-package = [
+  "docutils",  # manually update since Sphinx sometimes places an upper limit
+  "towncrier", # manually update until sphinx-changelog stops pinning towncrier version
+]
+# Since users can't access dependency groups, use a shorter drop window
+groups.drop-months = 6
+groups.cooldown-months = 4
+# use narrow version ranges for tools with rules that change over time
+groups.type_check.drop-months = 1
+groups.type_check.cooldown-months = 1
+groups.zizmor.drop-months = 1
+groups.zizmor.cooldown-months = 1
