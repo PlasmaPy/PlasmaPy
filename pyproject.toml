@@ -645,7 +645,6 @@ drop-months = 24
 cooldown-months = 21
 require-wheels = true
 bump-markers = true
-lock = true
 skip-package = [
   "docutils",  # manually update since Sphinx sometimes places an upper limit
   "towncrier", # manually update until sphinx-changelog stops pinning towncrier version
