@@ -21,7 +21,7 @@ jobs:
         persist-credentials: false
 
     - id: bump
-      uses: heliophysicsPy/bump-minimum-deps-action@v0.1.0b1
+      uses: heliophysicsPy/bump-minimum-deps-action@18c85fc63d44bc2d264eb823b0bc6456f0b283a4   # v0.1.0b1
 
     - if: steps.bump.outputs.changed == 'true'
       uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03   # v8.1.4
