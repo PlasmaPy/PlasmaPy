@@ -2,7 +2,7 @@ name: Bump minimum dependencies
 
 on:
   schedule:
-    - cron: "0 6 1 * *"
+  - cron: 0 6 1 * *
   workflow_dispatch:
 
 permissions: {}
@@ -16,17 +16,17 @@ jobs:
       pull-requests: write
 
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      with:
+        persist-credentials: false
 
-      - id: bump
-        uses: heliophysicsPy/bump-minimum-deps-action@v0.1.0b1
+    - id: bump
+      uses: heliophysicsPy/bump-minimum-deps-action@v0.1.0b1
 
-      - if: steps.bump.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
-        with:
-          branch: bump-minimum-dependencies
-          title: Bump minimum versions of dependencies
-          commit-message: Bump minimum versions of dependencies
-          body: ${{ steps.bump.outputs.pr-body }}
+    - if: steps.bump.outputs.changed == 'true'
+      uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03   # v8.1.4
+      with:
+        branch: bump-minimum-dependencies
+        title: Bump minimum versions of dependencies
+        commit-message: Bump minimum versions of dependencies
+        body: ${{ steps.bump.outputs.pr-body }}
