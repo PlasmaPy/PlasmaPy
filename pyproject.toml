@@ -150,7 +150,7 @@ zizmor = [
 
 [tool.setuptools]
 packages.find.where = [ "src" ]
-packages.find.exclude = [ "docs/automodapi", "src/plasmapy/_dev" ]
+packages.find.exclude = [ "plasmapy._dev" ]
 packages.find.namespaces = false
 include-package-data = true
 package-data."plasmapy.particles.data" = [ "*" ]
