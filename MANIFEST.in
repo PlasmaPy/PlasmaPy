@@ -16,10 +16,7 @@ include *.pyi
 include *.rst
 include *.txt
 include .editorconfig
-include .gemini/settings.json
 include .git-blame-ignore-revs
-include .jupyter/*.py
-include binder/requirements.txt
 include CITATION.cff
 include CODEOWNERS
 
@@ -30,6 +27,17 @@ global-exclude uv.lock
 prune **/_build
 prune **/build
 prune docs/api
+
+# setuptools-scm adds all files tracked by git to the sdist, so files that
+# are only useful in the git repository must be explicitly excluded.
+
+prune .gemini
+prune .github
+prune .jupyter
+prune binder
+exclude AGENTS.md
+exclude CLAUDE.md
+exclude GEMINI.md
 
 # The following directory is only used to get the version right for
 # editable installations.
