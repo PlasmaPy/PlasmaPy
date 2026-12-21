@@ -2145,6 +2145,7 @@ autotyping = [
     { name = "typing-extensions" },
 ]
 changelog = [
+    { name = "sphinx-changelog" },
     { name = "towncrier" },
 ]
 dev = [
@@ -2301,7 +2302,10 @@ autotyping = [
     { name = "autotyping", specifier = ">=24.9" },
     { name = "typing-extensions", specifier = ">=4.16" },
 ]
-changelog = [{ name = "towncrier", specifier = ">=24.8" }]
+changelog = [
+    { name = "sphinx-changelog", specifier = ">=1.6" },
+    { name = "towncrier", specifier = ">=24.8" },
+]
 dev = [
     { name = "autotyping", specifier = ">=24.9" },
     { name = "check-manifest", specifier = ">=0.51" },
