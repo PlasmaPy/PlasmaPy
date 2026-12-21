@@ -1,0 +1,1 @@
+Updated the GitHub workflow that bumps the minimum versions of dependencies so that it also updates :file:`uv.lock`, and so that continuous integration checks are run on the pull requests it creates.
