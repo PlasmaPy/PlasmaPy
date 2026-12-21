@@ -154,7 +154,6 @@ packages.find.exclude = [ "docs/automodapi", "src/plasmapy/_dev" ]
 packages.find.namespaces = false
 include-package-data = true
 package-data."plasmapy.particles.data" = [ "*" ]
-package-data."plasmapy.tests" = [ "coveragerc" ]
 
 [tool.setuptools_scm]
 write_to = "src/plasmapy/_version.py"

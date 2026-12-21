@@ -9,12 +9,10 @@ graft tests
 graft tools
 graft type_stubs
 
-include *.ini *.toml *.yaml *.yml
+include *.toml *.yaml *.yml
 include *.md
 include *.py
-include *.pyi
 include *.rst
-include *.txt
 include .editorconfig
 include .git-blame-ignore-revs
 include CITATION.cff
@@ -38,6 +36,7 @@ prune binder
 exclude AGENTS.md
 exclude CLAUDE.md
 exclude GEMINI.md
+exclude src/plasmapy/README.md
 
 # The following directory is only used to get the version right for
 # editable installations.
