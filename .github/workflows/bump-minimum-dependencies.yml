@@ -29,10 +29,10 @@ jobs:
     # other workflows, so use a GitHub App token to make sure that CI runs.
     - if: steps.bump.outputs.changed == 'true'
       id: generate_token
-      uses: tibdex/github-app-token@3beb63f4bd073e61482598c45c71c1019b59b73a   # v2.1.0
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e   # v3.5.0
       with:
-        app_id: ${{ secrets.APP_ID }}
-        private_key: ${{ secrets.APP_PRIVATE_KEY }}
+        app-id: ${{ secrets.APP_ID }}
+        private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
     - if: steps.bump.outputs.changed == 'true'
       uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03   # v8.1.4
