@@ -10,6 +10,7 @@ permissions: {}
 jobs:
   bump:
     runs-on: ubuntu-latest
+    if: github.repository == 'PlasmaPy/PlasmaPy'
 
     permissions:
       contents: read
