@@ -640,3 +640,22 @@ towncrier_changelog.changelog_skip_label = "no changelog entry needed"
 towncrier_changelog.changelog_noop_label = "skip changelog checks"
 towncrier_changelog.whatsnew_label = "needs changelog entry"
 towncrier_changelog.whatsnew_pattern = "changelog\\/\\d+\\.[a-zA-Z]+(\\.\\d+)?\\.rst"
+
+[tool.bump-minimum-dependencies]
+drop-months = 24
+cooldown-months = 21
+require-wheels = true
+bump-markers = true
+lock = true
+skip-package = [
+  "docutils",  # manually update since Sphinx sometimes
+  "towncrier", # manually update until sphinx-changelog stops pinning towncrier version
+]
+# Since users can't access dependency groups, use a shorter drop window
+groups.drop-months = 6
+groups.cooldown-months = 4
+# use narrow version ranges for tools with rules that change over time
+groups.type_check.drop-months = 1
+groups.type_check.cooldown-months = 1
+groups.zizmor.drop-months = 1
+groups.zizmor.cooldown-months = 1
