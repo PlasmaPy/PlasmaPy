@@ -40,4 +40,5 @@ jobs:
         branch: bump-minimum-dependencies
         title: Bump minimum versions of dependencies
         commit-message: Bump minimum versions of dependencies
+        labels: no changelog entry needed, requirements, run comprehensive tests
         body: ${{ steps.bump.outputs.pr-body }}
