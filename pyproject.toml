@@ -648,7 +648,7 @@ require-wheels = true
 bump-markers = true
 lock = true
 skip-package = [
-  "docutils",  # manually update since Sphinx sometimes
+  "docutils",  # manually update since Sphinx sometimes places an upper limit
   "towncrier", # manually update until sphinx-changelog stops pinning towncrier version
 ]
 # Since users can't access dependency groups, use a shorter drop window
