@@ -129,8 +129,7 @@ changelog = [
 ]
 lint = [
   "pre-commit>=4.7",
-  # Include ruff to make it available for IDEs in virtual environments
-  "ruff>=0.17.7",
+  "ruff>=0.17.7",  # make ruff available to IDEs
 ]
 manifest = [
   "check-manifest>=0.51",
