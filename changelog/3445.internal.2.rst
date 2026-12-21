@@ -1,0 +1,1 @@
+Replaced the archived ``tibdex/github-app-token`` action with ``actions/create-github-app-token`` in GitHub workflows, and limited the permissions of the generated tokens.
