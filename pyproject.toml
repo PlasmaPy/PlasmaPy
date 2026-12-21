@@ -129,7 +129,7 @@ changelog = [
 ]
 lint = [
   "pre-commit>=4.7",
-  "ruff>=0.17.7",  # make ruff available to IDEs
+  "ruff>=0.17.7",    # make ruff available to IDEs
 ]
 manifest = [
   "check-manifest>=0.51",
@@ -164,7 +164,7 @@ write_to = "src/plasmapy/_version.py"
 no-build-package = [ "astropy", "matplotlib", "numpy", "pandas", "scipy", "wrapt" ]
 # Use a dependency cooldown so that security vulnerabilities in upstream
 # packages can be identified and yanked before we start using them.
-exclude-newer = "1 day"
+exclude-newer = "2 days"
 exclude-newer-package = { plasmapy-sphinx = false }
 
 [tool.ruff]
