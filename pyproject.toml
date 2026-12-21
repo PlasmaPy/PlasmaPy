@@ -20,7 +20,13 @@ keywords = [
   "solar physics",
   "space plasmas",
 ]
-license-files = [ "LICENSE.md" ]
+# Include licenses for code in src/ that was adapted from other projects
+license-files = [
+  "LICENSE.md",
+  "PATENT.md",
+  "licenses/SunPy_license.rst",
+  "licenses/roman_license.rst",
+]
 # SPEC 0 recommends that projects drop support for Python versions 3
 # years after their initial release. See:
 # https://scientific-python.org/specs/spec-0000
