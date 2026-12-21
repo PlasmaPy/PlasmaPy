@@ -33,6 +33,8 @@ jobs:
       with:
         app-id: ${{ secrets.APP_ID }}
         private-key: ${{ secrets.APP_PRIVATE_KEY }}
+        permission-contents: write
+        permission-pull-requests: write
 
     - if: steps.bump.outputs.changed == 'true'
       uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03   # v8.1.4
