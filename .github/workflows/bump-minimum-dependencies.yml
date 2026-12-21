@@ -39,6 +39,8 @@ jobs:
       with:
         token: ${{ steps.generate_token.outputs.token }}
         branch: bump-minimum-dependencies
+        base: main
+        delete-branch: true
         title: Bump minimum versions of dependencies
         commit-message: Bump minimum versions of dependencies
         labels: no changelog entry needed, requirements, run comprehensive tests
