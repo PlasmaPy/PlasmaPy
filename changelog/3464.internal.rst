@@ -1,1 +1,0 @@
-Updated the continuous integration check that pull request authors are included in :file:`CITATION.cff` so that it always checks the username of whoever opened the pull request. Previously, the check passed without checking anyone if none of the commits were linked to a GitHub account.
