@@ -62,7 +62,6 @@ dependencies = [
   "numpy>=2.2",
   "packaging>=24.2",
   "pandas>=2.2.3",
-  "pytest>=8.4",
   "requests>=2.32.2",
   "scipy>=1.15",
   "tqdm>=4.67",
