@@ -17,8 +17,8 @@ logging.basicConfig(level="INFO")
 
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
 PR_AUTHOR = os.getenv("PR_AUTHOR")
-PR_NUMBER = os.getenv("PR_NUMBER")
-REPO = os.getenv("GITHUB_REPOSITORY")
+PR_NUMBER = os.environ["PR_NUMBER"]
+REPO = os.environ["GITHUB_REPOSITORY"]
 
 # Accounts of AI tools. Usernames ending in "[bot]" are also excluded.
 excluded_authors = {"Copilot", "claude", "cursoragent", "sourcery-ai"}
