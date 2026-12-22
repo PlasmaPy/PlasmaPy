@@ -31,6 +31,11 @@ jobs:
     - name: Run Nox session to upgrade uv.lock
       run: uvx nox --session lock
 
+    - name: Install HDF5 to build h5py from source
+      # The ty session uses Python 3.15, and h5py does not yet provide
+      # wheels for Python 3.15
+      run: sudo apt-get update && sudo apt-get install -y libhdf5-dev
+
     - name: Perform static type checking autofixes with ty (continue on failure)
       run: uvx nox --session ty -- --fix
       continue-on-error: true
