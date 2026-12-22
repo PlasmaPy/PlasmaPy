@@ -4,8 +4,8 @@ from typing import Any
 import pytest
 
 from plasmapy.utils import roman
-from plasmapy.utils._pytest_helpers.pytest_helpers import run_test
 from plasmapy.utils.exceptions import InvalidRomanNumeralError, OutOfRangeError
+from tests._helpers import run_test
 
 ints_and_roman_numerals: list[tuple[int, str]] = [
     (1, "I"),

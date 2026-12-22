@@ -1,4 +1,4 @@
-"""Test helper functionality for PlasmaPy and affiliated packages."""
+"""Test helper functionality for PlasmaPy."""
 
 __all__ = [
     "ExceptionMismatchFail",
@@ -11,6 +11,9 @@ __all__ = [
     "UnexpectedResultFail",
     "UnexpectedWarningFail",
     "WarningMismatchFail",
+    "assert_can_handle_nparray",
+    "run_test",
+    "run_test_equivalent_calls",
 ]
 
 # This file contains several commented out import statements.  These
@@ -18,11 +21,11 @@ __all__ = [
 # requests that were each originally part of #728.  The blank lines
 # between the import statements will hopefully simplify automatic merging.
 
-# from plasmapy.tests._helpers.actual import ActualTestOutcome
+# from tests._helpers.actual import ActualTestOutcome
 
-# from plasmapy.tests._helpers.cases import AttrTestCase, FunctionTestCase, MethodTestCase
+# from tests._helpers.cases import AttrTestCase, FunctionTestCase, MethodTestCase
 
-from plasmapy.tests._helpers.exceptions import (
+from tests._helpers.exceptions import (
     ExceptionMismatchFail,
     InvalidTestError,
     MissingExceptionFail,
@@ -34,10 +37,15 @@ from plasmapy.tests._helpers.exceptions import (
     UnexpectedWarningFail,
     WarningMismatchFail,
 )
+from tests._helpers.pytest_helpers import (
+    assert_can_handle_nparray,
+    run_test,
+    run_test_equivalent_calls,
+)
 
-# from plasmapy.tests._helpers.expected import ExpectedTestOutcome
+# from tests._helpers.expected import ExpectedTestOutcome
 
-#  from plasmapy.tests._helpers.inputs import (
+#  from tests._helpers.inputs import (
 #      AbstractTestInputs,
 #      ClassAttributeTestInputs,
 #     ClassMethodTestInputs,
@@ -45,4 +53,4 @@ from plasmapy.tests._helpers.exceptions import (
 #     GenericClassTestInputs,
 # )
 
-# from plasmapy.tests._helpers.runner import test_runner
+# from tests._helpers.runner import test_runner

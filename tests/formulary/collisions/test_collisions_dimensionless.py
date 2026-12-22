@@ -6,8 +6,8 @@ from plasmapy.formulary.collisions.dimensionless import (
     Knudsen_number,
     coupling_parameter,
 )
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
 from plasmapy.utils.exceptions import CouplingWarning, PhysicsWarning
+from tests._helpers import assert_can_handle_nparray
 
 
 class Test_coupling_parameter:
