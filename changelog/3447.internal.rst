@@ -1,0 +1,1 @@
+Added :file:`PATENT.md` and the licenses for code adapted from SunPy and the ``roman`` package to the license files that are included in wheels.
