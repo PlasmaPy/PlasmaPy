@@ -20,8 +20,8 @@ PR_AUTHOR = os.getenv("PR_AUTHOR")
 PR_NUMBER = os.getenv("PR_NUMBER")
 REPO = os.getenv("GITHUB_REPOSITORY")
 
-# Usernames ending in "[bot]" are also excluded.
-excluded_authors = {"sourcery-ai"}
+# Accounts of AI tools. Usernames ending in "[bot]" are also excluded.
+excluded_authors = {"Copilot", "claude", "cursoragent", "sourcery-ai"}
 
 
 def get_pr_authors() -> list[str]:
