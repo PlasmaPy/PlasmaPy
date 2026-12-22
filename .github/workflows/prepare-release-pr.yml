@@ -26,6 +26,8 @@ jobs:
   create-pull-request:
     name: Create pull request
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
 
