@@ -29,6 +29,7 @@ jobs:
     - name: Create issue
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        VERSION: ${{ github.event.inputs.version }}
       run: |
-        checklist=$(sed "s/%VERSION%/${{ github.event.inputs.version }}/g" .github/content/release-checklist.md)
-        gh issue create --title "Release ${{ github.event.inputs.version }}" --body "$checklist" --label "release"
+        checklist=$(sed "s/%VERSION%/${VERSION}/g" .github/content/release-checklist.md)
+        gh issue create --title "Release ${VERSION}" --body "$checklist" --label "release"

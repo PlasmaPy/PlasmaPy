@@ -20,10 +20,6 @@ rules:
 # fix, append a comment like `# zizmor: ignore[unpinned-uses]` to the
 # line or set the appropriate configuration options above.
 
-  template-injection:
-    ignore:
-    - create-release-issue.yml:33:42
-    - create-release-issue.yml:34:46
   use-trusted-publishing:
     ignore:
     - publish-to-pypi.yml:37:7
