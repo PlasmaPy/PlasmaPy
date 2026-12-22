@@ -36,6 +36,10 @@ jobs:
 
     - name: Add no changelog label for PR titles matching regular expressions
       if: ${{ !(contains(github.event.pull_request.labels.*.name, 'skip changelog checks') || contains(github.event.pull_request.labels.*.name, 'needs changelog entry') ) }}
+      # Labels cannot be added to pull requests from forks because the token
+      # is read-only. Continue so that the changelog entry is still checked,
+      # since a required check that is skipped is reported as successful.
+      continue-on-error: true
       uses: actions/github-script@v9
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
