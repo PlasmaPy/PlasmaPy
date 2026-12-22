@@ -32,7 +32,7 @@ query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
     pullRequest(number: $number) {
       commits(first: 100, after: $cursor) {
         pageInfo { hasNextPage endCursor }
-        nodes { commit { authors(first: 100) { nodes { user { login } } } } }
+        nodes { commit { authors(first: 100) { nodes { name user { login } } } } }
       }
     }
   }
@@ -66,26 +66,52 @@ def get_commits_page(cursor: str | None) -> dict:
     return result["data"]["repository"]["pullRequest"]["commits"]
 
 
+def warn_about_unlinked_authors(names: set[str]) -> None:
+    """Show a warning on GitHub with names that have no GitHub username."""
+    excluded_names = {author.lower() for author in excluded_authors}
+    unlinked = sorted(
+        name
+        for name in names
+        if name.lower() not in excluded_names and not name.endswith("[bot]")
+    )
+
+    if not unlinked:
+        return
+
+    msg = (
+        "The email addresses of these commit authors are not linked to a GitHub "
+        f"account: {', '.join(unlinked)}. Please check that they are included in "
+        "CITATION.cff."
+    )
+
+    # Escape the characters that have a special meaning in workflow commands.
+    msg = msg.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::warning title=Unlinked commit authors::{msg}")  # noqa: T201
+
+
 def get_pr_authors() -> list[str]:
     """Get the usernames of the pull request's opener, authors, and co-authors."""
     # The user for a commit author is null if the author's email address is
     # not linked to a GitHub account, so always include whoever opened the
     # pull request.
     authors = {PR_AUTHOR} if PR_AUTHOR else set()
+    unlinked_names = set()
 
     # The commits are split across multiple pages for large pull requests.
     cursor = None
     has_next_page = True
     while has_next_page:
         commits = get_commits_page(cursor)
-        authors |= {
-            author["user"]["login"]
-            for node in commits["nodes"]
-            for author in node["commit"]["authors"]["nodes"]
-            if author["user"]
-        }
+        for node in commits["nodes"]:
+            for author in node["commit"]["authors"]["nodes"]:
+                if author["user"]:
+                    authors.add(author["user"]["login"])
+                else:
+                    unlinked_names.add(author["name"])
         cursor = commits["pageInfo"]["endCursor"]
         has_next_page = commits["pageInfo"]["hasNextPage"]
+
+    warn_about_unlinked_authors(unlinked_names)
 
     return sorted(
         author for author in authors - excluded_authors if not author.endswith("[bot]")
