@@ -8,6 +8,7 @@
 import logging
 import os
 import pathlib
+import re
 import sys
 
 import requests
@@ -23,14 +24,18 @@ excluded_authors = {"dependabot[bot]", "pre-commit-ci[bot]", "sourcery-ai"}
 
 def get_pr_authors() -> list[str]:
     """Get the GitHub usernames of the pull request."""
-    url = f"https://api.github.com/repos/{REPO}/pulls/{PR_NUMBER}/commits"
+    url = f"https://api.github.com/repos/{REPO}/pulls/{PR_NUMBER}/commits?per_page=100"
     headers = {"Authorization": f"Bearer {GITHUB_TOKEN}"}
-    response = requests.get(url, headers=headers, timeout=15)
-    response.raise_for_status()
+    authors = set()
 
-    authors = {
-        commit["author"]["login"] for commit in response.json() if commit["author"]
-    }
+    # The commits are split across multiple pages for large pull requests.
+    while url:
+        response = requests.get(url, headers=headers, timeout=15)
+        response.raise_for_status()
+        authors |= {
+            commit["author"]["login"] for commit in response.json() if commit["author"]
+        }
+        url = response.links.get("next", {}).get("url")
 
     return sorted(authors - excluded_authors)
 
@@ -38,12 +43,8 @@ def get_pr_authors() -> list[str]:
 def find_missing_github_usernames(authors: list[str]) -> list[str]:
     """Verify that all authors of a PR are included in :file:`CITATION.cff`."""
     with pathlib.Path("CITATION.cff").open() as file:
-        lines = file.read()
-        return [
-            author
-            for author in authors
-            if f"alias: {author}" not in lines and f"- alias: {author}" not in lines
-        ]
+        aliases = set(re.findall(r"^[\s-]*alias:\s*(\S+)", file.read(), re.MULTILINE))
+    return [author for author in authors if author not in aliases]
 
 
 def main() -> None:

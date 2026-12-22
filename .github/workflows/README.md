@@ -14,6 +14,7 @@ The [`.github/workflows`](.) directory contains [YAML] files that describe the [
 
 ### Maintenance and triage
 
+- [`bump-minimum-dependencies.yml`](./bump-minimum-dependencies.yml) — create a PR to bump the minimum allowed versions of dependencies
 - [`upgrade-uv-lock.yml`](./upgrade-uv-lock.yml) — update the locked Python environments used in CI
 - [`copilot-setup-steps.yml`](./copilot-setup-steps.yml) — set up the development environment for GitHub Copilot's cloud agent
 

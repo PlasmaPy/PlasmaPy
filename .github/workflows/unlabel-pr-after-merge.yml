@@ -29,6 +29,7 @@ jobs:
           if (!pull.data.merged) return;
 
           const labelsToRemove = [
+            'build upstream docs',
             'effort: high',
             'effort: low',
             'effort: medium',

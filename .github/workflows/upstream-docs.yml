@@ -24,6 +24,7 @@ jobs:
   weekly:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'build upstream docs')) ||
@@ -88,12 +89,3 @@ jobs:
     - name: Run Nox session ${{ matrix.nox_session }}
       shell: bash -el {0}
       run: uvx nox --session '${{ matrix.nox_session }}'
-
-    - name: Upload coverage reports to Codecov
-      if: ${{ contains(matrix.nox_session, 'cov') }}
-      uses: codecov/codecov-action@v7.1.1
-      with:
-        files: ./coverage.xml
-        fail_ci_if_error: false
-      env:
-        CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
