@@ -24,24 +24,68 @@ REPO = os.getenv("GITHUB_REPOSITORY")
 excluded_authors = {"Copilot", "claude", "cursoragent", "sourcery-ai"}
 
 
-def get_pr_authors() -> list[str]:
-    """Get the GitHub usernames of the opener and commit authors of the pull request."""
-    url = f"https://api.github.com/repos/{REPO}/pulls/{PR_NUMBER}/commits?per_page=100"
-    headers = {"Authorization": f"Bearer {GITHUB_TOKEN}"}
+# The authors of a commit include co-authors from "Co-authored-by" trailers,
+# which are not provided by GitHub's REST API.
+COMMIT_AUTHORS_QUERY = """
+query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      commits(first: 100, after: $cursor) {
+        pageInfo { hasNextPage endCursor }
+        nodes { commit { authors(first: 100) { nodes { user { login } } } } }
+      }
+    }
+  }
+}
+"""
 
-    # The author of a commit is null if the commit's email address is not
-    # linked to a GitHub account, so always include whoever opened the
+
+def get_commits_page(cursor: str | None) -> dict:
+    """Get a page of up to 100 commits from the pull request."""
+    owner, name = REPO.split("/")
+    variables = {
+        "owner": owner,
+        "name": name,
+        "number": int(PR_NUMBER),
+        "cursor": cursor,
+    }
+    response = requests.post(
+        "https://api.github.com/graphql",
+        headers={"Authorization": f"Bearer {GITHUB_TOKEN}"},
+        json={"query": COMMIT_AUTHORS_QUERY, "variables": variables},
+        timeout=15,
+    )
+    response.raise_for_status()
+    result = response.json()
+
+    # GraphQL errors are reported in responses with a successful status code.
+    if result.get("errors"):
+        msg = f"GitHub's GraphQL API returned errors: {result['errors']}"
+        raise RuntimeError(msg)
+
+    return result["data"]["repository"]["pullRequest"]["commits"]
+
+
+def get_pr_authors() -> list[str]:
+    """Get the usernames of the pull request's opener, authors, and co-authors."""
+    # The user for a commit author is null if the author's email address is
+    # not linked to a GitHub account, so always include whoever opened the
     # pull request.
     authors = {PR_AUTHOR} if PR_AUTHOR else set()
 
     # The commits are split across multiple pages for large pull requests.
-    while url:
-        response = requests.get(url, headers=headers, timeout=15)
-        response.raise_for_status()
+    cursor = None
+    has_next_page = True
+    while has_next_page:
+        commits = get_commits_page(cursor)
         authors |= {
-            commit["author"]["login"] for commit in response.json() if commit["author"]
+            author["user"]["login"]
+            for node in commits["nodes"]
+            for author in node["commit"]["authors"]["nodes"]
+            if author["user"]
         }
-        url = response.links.get("next", {}).get("url")
+        cursor = commits["pageInfo"]["endCursor"]
+        has_next_page = commits["pageInfo"]["hasNextPage"]
 
     return sorted(
         author for author in authors - excluded_authors if not author.endswith("[bot]")
