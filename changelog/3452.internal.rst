@@ -1,0 +1,1 @@
+Installed HDF5 in the GitHub workflow that runs tests against development versions of upstream dependencies, since h5py must be built from source for Python 3.15.
