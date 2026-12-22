@@ -265,7 +265,13 @@ def beta(
         The temperature of the plasma.
 
     n : `~astropy.units.Quantity`
-        The particle density of the plasma.
+        The particle number density of the plasma. This may be
+        the number density of a single species (for example,
+        electrons or ions, giving :math:`β_e` or :math:`β_i`
+        respectively), or the total number density (ions plus
+        electrons) when all species share the same temperature.
+        If species have different temperatures, calculate beta
+        for each species separately and sum the results.
 
     B : `~astropy.units.Quantity`
         The magnetic field in the plasma.
