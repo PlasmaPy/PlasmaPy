@@ -16,17 +16,23 @@ import requests
 logging.basicConfig(level="INFO")
 
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN")
+PR_AUTHOR = os.getenv("PR_AUTHOR")
 PR_NUMBER = os.getenv("PR_NUMBER")
 REPO = os.getenv("GITHUB_REPOSITORY")
 
-excluded_authors = {"dependabot[bot]", "pre-commit-ci[bot]", "sourcery-ai"}
+# Usernames ending in "[bot]" are also excluded.
+excluded_authors = {"sourcery-ai"}
 
 
 def get_pr_authors() -> list[str]:
-    """Get the GitHub usernames of the pull request."""
+    """Get the GitHub usernames of the opener and commit authors of the pull request."""
     url = f"https://api.github.com/repos/{REPO}/pulls/{PR_NUMBER}/commits?per_page=100"
     headers = {"Authorization": f"Bearer {GITHUB_TOKEN}"}
-    authors = set()
+
+    # The author of a commit is null if the commit's email address is not
+    # linked to a GitHub account, so always include whoever opened the
+    # pull request.
+    authors = {PR_AUTHOR} if PR_AUTHOR else set()
 
     # The commits are split across multiple pages for large pull requests.
     while url:
@@ -37,7 +43,9 @@ def get_pr_authors() -> list[str]:
         }
         url = response.links.get("next", {}).get("url")
 
-    return sorted(authors - excluded_authors)
+    return sorted(
+        author for author in authors - excluded_authors if not author.endswith("[bot]")
+    )
 
 
 def find_missing_github_usernames(authors: list[str]) -> list[str]:
