@@ -7,7 +7,7 @@ import pytest
 from plasmapy.formulary.densities import critical_density, mass_density
 from plasmapy.formulary.frequencies import plasma_frequency
 from plasmapy.particles.particle_class import Particle
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
+from tests._helpers import assert_can_handle_nparray
 
 
 class TestCriticalDensity:

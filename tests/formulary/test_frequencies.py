@@ -16,7 +16,7 @@ from plasmapy.formulary.frequencies import (
     wuh_,
 )
 from plasmapy.particles.exceptions import InvalidParticleError
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
+from tests._helpers import assert_can_handle_nparray
 
 Z = 1
 ion = "p+"

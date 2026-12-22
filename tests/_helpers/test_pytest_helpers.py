@@ -6,16 +6,17 @@ import astropy.units as u
 import pytest
 
 from plasmapy.particles import Particle
-from plasmapy.tests._helpers import (
+from plasmapy.utils.code_repr import call_string
+from plasmapy.utils.exceptions import PlasmaPyError, PlasmaPyWarning
+from tests._helpers import (
     MissingExceptionFail,
     MissingWarningFail,
     TypeMismatchFail,
     UnexpectedExceptionFail,
     UnexpectedResultFail,
+    run_test,
+    run_test_equivalent_calls,
 )
-from plasmapy.utils._pytest_helpers import run_test, run_test_equivalent_calls
-from plasmapy.utils.code_repr import call_string
-from plasmapy.utils.exceptions import PlasmaPyError, PlasmaPyWarning
 
 
 def generic_function(*args, **kwargs):
@@ -105,7 +106,7 @@ def test_run_test(f, args, kwargs, expected, whaterror):
     Test the behavior of the test helper function.
 
     The arguments `f`, `args`, `kwargs`, and `expected` are to be
-    passed directly to `~plasmapy.utils.run_test`.  If the test is
+    passed directly to `~tests._helpers.pytest_helpers.run_test`.  If the test is
     expected to pass, then `whaterror` should be set to `None`.  If the
     test is expected to fail, then `whaterror` should be set to the
     exception that should be raised during the test failure.

@@ -11,8 +11,8 @@ from plasmapy.formulary.collisions.frequencies import (
     fundamental_ion_collision_freq,
 )
 from plasmapy.particles import Particle
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
 from plasmapy.utils.exceptions import CouplingWarning, PhysicsError, PhysicsWarning
+from tests._helpers import assert_can_handle_nparray
 
 
 class TestSingleParticleCollisionFrequencies:

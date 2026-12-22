@@ -17,8 +17,8 @@ from plasmapy.formulary.dimensionless import (
     nD_,
 )
 from plasmapy.particles.particle_class import Particle
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
 from plasmapy.utils.exceptions import RelativityWarning
+from tests._helpers import assert_can_handle_nparray
 
 Z = 1
 

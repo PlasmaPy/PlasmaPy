@@ -11,9 +11,9 @@ from plasmapy.formulary.relativity import RelativisticBody
 from plasmapy.particles.atomic import stopping_power
 from plasmapy.particles.particle_class import Particle
 from plasmapy.utils import exceptions
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
 from plasmapy.utils.data.downloader import _API_CONNECTION_ESTABLISHED
 from plasmapy.utils.exceptions import CouplingWarning, PhysicsWarning
+from tests._helpers import assert_can_handle_nparray
 
 check_database_connection = pytest.mark.skipif(
     not _API_CONNECTION_ESTABLISHED,

@@ -6,7 +6,6 @@ from astropy.tests.helper import assert_quantity_allclose
 
 import plasmapy.particles.exceptions
 from plasmapy.formulary.collisions.coulomb import Coulomb_logarithm
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
 from plasmapy.utils.exceptions import (
     CouplingWarning,
     PhysicsError,
@@ -14,6 +13,7 @@ from plasmapy.utils.exceptions import (
     RelativityError,
     RelativityWarning,
 )
+from tests._helpers import assert_can_handle_nparray
 
 
 class Test_Coulomb_logarithm:

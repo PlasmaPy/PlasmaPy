@@ -3,8 +3,8 @@ import numpy as np
 import pytest
 
 from plasmapy.formulary.collisions import coulomb, lengths
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
 from plasmapy.utils.exceptions import CouplingWarning, PhysicsWarning
+from tests._helpers import assert_can_handle_nparray
 
 
 class Test_impact_parameter_perp:
