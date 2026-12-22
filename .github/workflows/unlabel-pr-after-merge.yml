@@ -3,12 +3,17 @@
 name: Close PR
 
 on:
-  pull_request:
+  # Pull requests from forks get a read-only token with `pull_request`, so
+  # `pull_request_target` is needed to remove labels. This is safe because
+  # the job never checks out or runs code from the pull request.
+  pull_request_target:  # zizmor: ignore[dangerous-triggers]
     types: [closed]
 
 jobs:
   remove-labels:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
 
     steps:
 
