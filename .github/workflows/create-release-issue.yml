@@ -16,6 +16,9 @@ jobs:
   release-checklist:
     name: Release checklist
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
 
     steps:
     - name: Checkout code
