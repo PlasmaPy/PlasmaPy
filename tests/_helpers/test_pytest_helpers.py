@@ -96,6 +96,7 @@ f_args_kwargs_expected_whaterror = [
 ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("f", "args", "kwargs", "expected", "whaterror"),
     f_args_kwargs_expected_whaterror,
@@ -158,20 +159,24 @@ def test_run_test(f, args, kwargs, expected, whaterror):
         ) from spectacular_exception
 
 
+@pytest.mark.slow
 def test_run_test_rtol() -> None:
     run_test(return_arg, 1.0, {}, 0.999999, rtol=1.1e-6)
 
 
+@pytest.mark.slow
 def test_run_test_rtol_failure() -> None:
     with pytest.raises(UnexpectedResultFail):
         run_test(return_arg, 1.0, {}, 0.999999, rtol=1e-7)
         pytest.fail("No exception raised for rtol test.")
 
 
+@pytest.mark.slow
 def test_run_test_atol() -> None:
     run_test(return_arg, 1.0, {}, 0.999999, atol=1.1e-6, rtol=0.0)
 
 
+@pytest.mark.slow
 def test_run_test_atol_failure() -> None:
     with pytest.raises(UnexpectedResultFail):
         run_test(return_arg, (1.0,), {}, 0.999999, atol=1e-7)
@@ -195,6 +200,7 @@ inputs_table = [
 ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("inputs", inputs_table)
 def test_func(inputs) -> None:
     """Test cases originally put in the docstring."""
@@ -244,6 +250,7 @@ run_test_equivalent_calls_table = [
 ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("inputs", "error"), run_test_equivalent_calls_table)
 def test_run_test_equivalent_calls(inputs, error):
     if error is None:
@@ -259,6 +266,7 @@ def test_run_test_equivalent_calls(inputs, error):
             run_test_equivalent_calls(inputs)
 
 
+@pytest.mark.slow
 def test_run_test_equivalent_calls_types() -> None:
     run_test_equivalent_calls(return_arg, 1, 1.0, require_same_type=False)
     with pytest.raises(UnexpectedResultFail):
