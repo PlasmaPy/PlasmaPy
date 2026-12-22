@@ -1178,6 +1178,8 @@ class CartesianGrid(AbstractGrid):
         persistent: bool = False,  # noqa: ANN002, RUF100
     ):
         r"""
+        Find the nearest grid point to each position.
+
         Because the axes of a `CartesianGrid` are uniformly spaced and
         sorted, the nearest grid point to each position is found along
         each axis with a binary search rather than with a general nearest
@@ -1502,6 +1504,8 @@ class NonUniformCartesianGrid(AbstractGrid):
         persistent: bool = False,  # noqa: ANN002, RUF100
     ):
         r"""
+        Find the nearest grid point to each position.
+
         Because the grid points are not uniformly spaced, the nearest
         neighbor search is delegated to
         `scipy.interpolate.NearestNDInterpolator`, which is cached when
