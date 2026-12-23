@@ -8,7 +8,7 @@ __all__ = [
 
 import json
 
-from plasmapy.particles.exceptions import InvalidElementError
+from plasmapy.particles.exceptions import InvalidParticleError
 from plasmapy.particles.particle_class import (
     AbstractParticle,
     CustomParticle,
@@ -66,12 +66,12 @@ class ParticleJSONDecoder(json.JSONDecoder):
             args = pardict["__init__"]["args"]
             kwargs = pardict["__init__"]["kwargs"]
         except (KeyError, TypeError) as ex:
-            raise InvalidElementError(
+            raise InvalidParticleError(
                 "json file does not define a valid plasmapy particle",
             ) from ex
 
         if not isinstance(args, list) or not isinstance(kwargs, dict):
-            raise InvalidElementError(
+            raise InvalidParticleError(
                 "json file does not define a valid plasmapy particle",
             )
 

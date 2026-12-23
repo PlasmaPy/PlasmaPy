@@ -1193,7 +1193,7 @@ custom_particles_from_json_tests = [
         "date_created": "...", "__init__": { \
             "args": [], \
             "kwargs": {"mass": 5.2, "charge": 6.3}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
     (
         CustomParticle,
@@ -1203,7 +1203,7 @@ custom_particles_from_json_tests = [
         "date_created": "...", "__init__": { \
             "args": [], \
             "kwargs": {"mass": "5.12 kg", "charge": "nan C"}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
     (
         DimensionlessParticle,
@@ -1213,7 +1213,7 @@ custom_particles_from_json_tests = [
         "date_created": "...", "fake__init__": { \
             "args": [], \
             "kwargs": {"mass": 5.2, "charge": 6.3}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
     (
         CustomParticle,
@@ -1223,7 +1223,7 @@ custom_particles_from_json_tests = [
         "date_created": "...", "fake__init__": { \
             "args": [], \
             "kwargs": {"mass": "5.12 kg", "charge": "nan C"}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
 ]
 
@@ -1320,7 +1320,7 @@ def test_custom_particles_from_json_file(
 )
 def test_malformed_particle_json(json_string: str) -> None:
     """Test that JSON with an invalid structure raises the right exception."""
-    with pytest.raises(InvalidElementError):
+    with pytest.raises(InvalidParticleError):
         json_loads_particle(json_string)
 
 
@@ -1347,7 +1347,7 @@ particles_from_json_tests = [
         '{"plasmapy_particle": {"notatype": "Particle", \
         "module": "plasmapy.particles.particle_class", \
         "date_created": "...", "__init__": {"args": ["e-"], "kwargs": {}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
     (
         Particle,
@@ -1355,7 +1355,7 @@ particles_from_json_tests = [
         '{"plasmapy_particle": {"type": "Particle", \
         "module": "plasmapy.particles.particle_class", \
         "date_created": "...", "fake__init__": {"args": ["e-"], "kwargs": {}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
 ]
 

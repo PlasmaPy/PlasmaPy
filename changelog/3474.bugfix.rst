@@ -1,6 +1,7 @@
 Changed `~plasmapy.particles.serialization.json_loads_particle` and
 `~plasmapy.particles.serialization.json_load_particle` to consistently raise
-an `~plasmapy.particles.exceptions.InvalidElementError` when the structure of
+an `~plasmapy.particles.exceptions.InvalidParticleError` when the structure of
 the JSON representation of a particle is invalid, such as when the particle
-type is unknown. Previously, some of these cases raised a `KeyError` or
+type is unknown. Previously, these cases raised an
+`~plasmapy.particles.exceptions.InvalidElementError`, `KeyError`, or
 `TypeError`.
