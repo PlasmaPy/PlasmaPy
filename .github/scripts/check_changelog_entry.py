@@ -1,6 +1,30 @@
 """
 Check that a pull request has a valid changelog entry.
 
+Running this script reads the number, title, author, and labels of a pull
+request from the JSON file at ``GITHUB_EVENT_PATH``, and gets the files that
+it changes from GitHub. The script then does the following:
+
+#. Pass if the author is an excluded bot or the pull request has the "skip
+   changelog checks" label.
+#. Pass if the pull request only changes instructions for AI agents.
+#. Pass if there is no changelog entry and the title matches a pattern for
+   minor or automated changes, such as "fix typo". Try to add the "no
+   changelog entry needed" label to the pull request on GitHub.
+#. Otherwise, check that there is at least one changelog entry, and that the
+   name of each entry has the pull request number and a type of change from
+   the towncrier configuration in :file:`pyproject.toml`. If the pull request
+   has the "no changelog entry needed" label, check instead that there are no
+   entries. The contents of entries are not checked.
+
+The "needs changelog entry" label turns off steps 2 and 3. If a check fails,
+the script prints an error message that is shown on GitHub and exits with a
+status of 1.
+
+This script must be run from the top-level directory of the repository. It
+needs the GitHub CLI to be authenticated (e.g., with ``GH_TOKEN``), and
+``GITHUB_REPOSITORY`` to be set to the owner and name of the repository.
+
 This script is run by :file:`.github/workflows/changelog.yml` with the
 version of Python that is preinstalled on GitHub's Ubuntu runners. To
 keep the check fast, use only the standard library and the GitHub CLI.
