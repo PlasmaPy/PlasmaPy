@@ -263,6 +263,10 @@ intersphinx_mapping = {
     ),
 }
 
+# Number of days before cached inventories are downloaded again. The cache is
+# kept between runs of the documentation job in .github/workflows/ci.yml.
+intersphinx_cache_limit = 10
+
 # sphinx-issues
 
 issues_github_path = "PlasmaPy/PlasmaPy"
