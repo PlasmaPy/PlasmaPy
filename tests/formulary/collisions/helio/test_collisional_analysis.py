@@ -94,3 +94,8 @@ class Testcollisional_thermalization:
     def test_raises(self, kwargs, _error) -> None:
         with pytest.raises(_error):
             temp_ratio(**kwargs)
+
+    @pytest.mark.parametrize("n_step", [0, -5])
+    def test_nonpositive_n_step(self, n_step) -> None:
+        with pytest.raises(ValueError, match="'n_step' must be positive"):
+            temp_ratio(**{**self._kwargs_single_valued, "n_step": n_step})

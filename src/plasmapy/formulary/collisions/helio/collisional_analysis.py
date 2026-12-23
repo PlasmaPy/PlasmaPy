@@ -107,6 +107,9 @@ def temp_ratio(  # noqa: ANN201, C901
         If applicable arguments do not have units convertible to the
         expected units.
 
+    `ValueError`
+        If ``n_step`` is less than 1.
+
     Notes
     -----
     The processes by which Coulomb collisions bring ion temperatures
@@ -221,6 +224,9 @@ def temp_ratio(  # noqa: ANN201, C901
             f"{type(n_step)} received instead. While 'n_step' must be "
             "of type int.",
         )
+
+    if n_step < 1:
+        raise ValueError(f"Argument 'n_step' must be positive, but got {n_step}.")
 
     # Validate scaling arguments
     for arg in (density_scale, velocity_scale, temperature_scale):
