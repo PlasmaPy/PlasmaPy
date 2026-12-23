@@ -162,6 +162,17 @@ def _electron_binding_energy_in_joules(
     return float(sum(data[key] for key in keys).to_value(u.J))
 
 
+@functools.cache
+def _charge_from_charge_number(charge_number: int) -> u.Quantity[u.C]:
+    """
+    Return the electric charge corresponding to a charge number.
+
+    The returned `~astropy.units.Quantity` is shared between particles,
+    so copy it before returning it to a user.
+    """
+    return const.e.si if charge_number == 1 else charge_number * const.e.si
+
+
 class AbstractParticle(ABC):
     """An abstract base class that defines the interface for particles."""
 
@@ -840,25 +851,25 @@ class Particle(AbstractPhysicalParticle):
 
     def _add_charge_information(self) -> None:
         """Assign attributes and categories related to charge information."""
-        if self._attributes["charge number"] == 1:
-            self._attributes["charge"] = const.e.si
-        elif self._attributes["charge number"] is not None:
-            self._attributes["charge"] = self._attributes["charge number"] * const.e.si
+        charge_number = self._attributes["charge number"]
 
-        if self._attributes["charge number"]:  # ty: ignore[redundant-condition]
-            self._categories.add("charged")
-        elif self._attributes["charge number"] == 0:
-            self._categories.add("uncharged")
+        if charge_number is None:
+            return
+
+        self._attributes["charge"] = _charge_from_charge_number(charge_number)
+        self._categories.add("charged" if charge_number else "uncharged")
 
     def _add_half_life_information(self) -> None:
         """Assign categories related to stability."""
-        if self._attributes["half-life"] is not None:
-            if isinstance(self._attributes["half-life"], str):
-                self._categories.add("unstable")
-            elif self._attributes["half-life"] == np.inf * u.s:
-                self._categories.add("stable")
-            else:
-                self._categories.add("unstable")
+        half_life = self._attributes["half-life"]
+
+        if half_life is None:
+            return
+
+        # Checking the value avoids the overhead of comparing quantities,
+        # and works because infinity is the same in all units of time.
+        is_stable = not isinstance(half_life, str) and half_life.value == np.inf
+        self._categories.add("stable" if is_stable else "unstable")
 
     def __repr__(self) -> str:
         """

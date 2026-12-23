@@ -1,0 +1,2 @@
+Reduced the time needed to create a `~plasmapy.particles.particle_class.Particle`
+that has charge or half-life information.
