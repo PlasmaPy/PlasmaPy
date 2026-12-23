@@ -24,6 +24,10 @@ __all__ = [
     "utils",
 ]
 
+# Defer importing subpackages until they are first used. This has no effect
+# on versions of Python before 3.15.
+__lazy_modules__ = ["plasmapy"]
+
 import sys
 
 from plasmapy import (
