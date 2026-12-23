@@ -4,13 +4,47 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import requests
 
-from plasmapy.utils.data.downloader import _API_CONNECTION_ESTABLISHED, Downloader
+from plasmapy.utils.data.downloader import Downloader, _api_connection_established
 
 check_database_connection = pytest.mark.skipif(
-    not _API_CONNECTION_ESTABLISHED,
+    not _api_connection_established(),
     reason="failed to connect to data repository",
 )
+
+
+@pytest.mark.parametrize(("status_code", "expected"), [(200, True), (403, False)])
+def test_api_connection_established(
+    status_code: int, *, expected: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that only a successful response counts as a connection."""
+    response = requests.Response()
+    response.status_code = status_code
+    monkeypatch.setattr(requests, "get", lambda *_args, **_kwargs: response)
+
+    # Use __wrapped__ to bypass the cache, which other tests rely on
+    assert _api_connection_established.__wrapped__() is expected
+
+
+@pytest.mark.parametrize(
+    "exception",
+    [requests.exceptions.ConnectionError, requests.exceptions.ReadTimeout],
+)
+def test_api_connection_not_established(
+    exception: type[Exception],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Test that a failure to connect is reported without raising an exception."""
+
+    def get(*_args, **_kwargs) -> None:
+        raise exception("no connection")
+
+    monkeypatch.setattr(requests, "get", get)
+
+    assert _api_connection_established.__wrapped__() is False
+    assert "Failed to connect to GitHub API" in capsys.readouterr().out
 
 
 def in_ci() -> bool:

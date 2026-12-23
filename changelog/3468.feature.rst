@@ -1,0 +1,4 @@
+Importing PlasmaPy no longer sends a request to the GitHub API, which
+shortens import times and avoids delays when the network connection is slow
+or unavailable. With Python 3.15 and newer, ``requests`` is now imported
+only when it is first used.

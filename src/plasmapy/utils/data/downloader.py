@@ -3,7 +3,10 @@ Contains functionality for downloading files from a URL. Intended for
 downloading files from |PlasmaPy's data repository|.
 """
 
+__lazy_modules__ = ["requests"]
+
 import contextlib
+import functools
 import json
 import os
 import time
@@ -14,26 +17,32 @@ from urllib.parse import urljoin
 
 import requests
 
-__all__ = ["_API_CONNECTION_ESTABLISHED", "Downloader"]
+__all__ = ["Downloader"]
 
-_API_CONNECTION_ESTABLISHED = False
 _IS_CI = "GH_TOKEN" in os.environ
 
 
 # TODO: use a config file variable to allow users to set a location  # noqa: FIX002
 # for the data download folder?
 
-try:
-    response = requests.get("https://api.github.com/", timeout=10)
 
-    _API_CONNECTION_ESTABLISHED = response.status_code == 200
-except (
-    requests.exceptions.ConnectionError,
-    requests.exceptions.ReadTimeout,
-) as e:  # coverage: ignore
-    # TODO: logging library when??  # noqa: FIX002
-    print(f"Failed to connect to GitHub API:\n{e}")  # noqa: T201
-    _API_CONNECTION_ESTABLISHED = False
+@functools.cache
+def _api_connection_established() -> bool:
+    """
+    Return `True` if the GitHub API can be reached, and `False` otherwise.
+
+    The result is cached so that at most one request is made per process.
+    """
+    try:
+        response = requests.get("https://api.github.com/", timeout=10)
+    except (
+        requests.exceptions.ConnectionError,
+        requests.exceptions.ReadTimeout,
+    ) as e:
+        # TODO: logging library when??  # noqa: FIX002
+        print(f"Failed to connect to GitHub API:\n{e}")  # noqa: T201
+        return False
+    return response.status_code == 200
 
 
 class Downloader:

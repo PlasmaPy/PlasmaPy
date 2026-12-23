@@ -24,10 +24,20 @@ _LAZY_DEPENDENCIES = [
     "matplotlib",
     "mpmath",
     "pandas",
+    "requests",
     "scipy",
     "tqdm",
     "xarray",
 ]
+
+_IMPORT_ALL_MODULES = """
+import importlib, pkgutil, sys
+import plasmapy
+
+for module in pkgutil.walk_packages(plasmapy.__path__, "plasmapy."):
+    if not module.name.startswith("plasmapy._"):
+        importlib.import_module(module.name)
+"""
 
 
 def _run_in_new_process(code: str) -> str:
@@ -88,13 +98,20 @@ def test_importing_modules_does_not_import_heavy_dependencies() -> None:
     imported.
     """
     code = f"""
-import importlib, pkgutil, sys
-import plasmapy
-
-for module in pkgutil.walk_packages(plasmapy.__path__, "plasmapy."):
-    if not module.name.startswith("plasmapy._"):
-        importlib.import_module(module.name)
-
+{_IMPORT_ALL_MODULES}
 print([name for name in {_LAZY_DEPENDENCIES} if name in sys.modules])
 """
     assert _run_in_new_process(code) == "[]"
+
+
+def test_importing_modules_does_not_use_network() -> None:
+    """Test that importing every module in PlasmaPy makes no network requests."""
+    code = f"""
+import socket
+
+def getaddrinfo(*args, **kwargs):
+    raise RuntimeError("attempted to use the network during import")
+
+socket.getaddrinfo = getaddrinfo
+{_IMPORT_ALL_MODULES}"""
+    _run_in_new_process(code)
