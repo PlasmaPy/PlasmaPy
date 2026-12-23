@@ -120,6 +120,16 @@ jobs:
       if: ${{ runner.os == 'Linux' && (startsWith(matrix.nox_session, 'tests-3.15') || matrix.nox_session == 'ty') }}
       run: sudo apt-get update && sudo apt-get install -y libhdf5-dev
 
+    - name: Cache intersphinx inventories
+      # Prevent an outage of another project's website from causing the
+      # documentation build to fail. Sphinx downloads the inventories again
+      # when they are older than intersphinx_cache_limit in docs/conf.py.
+      if: ${{ matrix.nox_session == 'docs' }}
+      uses: actions/cache@v6.1.0  # zizmor: ignore[cache-poisoning]
+      with:
+        path: docs/_build/html/.doctrees/__intersphinx_cache__
+        key: intersphinx-${{ hashFiles('uv.lock', 'docs/conf.py') }}
+
     - name: Run Nox session ${{ matrix.nox_session }}
       shell: bash -el {0}
       run: uvx nox --session '${{ matrix.nox_session }}'
