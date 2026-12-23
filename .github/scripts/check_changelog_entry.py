@@ -9,8 +9,7 @@ it changes from GitHub. The script then does the following:
    changelog checks" label.
 #. Pass if the pull request only changes instructions for AI agents.
 #. Pass if there is no changelog entry and the title matches a pattern for
-   minor or automated changes, such as "fix typo". Try to add the "no
-   changelog entry needed" label to the pull request on GitHub.
+   minor or automated changes, such as "fix typo".
 #. Otherwise, check that there is at least one changelog entry, and that the
    name of each entry has the pull request number and a type of change from
    the towncrier configuration in :file:`pyproject.toml`. If the pull request
@@ -193,19 +192,6 @@ def get_changed_files(repo: str, pr_number: int) -> list[dict[str, str]]:
     return [file for page in pages for file in page]
 
 
-def add_no_entry_label(repo: str, pr_number: int) -> None:
-    """Try to add the label for pull requests that do not need a changelog entry."""
-    try:
-        call_github_api(
-            f"repos/{repo}/issues/{pr_number}/labels",
-            "-f",
-            f"labels[]={NO_ENTRY_LABEL}",
-        )
-    except subprocess.CalledProcessError:
-        # The token is read-only for pull requests from forks.
-        print(f"Unable to add the {NO_ENTRY_LABEL!r} label.")
-
-
 def get_changelog_types() -> list[str]:
     """Get the types of changelog entries from the towncrier configuration."""
     config = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
@@ -253,20 +239,16 @@ def main() -> None:
     changes = get_changed_files(repo, pr_number)
     files = [file["filename"] for file in changes if file["status"] != "removed"]
 
-    # Include deleted files and the former names of renamed files. Do not add
-    # a label, since later commits might change other files.
+    # Include deleted files and the former names of renamed files.
     paths = {file["filename"] for file in changes}
     paths |= {file.get("previous_filename", file["filename"]) for file in changes}
     if only_changes_agent_files(paths, labels):
         print("No changelog entry is needed for changes to agent instructions.")
         return
 
-    # Pull requests with the "no changelog entry needed" label must not have
-    # a changelog entry, so validate any entries instead of adding the label.
+    # Validate any changelog entries, even if the title shows that none is needed.
     if not get_entries(files) and title_needs_no_entry(pull_request["title"], labels):
         print("The title shows that no changelog entry is needed.")
-        if NO_ENTRY_LABEL not in labels:
-            add_no_entry_label(repo, pr_number)
         return
 
     types = get_changelog_types()

@@ -11,7 +11,6 @@ directory of the repository with::
 import importlib.util
 import json
 import pathlib
-import subprocess
 
 import pytest
 
@@ -116,9 +115,6 @@ def run_main(monkeypatch, tmp_path):
 
         def call_github_api(*args: str) -> str:
             calls.append(args)
-            if args[-1].startswith("labels[]="):
-                # imitate the read-only token for pull requests from forks
-                raise subprocess.CalledProcessError(1, "gh")
             return json.dumps([[{"filename": f, "status": s} for f, s in files]])
 
         pull_request = {
@@ -159,29 +155,19 @@ def test_main_skips_check(run_main, kwargs) -> None:
     assert run_main(**kwargs) == []
 
 
-def test_main_passes_for_title_if_label_cannot_be_added(run_main) -> None:
-    calls = run_main([("README.md", "modified")], title="Fix typo")
-    assert calls[-1][-1] == "labels[]=no changelog entry needed"
+def test_main_passes_for_title(run_main, capsys) -> None:
+    run_main([("README.md", "modified")], title="Fix typo")
+    assert "The title shows" in capsys.readouterr().out
 
 
-def test_main_passes_for_agent_files_without_adding_label(run_main) -> None:
-    calls = run_main([("AGENTS.md", "modified"), ("CLAUDE.md", "removed")])
-    assert len(calls) == 1
+def test_main_passes_for_agent_files(run_main, capsys) -> None:
+    run_main([("AGENTS.md", "modified"), ("CLAUDE.md", "removed")])
+    assert "agent instructions" in capsys.readouterr().out
 
 
 def test_main_needs_entry_if_other_file_is_deleted(run_main) -> None:
     with pytest.raises(SystemExit):
         run_main([("AGENTS.md", "modified"), ("noxfile.py", "removed")])
-
-
-def test_main_does_not_add_label_again(run_main) -> None:
-    calls = run_main(title="Fix typo", labels=["no changelog entry needed"])
-    assert len(calls) == 1
-
-
-def test_main_does_not_add_label_if_there_is_an_entry(run_main) -> None:
-    calls = run_main([("changelog/1198.doc.rst", "added")], title="Fix typo")
-    assert len(calls) == 1
 
 
 def test_main_validates_entry_despite_title(run_main) -> None:
