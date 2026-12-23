@@ -312,6 +312,10 @@ invalid_particles_table = [
     ("Rh XXXX", {}),
     ("Li -II", {}),
     ("B +IV", {}),
+    ("H-1-1", {}),
+    ("H-1-1+", {}),
+    ("H 1 I", {}),
+    ("Fe 2+ 3+", {}),
 ]
 
 
@@ -327,6 +331,28 @@ def test_parse_InvalidParticleErrors(arg, kwargs) -> None:
             f"{call_string(parse_and_check_atomic_input, arg, kwargs)}, "
             f"but no exception was raised.",
         )
+
+
+@pytest.mark.parametrize(
+    "invalid_string",
+    [
+        "H " + 1000 * "1" + "!",
+        "H" + 1000 * "+" + "!",
+        "H" + 1000 * "-1" + "!",
+        "H" + 1000 * " " + "!",
+        "H " + 1000 * "I" + "!",
+    ],
+    ids=["digits", "signs", "mass numbers", "spaces", "Roman numerals"],
+)
+def test_long_invalid_particle_strings(invalid_string: str) -> None:
+    """
+    Test that long invalid strings are rejected promptly.
+
+    If the regular expression used to parse particle strings is
+    vulnerable to catastrophic backtracking, then this test will hang.
+    """
+    with pytest.raises(InvalidParticleError):
+        Particle(invalid_string)
 
 
 def test_parse_InvalidElementErrors(particle) -> None:
