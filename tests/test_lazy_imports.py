@@ -18,6 +18,17 @@ _SUBPACKAGES = [
     "utils",
 ]
 
+_LAZY_DEPENDENCIES = [
+    "h5py",
+    "lmfit",
+    "matplotlib",
+    "mpmath",
+    "pandas",
+    "scipy",
+    "tqdm",
+    "xarray",
+]
+
 
 def _run_in_new_process(code: str) -> str:
     """Run ``code`` in a new Python process and return what it prints."""
@@ -61,3 +72,29 @@ def test_subpackage_as_attribute(subpackage: str) -> None:
     """
     code = f"import plasmapy; print(plasmapy.{subpackage}.__name__)"
     assert _run_in_new_process(code) == f"plasmapy.{subpackage}"
+
+
+@pytest.mark.skipif(
+    sys.version_info < (3, 15),
+    reason="__lazy_modules__ requires Python 3.15 or newer",
+)
+def test_importing_modules_does_not_import_heavy_dependencies() -> None:
+    """
+    Test that importing every module in PlasmaPy defers importing
+    dependencies that are slow to import.
+
+    If this test fails, add the dependency to ``__lazy_modules__`` in the
+    module that imports it, and avoid using it when that module is
+    imported.
+    """
+    code = f"""
+import importlib, pkgutil, sys
+import plasmapy
+
+for module in pkgutil.walk_packages(plasmapy.__path__, "plasmapy."):
+    if not module.name.startswith("plasmapy._"):
+        importlib.import_module(module.name)
+
+print([name for name in {_LAZY_DEPENDENCIES} if name in sys.modules])
+"""
+    assert _run_in_new_process(code) == "[]"
