@@ -452,24 +452,36 @@ def htmlzip(session: nox.Session) -> None:
 
 @nox_uv.session(python=DOCPYTHON, uv_groups=["docs"])
 @nox.parametrize(
-    ["site", "repository"],
+    ["site", "repositories"],
     [
-        nox.param("github", "sphinx-doc/sphinx", id="sphinx"),
-        nox.param("github", "readthedocs/sphinx_rtd_theme", id="sphinx_rtd_theme"),
-        nox.param("github", "spatialaudio/nbsphinx", id="nbsphinx"),
-        nox.param("github", "plasmapy/plasmapy_sphinx", id="plasmapy_sphinx"),
+        nox.param("github", ("sphinx-doc/sphinx",), id="sphinx"),
+        nox.param("github", ("readthedocs/sphinx_rtd_theme",), id="sphinx_rtd_theme"),
+        nox.param("github", ("spatialaudio/nbsphinx",), id="nbsphinx"),
+        nox.param("github", ("plasmapy/plasmapy_sphinx",), id="plasmapy_sphinx"),
+        nox.param(
+            "github",
+            ("sphinx-doc/sphinx", "plasmapy/plasmapy_sphinx"),
+            id="sphinx-plasmapy_sphinx",
+        ),
     ],
 )
-def docs_upstream(session: nox.Session, site: str, repository: str) -> None:
+def docs_upstream(
+    session: nox.Session,
+    site: str,
+    repositories: tuple[str, ...],
+) -> None:
     """
-    Build documentation against the development branch of an upstream dependency.
+    Build documentation against the development branches of upstream dependencies.
 
     The purpose of this session is to catch bugs and breaking changes
     so that they can be fixed or updated earlier rather than later.
     """
-    session.install(f"git+https://{site}.com/{repository}")
-    package = repository.rsplit("/", maxsplit=1)[-1]
-    session.run_install("uv", "pip", "show", package)
+    install_targets = [
+        f"git+https://{site}.com/{repository}" for repository in repositories
+    ]
+    session.install(*install_targets)
+    packages = [repository.rsplit("/", maxsplit=1)[-1] for repository in repositories]
+    session.run_install("uv", "pip", "show", *packages)
     session.run(*SPHINX_BASE_COMMAND, *BUILD_HTML, *session.posargs)
 
 
