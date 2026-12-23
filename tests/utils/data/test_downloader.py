@@ -550,6 +550,9 @@ def test_ensure_update_blob_dict_runs(downloader_validated: Downloader) -> None:
     # It seems that sometimes this can happen, in which case this test
     # is necessary to cover that method
     if not downloader_validated._updated_blob_file_from_repo:
+        if downloader_validated._api_is_rate_limited:
+            pytest.skip("The rate limit of the GitHub API has been exceeded.")
+
         # Reset timer so it doesn't prevent a dict update
         downloader_validated._blob_dict["_timestamp"] = 0
 
