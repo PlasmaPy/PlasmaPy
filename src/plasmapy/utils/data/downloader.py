@@ -7,6 +7,7 @@ __lazy_modules__ = ["requests"]
 
 import contextlib
 import functools
+import hashlib
 import json
 import os
 import time
@@ -53,6 +54,17 @@ def _api_connection_established() -> bool:
     return response.status_code == 200
 
 
+def _git_blob_sha(contents: bytes) -> str:
+    """
+    Return the hash that Git and the GitHub API use to identify a file.
+
+    Git hashes a header containing the size of the file, followed by the
+    contents of the file.
+    """
+    header = f"blob {len(contents)}\0".encode()
+    return hashlib.sha1(header + contents, usedforsecurity=False).hexdigest()
+
+
 class Downloader:
     """
     Accesses the PlasmaPy resource files.
@@ -67,11 +79,13 @@ class Downloader:
         is :file:`/~//.plasmapy//downloads//`
 
     validate : `bool`, default: `True`
-        If `True`, verify that local files are up-to-date with the data
-        repository, and use the GitHub API to verify download URLs before
-        downloading files. If `False`, return any matching local file without
-        verification and, if a local file cannot be found, attempt to download
-        from the repository without validation.
+        If `True`, use the GitHub API to verify that the contents of local and
+        downloaded files match the data repository. Local files that do not
+        match are downloaded again and overwritten. Files are not verified if
+        the GitHub API cannot be reached or its rate limit has been exceeded,
+        or if the file is not in the data repository. If `False`, return any
+        matching local file without verification and, if a local file cannot
+        be found, attempt to download from the repository without validation.
 
     api_token :  `str`, optional
         A GitHub authorization token that, if provided,
@@ -370,7 +384,9 @@ class Downloader:
         """Formats a filepath from a filename."""
         return Path(self._download_directory, filename)
 
-    def _download_file(self, filename: str, dl_url: str) -> Path:
+    def _download_file(
+        self, filename: str, dl_url: str, expected_sha: str | None = None
+    ) -> Path:
         """
         Download a file from a given URL to a specified path.
 
@@ -382,20 +398,50 @@ class Downloader:
         dl_url : str
             URL from which to download
 
+        expected_sha : str, optional
+            The Git blob hash that the contents of the file must match
+
         Returns
         -------
         filepath : str
             Path to the downloaded file
 
+        Raises
+        ------
+        ValueError
+            If the contents of the file do not match ``expected_sha``. The
+            file is not saved in this case.
+
         """
         # Request the contents of the file from the download URL
         reply = self._http_request(dl_url)
 
+        contents = reply.content
+
+        if expected_sha is not None and _git_blob_sha(contents) != expected_sha:
+            raise ValueError(
+                f"The contents of {filename} downloaded from {dl_url} do not match "
+                "the hash provided by the GitHub API. If the file was updated "
+                "recently, try again in several minutes with a new Downloader."
+            )
+
         filepath = self._filepath(filename)
 
-        # Write the contents to file
-        with filepath.open(mode="wb") as f:
-            f.write(reply.content)
+        # Write to a temporary file that then replaces the original, so that
+        # other processes never read a partially written file
+        temporary_file = filepath.with_name(f"{filename}.{uuid.uuid4().hex}.tmp")
+        try:
+            temporary_file.write_bytes(contents)
+            try:
+                temporary_file.replace(filepath)
+            except PermissionError:
+                # Windows does not allow a file to be replaced while another
+                # process has it open. This is not a problem if that process
+                # already downloaded the same contents.
+                if not filepath.is_file() or filepath.read_bytes() != contents:
+                    raise
+        finally:
+            temporary_file.unlink(missing_ok=True)
 
         return filepath
 
@@ -441,44 +487,37 @@ class Downloader:
 
         self._update_repo_blob_dict()
 
-        # Retrieve the values: try/except catches KeyError both for
-        # key `filename` and `local_sha`/`repo_sha`
-        try:
-            local_sha = self._blob_dict[filename]["local_sha"]
-        except KeyError:
-            local_sha = None
-
+        # Catch the KeyError for either key `filename` or `repo_sha`
         try:
             repo_sha = self._blob_dict[filename]["repo_sha"]
         except KeyError:
             repo_sha = None
 
-        # If local sha and online sha are equal, return the local filepath
-        if local_sha == repo_sha and local_sha is not None:
-            return filepath
+        if repo_sha is not None:
+            # Hash the local file instead of relying on the hash in the blob
+            # file, since the local file may have been changed or deleted
+            is_up_to_date = (
+                filepath.is_file() and _git_blob_sha(filepath.read_bytes()) == repo_sha
+            )
 
-        # If the file is found online, try downloading from the repository
-        elif repo_sha is not None:
-            dl_url = self._blob_dict[filename]["download_url"]
-            # Download the file
-            filepath = self._download_file(filename, dl_url)
+            if not is_up_to_date:
+                dl_url = self._blob_dict[filename]["download_url"]
+                self._download_file(filename, dl_url, expected_sha=repo_sha)
 
-            # This is a verified download, so we now know the local_sha is
-            # the same as the repo_sha
-            self._update_blob_entry(filename, local_sha=repo_sha)
-            self._write_blobfile()
+            if self._blob_dict[filename]["local_sha"] != repo_sha:
+                self._update_blob_entry(filename, local_sha=repo_sha)
+                self._write_blobfile()
 
             return filepath
 
         # Otherwise fall back to retrieving the file without validation
-        else:
-            self._validate = False
-            warnings.warn(
-                f"Could not retrieve file {filename} with validation: "
-                "trying again without validation.",
-                stacklevel=2,
-            )
-            return self._get_file_without_validation(filename)
+        self._validate = False
+        warnings.warn(
+            f"Could not retrieve file {filename} with validation: "
+            "trying again without validation.",
+            stacklevel=2,
+        )
+        return self._get_file_without_validation(filename)
 
     def get_file(self, filename: str) -> Path:
         """
@@ -498,8 +537,9 @@ class Downloader:
         Raises
         ------
         ValueError
-            If ``filename`` is not a plain filename, or if the file cannot be
-            found locally or on the repository.
+            If ``filename`` is not a plain filename, if the file cannot be
+            found locally or on the repository, or if the contents of the
+            downloaded file do not match the repository.
 
         """
         self._validate_filename(filename)

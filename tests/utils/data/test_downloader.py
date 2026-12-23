@@ -1,3 +1,4 @@
+import json
 import os
 import warnings
 from pathlib import Path
@@ -115,6 +116,112 @@ def test_get_file_invalid_filename(
 
     with pytest.raises(ValueError, match="Invalid filename"):
         downloader.get_file(filename)
+
+
+DATA_CONTENTS = b"data from the repository\n"
+# Found with `git hash-object`
+DATA_SHA = "979d11af166486f4955942cd84e06c79a498475d"
+DATA_URL = "https://raw.githubusercontent.com/PlasmaPy/PlasmaPy-data/main/data.txt"
+
+
+@pytest.fixture
+def mock_repository(monkeypatch: pytest.MonkeyPatch) -> dict[str, tuple[int, bytes]]:
+    """
+    Replace requests to GitHub with responses for a repository with one file.
+
+    Returns the status code and content of the response for each URL, which
+    tests can change.
+    """
+    rate_limit = {"resources": {"core": {"limit": 60, "used": 0}}}
+    contents = [{"name": "data.txt", "sha": DATA_SHA, "download_url": DATA_URL}]
+    responses = {
+        "https://api.github.com/rate_limit": (200, json.dumps(rate_limit).encode()),
+        Downloader._API_BASE_URL: (200, json.dumps(contents).encode()),
+        DATA_URL: (200, DATA_CONTENTS),
+    }
+
+    def get(url: str, **_kwargs) -> requests.Response:
+        response = requests.Response()
+        response.url = url
+        response.status_code, response._content = responses[url]
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+    return responses
+
+
+def test_validated_download(
+    tmp_path: Path, mock_repository: dict[str, tuple[int, bytes]]
+) -> None:
+    """Test that a valid file is downloaded once and then reused."""
+    path = Downloader(directory=tmp_path).get_file("data.txt")
+    assert path == tmp_path / "data.txt"
+    assert path.read_bytes() == DATA_CONTENTS
+
+    # The file would not match if it were downloaded again
+    mock_repository[DATA_URL] = (200, b"different")
+    assert Downloader(directory=tmp_path).get_file("data.txt") == path
+    assert path.read_bytes() == DATA_CONTENTS
+
+
+def test_download_with_wrong_contents(
+    tmp_path: Path, mock_repository: dict[str, tuple[int, bytes]]
+) -> None:
+    """Test that a download that does not match the repository is not saved."""
+    mock_repository[DATA_URL] = (200, b"tampered")
+
+    with pytest.raises(ValueError, match="do not match"):
+        Downloader(directory=tmp_path).get_file("data.txt")
+
+    assert [path.name for path in tmp_path.iterdir()] == ["RESOURCE_BLOB_SHA.json"]
+
+
+@pytest.mark.usefixtures("mock_repository")
+@pytest.mark.parametrize("local_contents", [b"changed", None])
+def test_changed_or_deleted_file_is_replaced(
+    local_contents: bytes | None, tmp_path: Path
+) -> None:
+    """Test that a file is downloaded again if it was changed or deleted."""
+    downloader = Downloader(directory=tmp_path)
+    path = downloader.get_file("data.txt")
+
+    if local_contents is None:
+        path.unlink()
+    else:
+        path.write_bytes(local_contents)
+
+    assert downloader.get_file("data.txt") == path
+    assert path.read_bytes() == DATA_CONTENTS
+
+
+@pytest.mark.usefixtures("mock_repository")
+@pytest.mark.parametrize("same_contents", [True, False])
+def test_download_while_file_in_use(
+    *, same_contents: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    Test downloading a file that cannot be replaced because another process
+    has it open on Windows, which is an error only if its contents differ.
+    """
+    downloader = Downloader(directory=tmp_path)
+    path = tmp_path / "data.txt"
+    path.write_bytes(b"outdated")
+
+    def replace(_self: Path, target: Path) -> None:
+        if same_contents and target == path:
+            # Imitate another process downloading the file at the same time
+            path.write_bytes(DATA_CONTENTS)
+        raise PermissionError
+
+    monkeypatch.setattr(Path, "replace", replace)
+
+    if same_contents:
+        assert downloader.get_file("data.txt").read_bytes() == DATA_CONTENTS
+    else:
+        with pytest.raises(PermissionError):
+            downloader.get_file("data.txt")
+
+    assert not list(tmp_path.glob("*.tmp"))
 
 
 def in_ci() -> bool:
