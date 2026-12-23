@@ -993,51 +993,17 @@ class Particle(AbstractPhysicalParticle):
         True
         """
         if isinstance(other, str):
+            if other == self.symbol:
+                return True
             try:
-                other_particle = Particle(other)
+                return self.symbol == Particle(other).symbol
             except InvalidParticleError:
                 return False
-            else:
-                return self.symbol == other_particle.symbol
 
         if not isinstance(other, self.__class__):
             return NotImplemented
 
-        no_symbol_attr = "symbol" not in dir(self) or "symbol" not in dir(other)
-        no_attributes_attr = "_attributes" not in dir(self) or "_attributes" not in dir(
-            other,
-        )
-
-        if no_symbol_attr or no_attributes_attr:
-            return False
-
-        same_particle = self.symbol == other.symbol
-
-        # The following two loops are a hack to enable comparisons
-        # between defaultdicts.  By accessing all of the defined keys in
-        # each of the defaultdicts, this makes sure that
-        # self._attributes and other._attributes have the same keys.
-
-        # TODO: create function in utils to account for equality between  # noqa: FIX002
-        # defaultdicts, and implement it here
-
-        for attribute in self._attributes:
-            other._attributes[attribute]
-
-        for attribute in other._attributes:
-            self._attributes[attribute]
-
-        same_attributes = self._attributes == other._attributes
-
-        if same_particle and not same_attributes:
-            raise ParticleError(
-                f"{self} and {other} should be the same Particle, but "
-                f"have differing attributes.\n\n"
-                f"The attributes of {self} are:\n\n{self._attributes}\n\n"
-                f"The attributes of {other} are:\n\n{other._attributes}\n",
-            )
-
-        return same_particle
+        return self.symbol == other.symbol
 
     def __hash__(self) -> int:
         """

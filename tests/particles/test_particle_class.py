@@ -1837,6 +1837,37 @@ def test_ionization_changes_mass_in_place() -> None:
     )
 
 
+def test_comparing_particles_does_not_change_them() -> None:
+    """Test that comparing particles does not add attributes to them."""
+    electron = Particle("e-")
+    iron = Particle("Fe-56 6+")
+    electron_attributes = dict(electron._attributes)
+    iron_attributes = dict(iron._attributes)
+
+    assert electron != iron
+
+    assert electron._attributes.keys() == electron_attributes.keys()
+    assert iron._attributes.keys() == iron_attributes.keys()
+
+
+@pytest.mark.parametrize(
+    ("other", "expected"),
+    [
+        ("D 1+", True),
+        ("deuteron", True),
+        ("H-2 1+", True),
+        ("D", False),
+        ("T 1+", False),
+        ("not a particle", False),
+        (1, False),
+        (None, False),
+    ],
+)
+def test_comparing_particle_with_other_types(other, expected: bool) -> None:  # noqa: FBT001
+    """Test comparing a particle with strings and unrelated types."""
+    assert (Particle("D 1+") == other) is expected
+
+
 def test_changing_particle_does_not_affect_new_particles() -> None:
     """Test that particles created from the same arguments are independent."""
     particle = Particle("He", Z=0)

@@ -4,3 +4,5 @@ the same arguments. Reduced the time needed to access its ``is_ion``,
 ``is_electron``, and ``isotopic_abundance`` attributes, and to access its
 ``standard_atomic_weight``, ``mass``, ``nuclide_mass``, ``mass_energy``, and
 ``nuclear_binding_energy`` attributes more than once.
+Comparing two particles is also faster, and no longer adds entries to their
+private attributes.
