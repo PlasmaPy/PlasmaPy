@@ -104,6 +104,25 @@ print([name for name in {_LAZY_DEPENDENCIES} if name in sys.modules])
     assert _run_in_new_process(code) == "[]"
 
 
+@pytest.mark.skipif(
+    sys.version_info < (3, 15),
+    reason="__lazy_modules__ requires Python 3.15 or newer",
+)
+def test_creating_particle_does_not_load_ionization_energies() -> None:
+    """Test that ionization energy data are loaded only when needed."""
+    code = """
+import sys
+from plasmapy.particles import Particle
+
+name = "plasmapy.particles._ionization_energy"
+iron = Particle("Fe 5+")
+before = name in sys.modules
+iron.ionization_energy
+print(before, name in sys.modules)
+"""
+    assert _run_in_new_process(code) == "False True"
+
+
 def test_importing_modules_does_not_use_network() -> None:
     """Test that importing every module in PlasmaPy makes no network requests."""
     code = f"""
