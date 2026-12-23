@@ -104,7 +104,12 @@ Changelog guidelines
 * Changelog entries are not required for changes that are sufficiently
   minor, such as typo fixes or fixed hyperlinks. When this is the case,
   a package maintainer will add the :guilabel:`no changelog entry needed`
-  label to the pull request.
+  label to the pull request. This label is added automatically for some
+  pull request titles, such as those that contain "fix typo".
+
+* Changelog entries are not required for pull requests that only change
+  files with instructions for AI agents, such as :file:`AGENTS.md` and
+  :file:`CLAUDE.md`.
 
 * Use the past tense to describe the change, and the present tense to
   describe how the functionality currently works.

@@ -2,8 +2,9 @@
 #
 # The verification is skipped if either of the `no changelog entry needed`
 # or `skip changelog checks` labels have been applied, or if the title of
-# the pull request shows that it is an automated or minor change. The
-# checks are defined in .github/scripts/check_changelog_entry.py.
+# the pull request shows that it is an automated or minor change, or if
+# only instructions for AI agents are changed. The checks are defined in
+# .github/scripts/check_changelog_entry.py.
 
 name: Changelog
 

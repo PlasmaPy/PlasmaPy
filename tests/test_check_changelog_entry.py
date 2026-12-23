@@ -85,6 +85,24 @@ def test_title_needs_no_entry(title, labels, expected) -> None:
     assert script.title_needs_no_entry(title, labels) is expected
 
 
+@pytest.mark.parametrize(
+    ("paths", "labels", "expected"),
+    [
+        (["AGENTS.md"], [], True),
+        (["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".gemini/settings.json"], [], True),
+        (["docs/AGENTS.md", ".claude/skills/example/SKILL.md"], [], True),
+        ([".github/copilot-instructions.md"], [], True),
+        (["AGENTS.md"], ["needs changelog entry"], False),
+        (["AGENTS.md", "noxfile.py"], [], False),
+        (["AGENTS.md", "changelog/1198.doc.rst"], [], False),
+        (["docs/OLD_AGENTS.md"], [], False),
+        ([], [], False),
+    ],
+)
+def test_only_changes_agent_files(paths, labels, expected) -> None:
+    assert script.only_changes_agent_files(paths, labels) is expected
+
+
 @pytest.fixture
 def run_main(monkeypatch, tmp_path):
     """Run the script for a pull request without accessing the network."""
@@ -140,6 +158,16 @@ def test_main_skips_check(run_main, kwargs) -> None:
 def test_main_passes_for_title_if_label_cannot_be_added(run_main) -> None:
     calls = run_main([("README.md", "modified")], title="Fix typo")
     assert calls[-1][-1] == "labels[]=no changelog entry needed"
+
+
+def test_main_passes_for_agent_files_without_adding_label(run_main) -> None:
+    calls = run_main([("AGENTS.md", "modified"), ("CLAUDE.md", "removed")])
+    assert len(calls) == 1
+
+
+def test_main_needs_entry_if_other_file_is_deleted(run_main) -> None:
+    with pytest.raises(SystemExit):
+        run_main([("AGENTS.md", "modified"), ("noxfile.py", "removed")])
 
 
 def test_main_does_not_add_label_again(run_main) -> None:

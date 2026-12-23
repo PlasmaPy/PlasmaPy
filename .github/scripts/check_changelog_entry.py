@@ -39,6 +39,15 @@ TITLE_PATTERNS = (
     r"upgrade uv\.lock",
 )
 
+# Pull requests that only change files with instructions for AI agents do
+# not need a changelog entry, unless they have the "needs changelog entry"
+# label.
+AGENT_FILES_PATTERN = (
+    r"(.*/)?(AGENTS|CLAUDE|GEMINI)\.md"
+    r"|\.(agents|claude|codex|cursor|gemini)/.*"
+    r"|\.github/(copilot-instructions\.md|instructions/.*)"
+)
+
 GUIDE_URL = (
     "https://docs.plasmapy.org/en/latest/contributing/changelog_guide.html"
     "#adding-a-changelog-entry"
@@ -49,6 +58,15 @@ def title_needs_no_entry(title: str, labels: Collection[str]) -> bool:
     """Check if the title shows that no changelog entry is needed."""
     return NEEDS_ENTRY_LABEL not in labels and any(
         re.search(pattern, title, flags=re.IGNORECASE) for pattern in TITLE_PATTERNS
+    )
+
+
+def only_changes_agent_files(paths: Collection[str], labels: Collection[str]) -> bool:
+    """Check if all of the changed files are instructions for AI agents."""
+    return (
+        NEEDS_ENTRY_LABEL not in labels
+        and bool(paths)
+        and all(re.fullmatch(AGENT_FILES_PATTERN, path) for path in paths)
     )
 
 
@@ -130,16 +148,11 @@ def call_github_api(*args: str) -> str:
     return result.stdout
 
 
-def get_changed_files(repo: str, pr_number: int) -> list[str]:
-    """Get the files in a pull request, except for files that it deletes."""
+def get_changed_files(repo: str, pr_number: int) -> list[dict[str, str]]:
+    """Get information about each file that a pull request changes."""
     endpoint = f"repos/{repo}/pulls/{pr_number}/files?per_page=100"
     pages = json.loads(call_github_api("--paginate", "--slurp", endpoint))
-    return [
-        file["filename"]
-        for page in pages
-        for file in page
-        if file["status"] != "removed"
-    ]
+    return [file for page in pages for file in page]
 
 
 def add_no_entry_label(repo: str, pr_number: int) -> None:
@@ -199,7 +212,16 @@ def main() -> None:
         print(f"Skipping because the {SKIP_CHECKS_LABEL!r} label is set.")
         return
 
-    files = get_changed_files(repo, pr_number)
+    changes = get_changed_files(repo, pr_number)
+    files = [file["filename"] for file in changes if file["status"] != "removed"]
+
+    # Include deleted files and the former names of renamed files. Do not add
+    # a label, since later commits might change other files.
+    paths = {file["filename"] for file in changes}
+    paths |= {file.get("previous_filename", file["filename"]) for file in changes}
+    if only_changes_agent_files(paths, labels):
+        print("No changelog entry is needed for changes to agent instructions.")
+        return
 
     # Pull requests with the "no changelog entry needed" label must not have
     # a changelog entry, so validate any entries instead of adding the label.
