@@ -1759,7 +1759,7 @@ class Particle(AbstractPhysicalParticle):
         False
 
         """
-        return self == "e-"
+        return self.symbol == "e-"
 
     @property
     def is_ion(self) -> bool:
@@ -1776,7 +1776,7 @@ class Particle(AbstractPhysicalParticle):
         False
 
         """
-        return self.is_category("ion")
+        return "ion" in self._categories
 
     def ionize(
         self,
