@@ -222,7 +222,7 @@ def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002
 
                 particles.append((multiplier, particle))
 
-            except ParticleError:
+            except (ParticleError, ValueError):
                 raise ParticleError(
                     f"{original_item} is not a valid reactant or "
                     "product in a nuclear reaction.",
@@ -295,7 +295,7 @@ def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002
             RHS_list = re.split(r" \+ ", RHS_string)
             reactants = process_particles_list(LHS_list)
             products = process_particles_list(RHS_list)
-        except ParticleError as ex:
+        except (ParticleError, ValueError) as ex:
             raise ParticleError(f"{reaction} is not a valid nuclear reaction.") from ex
 
     elif reactants_products_are_inputs:
