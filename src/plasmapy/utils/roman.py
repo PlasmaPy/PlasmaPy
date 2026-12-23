@@ -44,7 +44,7 @@ _romanNumeralMap: tuple[tuple[str, int], ...] = (
 
 # Define pattern to detect valid Roman numerals
 _romanNumeralPattern = re.compile(
-    """
+    r"""
     ^                   # beginning of string
     M{0,4}              # thousands - 0 to 4 M's
     (CM|CD|D?C{0,3})    # hundreds - 900 (CM), 400 (CD), 0-300 (0 to 3 C's),
@@ -53,7 +53,7 @@ _romanNumeralPattern = re.compile(
                         #        or 50-80 (L, followed by 0 to 3 X's)
     (IX|IV|V?I{0,3})    # ones - 9 (IX), 4 (IV), 0-3 (0 to 3 I's),
                         #        or 5-8 (V, followed by 0 to 3 I's)
-    $                   # end of string
+    \Z                  # end of string ($ would allow a trailing newline)
     """,
     re.VERBOSE,
 )
