@@ -107,6 +107,11 @@ def temp_ratio(  # noqa: ANN201, C901
         If applicable arguments do not have units convertible to the
         expected units.
 
+    `ValueError`
+        If ``n_step`` is less than 1, or if ``r_0``, ``r_n``, ``n_1``,
+        ``n_2``, ``v_1``, ``T_1``, and ``T_2`` are neither all scalars
+        nor all arrays of equal length.
+
     Notes
     -----
     The processes by which Coulomb collisions bring ion temperatures
@@ -222,6 +227,9 @@ def temp_ratio(  # noqa: ANN201, C901
             "of type int.",
         )
 
+    if n_step < 1:
+        raise ValueError(f"Argument 'n_step' must be positive, but got {n_step}.")
+
     # Validate scaling arguments
     for arg in (density_scale, velocity_scale, temperature_scale):
         if not isinstance(arg, numbers.Real):
@@ -305,11 +313,9 @@ def temp_ratio(  # noqa: ANN201, C901
 
     variables = [r_0, r_n, n_1, n_2, v_1, T_1, T_2]
 
-    d_type = [bool(hasattr(var, "__len__")) for var in variables]
+    are_scalars = [np.ndim(var) == 0 for var in variables]
 
-    var = all(d_type)
-
-    if not var:
+    if all(are_scalars):
         return df_eq(
             r_0,
             r_n,
@@ -324,34 +330,33 @@ def temp_ratio(  # noqa: ANN201, C901
             velocity_scale,
             temperature_scale,
         )
-    try:
-        all(len(variables[0]) == len(z) for z in variables[1:])
-        res = []
-        for i in range(len(variables[0])):
-            res.append(
-                df_eq(
-                    r_0[i],
-                    r_n[i],
-                    n_1[i],
-                    n_2[i],
-                    v_1[i],
-                    T_1[i],
-                    T_2[i],
-                    ions,
-                    n_step,
-                    density_scale,
-                    velocity_scale,
-                    temperature_scale,
-                ),
-            )
-            if verbose:
-                logging.info(f"\r {(i / len(variables[0])) * 100:.2f} %")  # noqa: G004, LOG015
 
-        return res  # noqa: TRY300
-
-    except Exception as e:
+    if any(are_scalars) or len({len(var) for var in variables}) != 1:
         raise ValueError(
             "Argument(s) are of unequal lengths, the following "
             "arguments should be of equal length: 'r_0', 'r_n', "
             "'n_1', 'n_2', 'v_1', 'T_1' and 'T_2'.",
-        ) from e
+        )
+
+    res = []
+    for i in range(len(variables[0])):
+        res.append(
+            df_eq(
+                r_0[i],
+                r_n[i],
+                n_1[i],
+                n_2[i],
+                v_1[i],
+                T_1[i],
+                T_2[i],
+                ions,
+                n_step,
+                density_scale,
+                velocity_scale,
+                temperature_scale,
+            ),
+        )
+        if verbose:
+            logging.info(f"\r {(i / len(variables[0])) * 100:.2f} %")  # noqa: G004, LOG015
+
+    return res

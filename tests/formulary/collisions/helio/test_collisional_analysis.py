@@ -6,9 +6,22 @@ from astropy.constants.si import c
 
 from plasmapy.formulary.collisions.helio import temp_ratio
 from plasmapy.particles import Particle
-from plasmapy.particles.exceptions import InvalidParticleError
+from plasmapy.particles.exceptions import (
+    InvalidIsotopeError,
+    InvalidParticleError,
+)
 
 c_si_unitless = c.value
+
+_equal_length_arrays = {
+    "r_0": [0.1, 0.2, 0.1] * u.au,
+    "r_n": [1.1, 0.9, 1.2] * u.au,
+    "n_1": [300, 400, 500] * u.cm**-3,
+    "n_2": [12, 18, 8] * u.cm**-3,
+    "v_1": [450, 350, 400] * u.km / u.s,
+    "T_1": [1.5e5, 2.1e5, 1.7e5] * u.K,
+    "T_2": [2.5e6, 1.8e6, 2.8e6] * u.K,
+}
 
 
 class Testcollisional_thermalization:
@@ -94,3 +107,37 @@ class Testcollisional_thermalization:
     def test_raises(self, kwargs, _error) -> None:
         with pytest.raises(_error):
             temp_ratio(**kwargs)
+
+    @pytest.mark.parametrize("n_step", [0, -5])
+    def test_nonpositive_n_step(self, n_step) -> None:
+        with pytest.raises(ValueError, match="'n_step' must be positive"):
+            temp_ratio(**_equal_length_arrays, n_step=n_step)
+
+    @pytest.mark.parametrize("name", list(_equal_length_arrays))
+    @pytest.mark.parametrize("index", [0, slice(2), [0, 1, 2, 2]])
+    def test_unequal_lengths(self, name, index) -> None:
+        """Test when one argument is a scalar, too short, or too long."""
+        kwargs = {**_equal_length_arrays, name: _equal_length_arrays[name][index]}
+        with pytest.raises(ValueError, match="unequal lengths"):
+            temp_ratio(**kwargs)
+
+    def test_scalars_match_arrays(self) -> None:
+        """Test that scalars give the same results as elements of arrays."""
+        from_scalars = [
+            temp_ratio(**{name: arr[i] for name, arr in _equal_length_arrays.items()})
+            for i in range(3)
+        ]
+        from_arrays = temp_ratio(**_equal_length_arrays)
+        assert from_scalars == pytest.approx(from_arrays, rel=1e-12)
+
+    def test_ion_without_mass_number(self) -> None:
+        """Test that errors in the calculation are not reported as unequal lengths."""
+        with pytest.raises(InvalidIsotopeError):
+            temp_ratio(**_equal_length_arrays, ions=["p+", "He 2+"])
+
+    def test_verbose(self, caplog) -> None:
+        """Test that progress is logged for each element of the arrays."""
+        with caplog.at_level("INFO"):
+            temp_ratio(**_equal_length_arrays, verbose=True)
+        progress = [record.getMessage().strip() for record in caplog.records]
+        assert progress == ["0.00 %", "33.33 %", "66.67 %"]
