@@ -1696,6 +1696,21 @@ def test_undefined_electron_binding_energy() -> None:
         pass
 
 
+@pytest.mark.parametrize(
+    "symbol",
+    [
+        "Fe 26+",  # no bound electrons
+        "Rf 2+",  # ionization energies are missing for some higher charge states
+        "Og",  # no ionization energies are available
+    ],
+)
+def test_unavailable_electron_binding_energy(symbol: str) -> None:
+    """Test that an exception is raised if any needed data are unavailable."""
+    particle = Particle(symbol)
+    with pytest.raises(MissingParticleDataError):
+        particle.electron_binding_energy  # noqa: B018
+
+
 def test_deuterium_electron_binding_energy() -> None:
     D = Particle("D")
     H_2 = Particle("H-2")
