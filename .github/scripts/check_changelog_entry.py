@@ -1,0 +1,208 @@
+"""
+Check that a pull request has a valid changelog entry.
+
+This script is run by :file:`.github/workflows/changelog.yml` with the
+version of Python that is preinstalled on GitHub's Ubuntu runners. To
+keep the check fast, use only the standard library and the GitHub CLI.
+"""
+
+# ruff: noqa: T201
+
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tomllib
+from collections.abc import Collection, Iterable
+
+SKIP_CHECKS_LABEL = "skip changelog checks"
+NO_ENTRY_LABEL = "no changelog entry needed"
+NEEDS_ENTRY_LABEL = "needs changelog entry"
+
+EXCLUDED_AUTHORS = {"pre-commit-ci[bot]"}
+
+# Pull requests with titles that match any of these patterns do not need
+# a changelog entry, unless they have the "needs changelog entry" label.
+TITLE_PATTERNS = (
+    r"^bump .* from .* to .*",
+    r"fix(ed)? (a )?typos?",
+    r"pre-commit autoupdate",
+    r"typo fix",
+    r"update changelog entries",
+    r"update changelog prior to",
+    r"upgrade uv\.lock",
+)
+
+GUIDE_URL = (
+    "https://docs.plasmapy.org/en/latest/contributing/changelog_guide.html"
+    "#adding-a-changelog-entry"
+)
+
+
+def title_needs_no_entry(title: str, labels: Collection[str]) -> bool:
+    """Check if the title shows that no changelog entry is needed."""
+    return NEEDS_ENTRY_LABEL not in labels and any(
+        re.search(pattern, title, flags=re.IGNORECASE) for pattern in TITLE_PATTERNS
+    )
+
+
+def find_problems(
+    pr_number: int,
+    labels: Collection[str],
+    files: Iterable[str],
+    types: Collection[str],
+) -> list[str]:
+    """
+    Find problems with the changelog entries in a pull request.
+
+    Parameters
+    ----------
+    pr_number : int
+        The number of the pull request.
+
+    labels : collection of str
+        The labels of the pull request.
+
+    files : iterable of str
+        The paths of the files that the pull request adds or changes,
+        not including files that it deletes.
+
+    types : collection of str
+        The allowed types of changelog entries.
+
+    Returns
+    -------
+    list of str
+        A description of each problem, which is empty if there are none.
+    """
+    entries = [file for file in files if re.match(r"changelog/\d", file)]
+
+    if NO_ENTRY_LABEL in labels:
+        if NEEDS_ENTRY_LABEL in labels:
+            return [
+                f"Remove either the {NO_ENTRY_LABEL!r} or {NEEDS_ENTRY_LABEL!r} label."
+            ]
+        if entries:
+            return [
+                (
+                    f"The {NO_ENTRY_LABEL!r} label is set, but there are changelog "
+                    f"entries: {', '.join(entries)}"
+                )
+            ]
+        return []
+
+    if not entries:
+        return ["No changelog entry was found."]
+
+    problems = []
+    for entry in entries:
+        match = re.fullmatch(r"changelog/(\d+)\.([a-z]+)(\.\d+)?\.rst", entry)
+        if match is None:
+            problems.append(f"{entry!r} is not a valid name for a changelog entry.")
+            continue
+        number, entry_type = match[1], match[2]
+        if number != str(pr_number):
+            problems.append(f"{entry!r} does not begin with the number {pr_number}.")
+        if entry_type not in types:
+            problems.append(f"{entry!r} has an invalid type: {entry_type!r}.")
+    return problems
+
+
+def call_github_api(*args: str) -> str:
+    """Call GitHub's REST API with the GitHub CLI."""
+    result = subprocess.run(  # noqa: S603
+        ["gh", "api", *args],  # noqa: S607
+        check=True,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    return result.stdout
+
+
+def get_changed_files(repo: str, pr_number: int) -> list[str]:
+    """Get the files in a pull request, except for files that it deletes."""
+    endpoint = f"repos/{repo}/pulls/{pr_number}/files?per_page=100"
+    pages = json.loads(call_github_api("--paginate", "--slurp", endpoint))
+    return [
+        file["filename"]
+        for page in pages
+        for file in page
+        if file["status"] != "removed"
+    ]
+
+
+def add_skip_label(repo: str, pr_number: int) -> None:
+    """Try to add the label that skips the changelog checks."""
+    try:
+        call_github_api(
+            f"repos/{repo}/issues/{pr_number}/labels",
+            "-f",
+            f"labels[]={SKIP_CHECKS_LABEL}",
+        )
+    except subprocess.CalledProcessError:
+        # The token is read-only for pull requests from forks.
+        print(f"Unable to add the {SKIP_CHECKS_LABEL!r} label.")
+
+
+def get_changelog_types() -> list[str]:
+    """Get the types of changelog entries from the towncrier configuration."""
+    config = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
+    return [
+        entry_type["directory"] for entry_type in config["tool"]["towncrier"]["type"]
+    ]
+
+
+def report_problems(pr_number: int, problems: list[str], types: list[str]) -> None:
+    """Show the problems and how to fix them as an error on GitHub."""
+    message = "\n".join(
+        [
+            *problems,
+            "",
+            (
+                f"Changelog entries need names like changelog/{pr_number}.TYPE.rst, "
+                f"where TYPE is one of: {', '.join(types)}."
+            ),
+            "Trivial changes like typo fixes do not need a changelog entry.",
+            f"For details, see: {GUIDE_URL}",
+        ]
+    )
+    # Escape the characters that have a special meaning in workflow commands.
+    message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::error title=Missing or invalid changelog entry::{message}")
+
+
+def main() -> None:
+    """Check the changelog entries of the pull request that triggered the workflow."""
+    event_path = pathlib.Path(os.environ["GITHUB_EVENT_PATH"])
+    pull_request = json.loads(event_path.read_text(encoding="utf-8"))["pull_request"]
+    repo = os.environ["GITHUB_REPOSITORY"]
+    pr_number = pull_request["number"]
+    labels = {label["name"] for label in pull_request["labels"]}
+    author = pull_request["user"]["login"]
+
+    if author in EXCLUDED_AUTHORS:
+        print(f"Skipping the changelog check for pull requests from {author}.")
+        return
+
+    if SKIP_CHECKS_LABEL in labels:
+        print(f"Skipping because the {SKIP_CHECKS_LABEL!r} label is set.")
+        return
+
+    if title_needs_no_entry(pull_request["title"], labels):
+        print("Skipping because the title shows that no changelog entry is needed.")
+        add_skip_label(repo, pr_number)
+        return
+
+    types = get_changelog_types()
+    files = get_changed_files(repo, pr_number)
+    if problems := find_problems(pr_number, labels, files, types):
+        report_problems(pr_number, problems, types)
+        sys.exit(1)
+
+    print("The changelog check passed.")
+
+
+if __name__ == "__main__":
+    main()
