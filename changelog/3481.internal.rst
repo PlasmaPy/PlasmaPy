@@ -1,0 +1,3 @@
+Sped up the GitHub workflow that validates changelog entries by replacing an
+action that builds a Docker image with a Python script that needs no
+installation.
