@@ -61,7 +61,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Changelog
 
-- Add a changelog entry for each pull request, except very minor changes, following `changelog/README.rst`. The file name needs the pull request number. Link to functions and modules by their full namespace in single backticks, e.g., `` `~plasmapy.formulary.speeds.Alfven_speed` ``.
+- Add a changelog entry for each pull request, except very minor changes and pull requests that only change instructions for AI agents (e.g., `AGENTS.md`), following `changelog/README.rst`. The file name needs the pull request number. Link to functions and modules by their full namespace in single backticks, e.g., `` `~plasmapy.formulary.speeds.Alfven_speed` ``.
 
 - If no pull request exists yet, predict its number with the command below, which adds one to the highest number used so far by an issue, pull request or discussion (they share one sequence). If the prediction fails (for example, if `gh` isn't installed or logged in, or there's no network access), the command prints the placeholder `TBD` instead. The command works in POSIX shells and fish (`env` lets fish print `TBD` when `gh` isn't installed). Tell the user that the number is a prediction or placeholder, and after opening the pull request, rename the changelog file if its name doesn't match the pull request number.
 
