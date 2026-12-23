@@ -2,6 +2,8 @@
 
 __all__ = ["Fermi_integral", "rot_a_to_b"]
 
+__lazy_modules__ = ["mpmath"]
+
 import numbers
 
 import numpy as np

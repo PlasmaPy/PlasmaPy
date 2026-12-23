@@ -1,5 +1,7 @@
 """Classes for representing cylindrical equilibria."""
 
+__lazy_modules__ = ["scipy.special"]
+
 import numpy as np
 import scipy.special
 

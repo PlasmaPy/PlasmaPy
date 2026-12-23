@@ -11,6 +11,8 @@ __all__ = [
     "kappa_velocity_3D",
 ]
 
+__lazy_modules__ = ["scipy.special"]
+
 import astropy.units as u
 import numpy as np
 from scipy.special import gamma, poch

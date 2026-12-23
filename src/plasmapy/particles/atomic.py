@@ -22,6 +22,8 @@ __all__ = [
     "stopping_power",
 ]
 
+__lazy_modules__ = ["h5py", "scipy.interpolate"]
+
 from collections.abc import Callable
 from numbers import Integral
 from typing import Any, Literal

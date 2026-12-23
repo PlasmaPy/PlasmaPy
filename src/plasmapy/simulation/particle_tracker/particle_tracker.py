@@ -6,6 +6,8 @@ __all__ = [
     "ParticleTracker",
 ]
 
+__lazy_modules__ = ["tqdm"]
+
 import collections
 import sys
 import warnings
