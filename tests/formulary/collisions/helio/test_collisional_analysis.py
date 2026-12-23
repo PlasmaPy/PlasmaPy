@@ -134,3 +134,10 @@ class Testcollisional_thermalization:
         """Test that errors in the calculation are not reported as unequal lengths."""
         with pytest.raises(InvalidIsotopeError):
             temp_ratio(**_equal_length_arrays, ions=["p+", "He 2+"])
+
+    def test_verbose(self, caplog) -> None:
+        """Test that progress is logged for each element of the arrays."""
+        with caplog.at_level("INFO"):
+            temp_ratio(**_equal_length_arrays, verbose=True)
+        progress = [record.getMessage().strip() for record in caplog.records]
+        assert progress == ["0.00 %", "33.33 %", "66.67 %"]
