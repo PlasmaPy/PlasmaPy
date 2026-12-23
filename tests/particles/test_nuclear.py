@@ -136,6 +136,20 @@ def test_nuclear_reaction_energy_kwargs(
     np.testing.assert_allclose(expected.value, energy.value, atol=tol, rtol=1e-5)
 
 
+@pytest.mark.parametrize(
+    ("args", "kwargs"),
+    [
+        (["D + T -> n -> alpha"], {}),
+        (["2x*D --> n"], {}),
+        ([], {"reactants": ["2x*D"], "products": ["alpha"]}),
+    ],
+)
+def test_nuclear_reaction_energy_invalid_reaction(args, kwargs) -> None:
+    """Test that malformed reactions raise a `ParticleError`."""
+    with pytest.raises(ParticleError):
+        nuclear_reaction_energy(*args, **kwargs)
+
+
 def test_nuclear_reaction_energy2() -> None:
     reactants = ["D", "T"]
     products = ["alpha", "n"]

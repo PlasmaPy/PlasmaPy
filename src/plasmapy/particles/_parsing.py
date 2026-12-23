@@ -397,7 +397,12 @@ def parse_and_check_atomic_input(  # noqa: ANN202, C901, PLR0912, PLR0915
             raise InvalidElementError(f"{argument} is not a valid element.")
 
     if isinstance(arg, str) and arg.isdigit():
-        arg = int(arg)
+        try:
+            arg = int(arg)
+        except ValueError:  # e.g., "²" or more digits than int() allows
+            raise InvalidParticleError(
+                invalid_particle_errmsg(argument, mass_numb=mass_numb, Z=Z),
+            ) from None
 
     if isinstance(arg, Integral):
         element = atomic_number_to_symbol(arg)  # ty:ignore[invalid-argument-type]
