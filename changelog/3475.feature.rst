@@ -1,4 +1,4 @@
 Reduced the time needed to create a `~plasmapy.particles.particle_class.Particle`
 that has charge or half-life information, or that was created previously with
-the same arguments. Reduced the time needed to access its ``is_ion`` and
-``is_electron`` attributes.
+the same arguments. Reduced the time needed to access its ``is_ion``,
+``is_electron``, and ``isotopic_abundance`` attributes.

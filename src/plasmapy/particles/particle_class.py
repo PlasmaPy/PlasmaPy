@@ -1633,14 +1633,12 @@ class Particle(AbstractPhysicalParticle):
         >>> D.isotopic_abundance
         0.000115
         """
-        from plasmapy.particles.atomic import common_isotopes  # noqa: PLC0415
-
         if not self.isotope or self.is_ion:
             raise InvalidIsotopeError(_category_errmsg(self.symbol, "isotope"))
 
         abundance = self._attributes.get("isotopic abundance", 0.0)
 
-        if not common_isotopes(self.element):
+        if self.element not in _isotopes.elements_with_isotopic_abundances:
             warnings.warn(
                 f"No isotopes of {self.element} have an isotopic abundance. "
                 f"The isotopic abundance of {self.isotope} is being returned as 0.0",
