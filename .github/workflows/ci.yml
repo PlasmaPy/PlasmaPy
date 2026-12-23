@@ -115,8 +115,9 @@ jobs:
         cache-suffix: ${{ matrix.nox_session }}-${{ matrix.python }}-${{ runner.os }}
 
     - name: Install HDF5 to build h5py from source
-      # h5py does not yet provide wheels for Python 3.15
-      if: ${{ runner.os == 'Linux' && matrix.python == '3.15' }}
+      # h5py does not yet provide wheels for Python 3.15. Limit this step to
+      # the sessions that install h5py.
+      if: ${{ runner.os == 'Linux' && (startsWith(matrix.nox_session, 'tests-3.15') || matrix.nox_session == 'ty') }}
       run: sudo apt-get update && sudo apt-get install -y libhdf5-dev
 
     - name: Run Nox session ${{ matrix.nox_session }}
