@@ -1815,6 +1815,46 @@ def test_changing_returned_quantity_in_place(symbol: str, attribute: str) -> Non
     assert_quantity_allclose(new_particle, original, rtol=1e-14)
 
 
+def test_changing_particle_does_not_affect_new_particles() -> None:
+    """Test that particles created from the same arguments are independent."""
+    particle = Particle("He", Z=0)
+    particle.categories.add("custom")
+    particle.periodic_table.group = -1
+    particle.ionize(inplace=True)
+
+    new_particle = Particle("He", Z=0)
+
+    assert particle.symbol == "He 1+"
+    assert new_particle.symbol == "He 0+"
+    assert new_particle.charge_number == 0
+    assert not new_particle.is_category(any_of=["custom", "charged"])
+    assert new_particle.periodic_table.group == 18
+
+
+@pytest.mark.parametrize(
+    ("argument", "kwargs"),
+    [
+        ("Fe 6+", {"Z": 6}),
+        ("Fe-56", {"mass_numb": 56}),
+        ("D", {"mass_numb": 2, "Z": 1}),
+        ("H", {"Z": -3}),
+        ("H 3-", {"mass_numb": 1}),
+    ],
+)
+def test_warnings_when_creating_same_particle_again(argument: str, kwargs) -> None:
+    """Test that warnings are issued each time that a particle is created."""
+    for _ in range(3):
+        with pytest.warns(ParticleWarning):
+            Particle(argument, **kwargs)
+
+
+def test_errors_when_creating_same_particle_again() -> None:
+    """Test that errors are raised each time for an invalid particle."""
+    for _ in range(2):
+        with pytest.raises(InvalidParticleError):
+            Particle("H", Z=2)
+
+
 def test_getting_energies_preserves_equality() -> None:
     """Test that getting energies does not affect whether particles are equal."""
     particle = Particle("Fe 5+")

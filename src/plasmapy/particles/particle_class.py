@@ -18,6 +18,7 @@ __all__ = [
 # Defer loading the ionization energy data until it is needed
 __lazy_modules__ = ["plasmapy.particles"]
 
+import copy
 import functools
 import json
 import warnings
@@ -171,6 +172,18 @@ def _charge_from_charge_number(charge_number: int) -> u.Quantity[u.C]:
     so copy it before returning it to a user.
     """
     return const.e.si if charge_number == 1 else charge_number * const.e.si
+
+
+_MAX_CACHED_PARTICLE_STATES = 4096
+
+# The attributes and categories of particles that have been created, with the
+# arguments provided to Particle as keys. Each Particle gets its own copy of
+# these collections. The values in them are shared between particles, so
+# properties must return copies of values that can be changed in place.
+_particle_state_cache: dict[
+    tuple[object, int | None, int | None],
+    tuple[dict[str, Any], frozenset[str]],
+] = {}
 
 
 class AbstractParticle(ABC):
@@ -670,10 +683,35 @@ class Particle(AbstractPhysicalParticle):
         self.__inputs = argument, mass_numb, Z
 
         self._initialize_attributes_and_categories()
-        self._store_particle_identity()
-        self._assign_particle_attributes()
-        self._add_charge_information()
-        self._add_half_life_information()
+
+        # Only use the cache for exact types because, for example, True and
+        # 1 are the same dictionary key.
+
+        cache_key = (argument, mass_numb, Z)
+        can_use_cache = (
+            type(self) is Particle
+            and type(argument) in (str, int)
+            and type(mass_numb) in (int, type(None))
+            and type(Z) in (int, type(None))
+        )
+
+        if can_use_cache and (state := _particle_state_cache.get(cache_key)):
+            attributes, categories = state
+            self._attributes.update(attributes)
+            self._categories.update(categories)
+        else:
+            self._store_particle_identity()
+            self._assign_particle_attributes()
+            self._add_charge_information()
+            self._add_half_life_information()
+
+            if can_use_cache and not self._warns_when_created():
+                if len(_particle_state_cache) >= _MAX_CACHED_PARTICLE_STATES:
+                    _particle_state_cache.clear()
+                _particle_state_cache[cache_key] = (
+                    dict(self._attributes),
+                    frozenset(self._categories),
+                )
 
         # If __name__ is not defined here, then problems with the doc
         # build arise related to the Particle instances that are
@@ -685,6 +723,29 @@ class Particle(AbstractPhysicalParticle):
         """Create empty collections for attributes and categories."""
         self._attributes = defaultdict(type(None))
         self._categories = set()
+
+    def _warns_when_created(self) -> bool:
+        """
+        Return `True` if creating the particle may issue a warning.
+
+        These particles are not cached so that the warning is issued
+        each time that the particle is created.
+        """
+        argument, mass_numb, Z = self.__inputs
+
+        charge_number = self._attributes["charge number"]
+        if charge_number is not None and charge_number <= -3:
+            return True
+
+        if mass_numb is None and Z is None:
+            return False
+
+        # A warning is issued if a keyword repeats information that is
+        # already in the first argument.
+        from_argument = Particle(argument)._attributes  # noqa: SLF001
+        return (mass_numb is not None and from_argument["mass number"] is not None) or (
+            Z is not None and from_argument["charge number"] is not None
+        )
 
     def _validate_inputs(self) -> None:
         """Raise appropriate exceptions when inputs are invalid."""
@@ -1726,7 +1787,7 @@ class Particle(AbstractPhysicalParticle):
         'd'
         """
         if self.element:
-            return self._attributes["periodic table"]
+            return copy.copy(self._attributes["periodic table"])
         else:
             raise InvalidElementError(_category_errmsg(self.symbol, "element"))
 
