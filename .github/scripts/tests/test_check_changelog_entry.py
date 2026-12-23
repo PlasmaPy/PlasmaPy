@@ -110,12 +110,18 @@ def test_only_changes_agent_files(paths, labels, expected) -> None:
 def run_main(monkeypatch, tmp_path):
     """Run the script for a pull request without accessing the network."""
 
-    def _run_main(files=(), *, title="Add function", labels=(), author="user"):
+    def _run_main(
+        files=(), *, title="Add function", labels=(), author="user", renamed_from=None
+    ):
         calls = []
 
         def call_github_api(*args: str) -> str:
             calls.append(args)
-            return json.dumps([[{"filename": f, "status": s} for f, s in files]])
+            changes = [{"filename": f, "status": s} for f, s in files]
+            for change in changes:
+                if change["status"] == "renamed":
+                    change["previous_filename"] = renamed_from
+            return json.dumps([changes])
 
         pull_request = {
             "number": 1198,
@@ -168,6 +174,15 @@ def test_main_passes_for_agent_files(run_main, capsys) -> None:
 def test_main_needs_entry_if_other_file_is_deleted(run_main) -> None:
     with pytest.raises(SystemExit):
         run_main([("AGENTS.md", "modified"), ("noxfile.py", "removed")])
+
+
+def test_main_needs_entry_if_other_file_is_renamed_to_agent_file(run_main) -> None:
+    with pytest.raises(SystemExit):
+        run_main([("AGENTS.md", "renamed")], renamed_from="noxfile.py")
+
+
+def test_main_passes_if_agent_file_is_renamed(run_main) -> None:
+    run_main([("AGENTS.md", "renamed")], renamed_from="CLAUDE.md")
 
 
 def test_main_validates_entry_despite_title(run_main) -> None:
