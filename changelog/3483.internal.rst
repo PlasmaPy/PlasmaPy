@@ -1,0 +1,4 @@
+Configured |nbsphinx| to hide a warning that was logged each time a
+notebook was executed during a documentation build. The warning was about
+unencrypted communication with the |Jupyter| kernel, which runs on the same
+machine as the build.

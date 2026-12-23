@@ -471,6 +471,10 @@ linkcheck_ignore = [
 
 # nbsphinx
 
+# Hide the warning that kernels use unencrypted TCP, since notebooks are
+# executed on the same machine that builds the documentation.
+nbsphinx_execute_arguments = ["--IPKernelApp.log_level=ERROR"]
+
 nbsphinx_thumbnails = {
     "notebooks/*": "_static/graphic-circular.png",
     "notebooks/*/*": "_static/graphic-circular.png",
