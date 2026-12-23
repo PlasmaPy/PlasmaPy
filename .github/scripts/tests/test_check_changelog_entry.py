@@ -1,4 +1,12 @@
-"""Tests of the script that checks changelog entries of pull requests."""
+"""
+Tests of the script that checks changelog entries of pull requests.
+
+These tests are not run in continuous integration. After changing
+:file:`.github/scripts/check_changelog_entry.py`, run them from the top-level
+directory of the repository with::
+
+    uv run pytest .github/scripts/tests
+"""
 
 import importlib.util
 import json
@@ -7,12 +15,8 @@ import subprocess
 
 import pytest
 
-_ROOT = pathlib.Path(__file__).parents[1]
+_ROOT = pathlib.Path(__file__).parents[3]
 _SCRIPT = _ROOT / ".github" / "scripts" / "check_changelog_entry.py"
-
-if not _SCRIPT.is_file():
-    # The .github directory is not included in source distributions.
-    pytest.skip("requires a clone of the repository", allow_module_level=True)
 
 _spec = importlib.util.spec_from_file_location("check_changelog_entry", _SCRIPT)
 assert _spec is not None

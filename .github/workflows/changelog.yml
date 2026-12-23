@@ -4,7 +4,8 @@
 # or `skip changelog checks` labels have been applied, or if the title of
 # the pull request shows that it is an automated or minor change, or if
 # only instructions for AI agents are changed. The checks are defined in
-# .github/scripts/check_changelog_entry.py.
+# .github/scripts/check_changelog_entry.py. After changing that script, run
+# its tests with `uv run pytest .github/scripts/tests`.
 
 name: Changelog
 

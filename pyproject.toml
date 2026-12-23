@@ -338,6 +338,7 @@ lint.ignore = [
 ]
 lint.extend-per-file-ignores."**/*.ipynb" = [ "T201", "T203" ]
 lint.extend-per-file-ignores.".github/scripts/*.py" = [ "D103", "INP001" ]
+lint.extend-per-file-ignores.".github/scripts/tests/test_*.py" = [ "S101" ]
 lint.extend-per-file-ignores."__init__.py" = [ "D104", "E402", "F401", "F402", "F403" ]  # ignore import errors
 lint.extend-per-file-ignores."docs/conf.py" = [ "D100", "D103", "E402", "EXE001", "EXE005", "F401" ]
 # Most ruff rule violations in the following files should eventually be fixed

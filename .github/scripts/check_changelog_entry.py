@@ -39,6 +39,11 @@ keep the check fast, use only the standard library and the GitHub CLI.
 # script with `python3`, which ignores the metadata and may be an older version
 # of Python, so avoid features that are not in Python 3.12.
 
+# The tests of this script are not run in continuous integration. After changing
+# this script, run them from the top-level directory of the repository with:
+#
+#     uv run pytest .github/scripts/tests
+
 # ruff: noqa: T201
 
 import json
