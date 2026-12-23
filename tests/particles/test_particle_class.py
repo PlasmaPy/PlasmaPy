@@ -1796,6 +1796,11 @@ def test_ionization_changes_energies_in_place() -> None:
         ("D", "ionization_energy"),
         ("Li", "electron_binding_energy"),
         ("D", "electron_binding_energy"),
+        ("Fe", "standard_atomic_weight"),
+        ("Fe-56 6+", "mass"),
+        ("Fe-56 6+", "nuclide_mass"),
+        ("Fe-56 6+", "mass_energy"),
+        ("Fe-56 6+", "nuclear_binding_energy"),
     ],
 )
 def test_changing_returned_quantity_in_place(symbol: str, attribute: str) -> None:
@@ -1813,6 +1818,23 @@ def test_changing_returned_quantity_in_place(symbol: str, attribute: str) -> Non
 
     assert_quantity_allclose(same_particle, original, rtol=1e-14)
     assert_quantity_allclose(new_particle, original, rtol=1e-14)
+
+
+def test_ionization_changes_mass_in_place() -> None:
+    """Test that the mass is updated when a particle is ionized in place."""
+    particle = Particle("He", Z=0)
+    neutral_mass = particle.mass
+    neutral_mass_energy = particle.mass_energy
+
+    particle.ionize(inplace=True)
+
+    # Compare the differences because the mass of an electron is small
+    # compared to the mass of the atom. Subtracting similar numbers loses
+    # about four digits of precision.
+    assert_quantity_allclose(neutral_mass - particle.mass, m_e, rtol=1e-10)
+    assert_quantity_allclose(
+        neutral_mass_energy - particle.mass_energy, m_e * c**2, rtol=1e-10
+    )
 
 
 def test_changing_particle_does_not_affect_new_particles() -> None:

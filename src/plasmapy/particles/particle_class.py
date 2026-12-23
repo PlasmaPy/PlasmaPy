@@ -54,7 +54,7 @@ from plasmapy.utils import roman
 from plasmapy.utils._units_helpers import _get_physical_type_dict
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Callable, Iterable, Sequence
 
     from plasmapy.particles.particle_collections import ParticleList
 
@@ -172,6 +172,28 @@ def _charge_from_charge_number(charge_number: int) -> u.Quantity[u.C]:
     so copy it before returning it to a user.
     """
     return const.e.si if charge_number == 1 else charge_number * const.e.si
+
+
+def _cache_quantity(
+    method: Callable[[Particle], u.Quantity],
+) -> Callable[[Particle], u.Quantity]:
+    """
+    Store the quantity calculated by a |Particle| property on the instance.
+
+    A copy is returned each time so that changing a returned value in
+    place does not change the stored value.
+    """
+    name = method.__name__
+
+    @functools.wraps(method)
+    def wrapper(self: Particle) -> u.Quantity:
+        # Particles pickled with older versions do not have _quantities
+        quantities = self.__dict__.setdefault("_quantities", {})
+        if name not in quantities:
+            quantities[name] = method(self)
+        return quantities[name].copy()
+
+    return wrapper
 
 
 _MAX_CACHED_PARTICLE_STATES = 4096
@@ -720,9 +742,13 @@ class Particle(AbstractPhysicalParticle):
         self.__name__ = self.__repr__()
 
     def _initialize_attributes_and_categories(self) -> None:
-        """Create empty collections for attributes and categories."""
+        """
+        Create empty collections for attributes, categories, and
+        quantities that are calculated when requested.
+        """
         self._attributes = defaultdict(type(None))
         self._categories = set()
+        self._quantities: dict[str, u.Quantity] = {}
 
     def _warns_when_created(self) -> bool:
         """
@@ -1306,6 +1332,7 @@ class Particle(AbstractPhysicalParticle):
         return self._attributes["charge"].copy()
 
     @property
+    @_cache_quantity
     def standard_atomic_weight(self) -> u.Quantity[u.kg]:
         """
         The element's standard atomic weight in kg.
@@ -1332,6 +1359,7 @@ class Particle(AbstractPhysicalParticle):
         return self._attributes["standard atomic weight"].to(u.kg)
 
     @property
+    @_cache_quantity
     def mass(self) -> u.Quantity[u.kg]:
         """
         The mass of the particle in kilograms.
@@ -1393,6 +1421,7 @@ class Particle(AbstractPhysicalParticle):
         return np.nan * u.kg
 
     @property
+    @_cache_quantity
     def nuclide_mass(self) -> u.Quantity[u.kg]:
         """
         The mass of the bare nucleus of an isotope or a neutron.
@@ -1436,6 +1465,7 @@ class Particle(AbstractPhysicalParticle):
         return _nuclide_mass.to(u.kg)
 
     @property
+    @_cache_quantity
     def mass_energy(self) -> u.Quantity[u.J]:
         """
         The mass energy of the particle in joules.
@@ -1469,6 +1499,7 @@ class Particle(AbstractPhysicalParticle):
             return energy.to(u.J)
 
     @property
+    @_cache_quantity
     def nuclear_binding_energy(self) -> u.Quantity[u.J]:
         """
         The particle's nuclear binding energy.
