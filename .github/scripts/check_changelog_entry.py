@@ -27,6 +27,10 @@ EXCLUDED_AUTHORS = {"pre-commit-ci[bot]"}
 # a changelog entry, unless they have the "needs changelog entry" label.
 TITLE_PATTERNS = (
     r"^bump .* from .* to .*",
+    r"^fix (broken )?(hyper)?links?\b",
+    r"^update bibliography",
+    r"^update pre-commit hooks",
+    r"^update release checklist",
     r"fix(ed)? (a )?typos?",
     r"pre-commit autoupdate",
     r"typo fix",
