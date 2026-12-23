@@ -355,6 +355,17 @@ def test_long_invalid_particle_strings(invalid_string: str) -> None:
         Particle(invalid_string)
 
 
+@pytest.mark.parametrize(
+    "numeric_string",
+    ["²", 5000 * "1"],
+    ids=["superscript", "too many digits"],
+)
+def test_invalid_numeric_strings(numeric_string: str) -> None:
+    """Test numeric strings that cannot be converted to an integer."""
+    with pytest.raises(InvalidParticleError):
+        Particle(numeric_string)
+
+
 def test_parse_InvalidElementErrors(particle) -> None:
     r"""Tests that _parse_and_check_atomic_input raises an
     InvalidElementError when the input corresponds to a valid

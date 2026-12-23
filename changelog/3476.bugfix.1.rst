@@ -1,0 +1,4 @@
+Creating a `~plasmapy.particles.particle_class.Particle` from a numeric string
+that cannot be converted to an integer (e.g., ``"²"``) now raises an
+`~plasmapy.particles.exceptions.InvalidParticleError` instead of a
+`ValueError`.
