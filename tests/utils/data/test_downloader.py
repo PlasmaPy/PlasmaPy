@@ -5,10 +5,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from plasmapy.utils.data.downloader import _API_CONNECTION_ESTABLISHED, Downloader
+from plasmapy.utils.data.downloader import Downloader, _api_connection_established
 
 check_database_connection = pytest.mark.skipif(
-    not _API_CONNECTION_ESTABLISHED,
+    not _api_connection_established(),
     reason="failed to connect to data repository",
 )
 
