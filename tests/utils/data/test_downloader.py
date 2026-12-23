@@ -104,6 +104,38 @@ def test_blob_file(downloader_validated: Downloader) -> None:
     assert downloader_validated._blob_dict["test_key"] == test_str
 
 
+def test_failed_write_preserves_blob_file(tmp_path: Path) -> None:
+    """Test that a write that fails does not corrupt the blob file."""
+    downloader = Downloader(directory=tmp_path, validate=False)
+    downloader._update_blob_entry("f1", local_sha="1")
+    downloader._write_blobfile()
+
+    downloader._blob_dict["f2"] = object()  # cannot be converted to JSON
+    with pytest.raises(TypeError):
+        downloader._write_blobfile()
+
+    expected = {"f1": {"local_sha": "1", "repo_sha": None, "download_url": None}}
+    assert Downloader(directory=tmp_path, validate=False)._blob_dict == expected
+
+
+def test_blob_file_in_use(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Test that the blob file is kept, and the temporary file is removed,
+    if the blob file cannot be replaced because it is open on Windows.
+    """
+    downloader = Downloader(directory=tmp_path, validate=False)
+
+    def replace(_self: Path, _target: Path) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr(Path, "replace", replace)
+    downloader._update_blob_entry("f1", local_sha="1")
+    downloader._write_blobfile()
+
+    assert list(tmp_path.iterdir()) == [downloader._blob_file]
+    assert Downloader(directory=tmp_path, validate=False)._blob_dict == {}
+
+
 @check_database_connection
 @pytest.mark.slow
 def test_update_blob_entry(downloader_validated) -> None:
