@@ -130,6 +130,21 @@ def test_main_skips_check(run_main, kwargs) -> None:
     assert run_main(**kwargs) == []
 
 
-def test_main_skips_check_for_title_if_label_cannot_be_added(run_main) -> None:
-    calls = run_main(title="Fix typo")
-    assert [call[-1] for call in calls] == ["labels[]=skip changelog checks"]
+def test_main_passes_for_title_if_label_cannot_be_added(run_main) -> None:
+    calls = run_main([("README.md", "modified")], title="Fix typo")
+    assert calls[-1][-1] == "labels[]=no changelog entry needed"
+
+
+def test_main_does_not_add_label_again(run_main) -> None:
+    calls = run_main(title="Fix typo", labels=["no changelog entry needed"])
+    assert len(calls) == 1
+
+
+def test_main_does_not_add_label_if_there_is_an_entry(run_main) -> None:
+    calls = run_main([("changelog/1198.doc.rst", "added")], title="Fix typo")
+    assert len(calls) == 1
+
+
+def test_main_validates_entry_despite_title(run_main) -> None:
+    with pytest.raises(SystemExit):
+        run_main([("changelog/1199.doc.rst", "added")], title="Fix typo")

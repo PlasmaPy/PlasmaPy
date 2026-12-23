@@ -48,6 +48,11 @@ def title_needs_no_entry(title: str, labels: Collection[str]) -> bool:
     )
 
 
+def get_entries(files: Iterable[str]) -> list[str]:
+    """Get the files that are changelog entries, even if they are misnamed."""
+    return [file for file in files if re.match(r"changelog/\d", file)]
+
+
 def find_problems(
     pr_number: int,
     labels: Collection[str],
@@ -77,7 +82,7 @@ def find_problems(
     list of str
         A description of each problem, which is empty if there are none.
     """
-    entries = [file for file in files if re.match(r"changelog/\d", file)]
+    entries = get_entries(files)
 
     if NO_ENTRY_LABEL in labels:
         if NEEDS_ENTRY_LABEL in labels:
@@ -133,17 +138,17 @@ def get_changed_files(repo: str, pr_number: int) -> list[str]:
     ]
 
 
-def add_skip_label(repo: str, pr_number: int) -> None:
-    """Try to add the label that skips the changelog checks."""
+def add_no_entry_label(repo: str, pr_number: int) -> None:
+    """Try to add the label for pull requests that do not need a changelog entry."""
     try:
         call_github_api(
             f"repos/{repo}/issues/{pr_number}/labels",
             "-f",
-            f"labels[]={SKIP_CHECKS_LABEL}",
+            f"labels[]={NO_ENTRY_LABEL}",
         )
     except subprocess.CalledProcessError:
         # The token is read-only for pull requests from forks.
-        print(f"Unable to add the {SKIP_CHECKS_LABEL!r} label.")
+        print(f"Unable to add the {NO_ENTRY_LABEL!r} label.")
 
 
 def get_changelog_types() -> list[str]:
@@ -190,13 +195,17 @@ def main() -> None:
         print(f"Skipping because the {SKIP_CHECKS_LABEL!r} label is set.")
         return
 
-    if title_needs_no_entry(pull_request["title"], labels):
-        print("Skipping because the title shows that no changelog entry is needed.")
-        add_skip_label(repo, pr_number)
+    files = get_changed_files(repo, pr_number)
+
+    # Pull requests with the "no changelog entry needed" label must not have
+    # a changelog entry, so validate any entries instead of adding the label.
+    if not get_entries(files) and title_needs_no_entry(pull_request["title"], labels):
+        print("The title shows that no changelog entry is needed.")
+        if NO_ENTRY_LABEL not in labels:
+            add_no_entry_label(repo, pr_number)
         return
 
     types = get_changelog_types()
-    files = get_changed_files(repo, pr_number)
     if problems := find_problems(pr_number, labels, files, types):
         report_problems(pr_number, problems, types)
         sys.exit(1)
