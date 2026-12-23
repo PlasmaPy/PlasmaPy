@@ -82,6 +82,45 @@ def test_token_sent_only_to_github(
     assert sent_headers.get("authorization") == expected
 
 
+@pytest.mark.parametrize(
+    ("github_actions", "api_token", "expected"),
+    [
+        ("true", None, "Bearer from-environment"),
+        ("true", "from-argument", "Bearer from-argument"),
+        (None, None, None),
+        (None, "from-argument", "Bearer from-argument"),
+    ],
+)
+def test_token_from_environment(
+    github_actions: str | None,
+    api_token: str | None,
+    expected: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test that ``GH_TOKEN`` is used only in GitHub Actions."""
+    sent_headers = {}
+
+    def get(_url: str, *, headers: dict[str, str], **_kwargs) -> requests.Response:
+        sent_headers.update(headers)
+        response = requests.Response()
+        response.status_code = 200
+        response._content = b"data"
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setenv("GH_TOKEN", "from-environment")
+    if github_actions is None:
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    else:
+        monkeypatch.setenv("GITHUB_ACTIONS", github_actions)
+
+    downloader = Downloader(directory=tmp_path, validate=False, api_token=api_token)
+    downloader.get_file("data.txt")
+
+    assert sent_headers.get("authorization") == expected
+
+
 @pytest.mark.parametrize("validate", [True, False])
 @pytest.mark.parametrize(
     "filename",

@@ -20,8 +20,6 @@ import requests
 
 __all__ = ["Downloader"]
 
-_IS_CI = "GH_TOKEN" in os.environ
-
 # URLs that the GitHub API token may be sent to. Each prefix must end with the
 # slash after the host, so that hosts like api.github.com.example.org and
 # URLs like https://api.github.com@example.org do not match.
@@ -91,7 +89,8 @@ class Downloader:
         A GitHub authorization token that, if provided,
         will be used for queries to the GitHub API and for downloads from
         PlasmaPy's data repository. It is not sent to any other host. If none
-        is provided, public API calls will be used.
+        is provided, public API calls will be used, except that the
+        ``GH_TOKEN`` environment variable is used in GitHub Actions.
 
     """
 
@@ -120,10 +119,10 @@ class Downloader:
         else:
             self._download_directory = Path(directory)
 
-        # If currently operating in a CI environment and no token was specified,
-        # take the token from the CI environment variables
-        if _IS_CI and api_token is None:
-            api_token = api_token if api_token is not None else os.getenv("GH_TOKEN")
+        # Use the GH_TOKEN environment variable only in GitHub Actions because
+        # on other computers it may be a personal token meant for other uses
+        if api_token is None and os.getenv("GITHUB_ACTIONS") == "true":
+            api_token = os.getenv("GH_TOKEN")
 
         self._validate = validate
         self._api_token = api_token
