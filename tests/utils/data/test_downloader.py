@@ -47,6 +47,40 @@ def test_api_connection_not_established(
     assert "Failed to connect to GitHub API" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    ("url", "token_sent"),
+    [
+        ("https://api.github.com/rate_limit", True),
+        ("https://raw.githubusercontent.com/PlasmaPy/PlasmaPy-data/main/a.txt", True),
+        ("http://api.github.com/rate_limit", False),
+        ("https://github.com/PlasmaPy/PlasmaPy", False),
+        ("https://example.org/api.github.com/", False),
+        ("https://api.github.com.example.org/", False),
+        ("https://api.github.com@example.org/", False),
+        ("https://example.org\\@api.github.com/", False),
+    ],
+)
+def test_token_sent_only_to_github(
+    url: str, *, token_sent: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that the API token is not sent to hosts that do not need it."""
+    sent_headers = {}
+
+    def get(_url: str, *, headers: dict[str, str], **_kwargs) -> requests.Response:
+        sent_headers.update(headers)
+        response = requests.Response()
+        response.status_code = 200
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+
+    downloader = Downloader(directory=tmp_path, api_token="not-a-real-token")  # noqa: S106
+    downloader._http_request(url)
+
+    expected = "Bearer not-a-real-token" if token_sent else None
+    assert sent_headers.get("authorization") == expected
+
+
 def in_ci() -> bool:
     """
     Determine whether the test is being run on CI by checking for a variable

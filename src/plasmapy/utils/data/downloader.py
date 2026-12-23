@@ -21,6 +21,14 @@ __all__ = ["Downloader"]
 
 _IS_CI = "GH_TOKEN" in os.environ
 
+# URLs that the GitHub API token may be sent to. Each prefix must end with the
+# slash after the host, so that hosts like api.github.com.example.org and
+# URLs like https://api.github.com@example.org do not match.
+_AUTHORIZED_URL_PREFIXES = (
+    "https://api.github.com/",
+    "https://raw.githubusercontent.com/",
+)
+
 
 # TODO: use a config file variable to allow users to set a location  # noqa: FIX002
 # for the data download folder?
@@ -67,8 +75,9 @@ class Downloader:
 
     api_token :  `str`, optional
         A GitHub authorization token that, if provided,
-        will be used for queries to the GitHub API. If none is provided, public
-        API calls will be used.
+        will be used for queries to the GitHub API and for downloads from
+        PlasmaPy's data repository. It is not sent to any other host. If none
+        is provided, public API calls will be used.
 
     """
 
@@ -311,15 +320,13 @@ class Downloader:
         """
         Issue an HTTP request to the specified URL, handling exceptions.
         """
-        # Only send GitHub api authorization if querying GitHub
-        # auth = self._api_auth if "github.com" in url else None
-
         headers = {
             "Content-Type": "application/json",
             "User-Agent": "PlasmaPy.utils.Downloader",
         }
 
-        if self._api_token is not None:
+        # Do not send the token to any other host
+        if self._api_token is not None and url.startswith(_AUTHORIZED_URL_PREFIXES):
             headers["authorization"] = f"Bearer {self._api_token}"
 
         try:
