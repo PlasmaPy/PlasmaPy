@@ -10,6 +10,8 @@ __all__ = [
     "Wire",
 ]
 
+__lazy_modules__ = ["scipy.special"]
+
 import abc
 
 import astropy.constants as const

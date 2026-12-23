@@ -9,6 +9,8 @@ __all__ = [
 ]
 __lite_funcs__ = ["spectral_density_lite"]
 
+__lazy_modules__ = ["lmfit"]
+
 import warnings
 from collections.abc import Callable
 from typing import Any

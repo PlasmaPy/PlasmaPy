@@ -4,6 +4,8 @@ __all__ = [
     "thermal_bremsstrahlung",
 ]
 
+__lazy_modules__ = ["scipy.special"]
+
 import astropy.constants as const
 import astropy.units as u
 import numpy as np

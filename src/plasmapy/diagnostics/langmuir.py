@@ -19,6 +19,13 @@ __all__ = [
     "swept_probe_analysis",
 ]
 
+__lazy_modules__ = [
+    "astropy.visualization",
+    "matplotlib.pyplot",
+    "scipy.integrate",
+    "scipy.optimize",
+]
+
 import copy
 import warnings
 

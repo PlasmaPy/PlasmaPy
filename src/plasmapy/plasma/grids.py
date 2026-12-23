@@ -2,6 +2,14 @@
 Defines the AbstractGrid class and child classes.
 """
 
+__lazy_modules__ = [
+    "pandas",
+    "scipy.interpolate",
+    "scipy.spatial",
+    "scipy.special",
+    "xarray",
+]
+
 from collections.abc import Sequence
 
 __all__ = [

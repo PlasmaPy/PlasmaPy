@@ -6,6 +6,8 @@ variance of a time series.
 __all__ = ["ConditionalEvents"]
 
 
+__lazy_modules__ = ["scipy.signal"]
+
 import astropy.units as u
 import numpy as np
 from scipy.signal import find_peaks

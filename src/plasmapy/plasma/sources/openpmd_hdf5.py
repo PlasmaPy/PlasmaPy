@@ -1,5 +1,7 @@
 """Functionality for reading in HDF5 files following the OpenPMD standard."""
 
+__lazy_modules__ = ["h5py", "packaging.version"]
+
 from types import TracebackType
 
 __all__ = ["HDF5Reader"]

@@ -11,6 +11,8 @@ __all__ = [
 ]
 __aliases__ = ["Ef_", "lambdaDB_", "lambdaDB_th_"]
 
+__lazy_modules__ = ["lmfit"]
+
 import astropy.units as u
 import numpy as np
 from astropy.constants.si import (

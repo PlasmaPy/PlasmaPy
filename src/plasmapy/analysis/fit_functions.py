@@ -11,6 +11,8 @@ __all__ = [
     "Linear",
 ]
 
+__lazy_modules__ = ["scipy.optimize", "scipy.stats"]
+
 import numbers
 import warnings
 from abc import ABC, abstractmethod
