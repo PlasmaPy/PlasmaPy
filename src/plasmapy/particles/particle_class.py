@@ -1962,14 +1962,14 @@ class Particle(AbstractPhysicalParticle):
         # Special particles include protons, which have no bound electrons
         if self.symbol not in _special_particles.data_about_special_particles:
             data = _ionization_energy.data_about_ionization_energy
-            # Use the isotope's ionization energy if it is available, and
-            # otherwise use the ionization energy of the element or ion.
+            charge_number = self._attributes["charge number"] or 0
+
+            # The isotope data are for neutral atoms. Use them if they are
+            # available, and otherwise use the data for the element or ion.
             key = (
                 self.isotope
-                if self.isotope in data
-                else _ionization_energy_key(
-                    self.element, self._attributes["charge number"]
-                )
+                if self.isotope in data and charge_number == 0
+                else _ionization_energy_key(self.element, charge_number)
             )
             ionization_energy = data.get(key)
 
@@ -2009,18 +2009,22 @@ class Particle(AbstractPhysicalParticle):
         -----
         Relies on ionization energy data downloaded from the `NIST Atomic Spectra Database <https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html>`_  on 5/7/2024.
         """
-        if self.isotope == "D":
-            return _ionization_energy.data_about_ionization_energy["D"]
+        data = _ionization_energy.data_about_ionization_energy
+        charge_number = self._attributes["charge number"] or 0
 
-        binding_energy = None
+        # The only isotopes with their own ionization energies are deuterium
+        # and tritium. When neutral, they have one electron, so the electron
+        # binding energy equals the ionization energy.
+        if self.isotope in data and charge_number == 0:
+            return data[self.isotope]
 
-        # Except for isotopes of hydrogen, use the electron binding energy
-        # of the element with the same charge number.
-        if self.element and not (self.isotope and self.element == "H"):
-            binding_energy = _electron_binding_energy_in_joules(
-                self.element,
-                self._attributes["charge number"] or 0,
-            )
+        # For other isotopes, use the electron binding energy of the element
+        # with the same charge number.
+        binding_energy = (
+            _electron_binding_energy_in_joules(self.element, charge_number)
+            if self.element
+            else None
+        )
 
         if binding_energy is None:
             raise MissingParticleDataError(

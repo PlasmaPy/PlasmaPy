@@ -1722,6 +1722,36 @@ def test_isotope_ion_electron_binding_energy() -> None:
     assert C_13.electron_binding_energy == C_14.electron_binding_energy
 
 
+@pytest.mark.parametrize("symbol", ["H", "H-1", "D", "T"])
+def test_neutral_hydrogen_electron_binding_energy(symbol: str) -> None:
+    """
+    Test that the electron binding energy of neutral hydrogen equals its
+    ionization energy, since it has only one electron.
+    """
+    hydrogen = Particle(symbol)
+    # Energies in eV from ionization_energy.json, which contains data from the
+    # NIST Atomic Spectra Database
+    expected = {
+        "H": 13.598434599702,
+        "H-1": 13.598434599702,
+        "D": 13.602134636569,
+        "T": 13.603365719,
+    }[symbol] * u.eV
+    assert_quantity_allclose(hydrogen.ionization_energy, expected, rtol=1e-12)
+    assert_quantity_allclose(hydrogen.electron_binding_energy, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize("symbol", ["p+", "H 1+", "H-1 1+", "D 1+", "T 1+"])
+@pytest.mark.parametrize("attribute", ["ionization_energy", "electron_binding_energy"])
+def test_hydrogen_nucleus_has_no_electrons_to_remove(
+    symbol: str, attribute: str
+) -> None:
+    """Test that ionized hydrogen does not have energies related to electrons."""
+    nucleus = Particle(symbol)
+    with pytest.raises(MissingParticleDataError):
+        getattr(nucleus, attribute)
+
+
 def test_ionization_changes_energies_in_place() -> None:
     """Test that energies are updated when a particle is ionized in place."""
     particle = Particle("He")
