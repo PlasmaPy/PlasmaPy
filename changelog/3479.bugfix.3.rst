@@ -1,0 +1,6 @@
+Changed `~plasmapy.utils.data.downloader.Downloader` to check the
+contents of local and downloaded files against the hashes in
+|PlasmaPy's data repository| when ``validate`` is `True`. A `ValueError`
+is now raised if a downloaded file does not match, and local files that
+were changed or deleted are downloaded again. Previously, files were
+assumed to be valid without checking their contents.
