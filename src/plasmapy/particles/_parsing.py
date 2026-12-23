@@ -161,9 +161,11 @@ def extract_charge(arg: str):  # noqa: ANN202, C901
         f"Invalid charge information in the particle string '{arg}'."
     )
 
+    # Possessive quantifiers (e.g., `++`) and the absence of nested
+    # quantifiers prevent catastrophic backtracking for invalid strings.
     match = re.fullmatch(
-        r"\s*(?P<isotope>\w+(-[0-9]+)*([+-]*)*)"
-        r"(\s*(?P<charge>[+-]?[IVXLCDM0-9]+[+-]?)*)*\s*",
+        r"\s*+(?P<isotope>\w++(?:-[0-9]++)?+[+-]*+)"
+        r"(?:\s*+(?P<charge>[+-]?+[IVXLCDM0-9]++[+-]?+))?+\s*+",
         arg,
     )
 
