@@ -1302,6 +1302,28 @@ def test_custom_particles_from_json_file(
             )
 
 
+@pytest.mark.parametrize(
+    "json_string",
+    [
+        '{"plasmapy_particle": ["Pb"]}',
+        '{"plasmapy_particle": null}',
+        '{"plasmapy_particle": {"type": "NotAParticle", \
+        "__init__": {"args": ["Pb"], "kwargs": {}}}}',
+        '{"plasmapy_particle": {"type": ["Particle"], \
+        "__init__": {"args": ["Pb"], "kwargs": {}}}}',
+        '{"plasmapy_particle": {"type": "Particle", "__init__": ["Pb"]}}',
+        '{"plasmapy_particle": {"type": "Particle", \
+        "__init__": {"args": "Pb", "kwargs": {}}}}',
+        '{"plasmapy_particle": {"type": "Particle", \
+        "__init__": {"args": ["Pb"], "kwargs": null}}}',
+    ],
+)
+def test_malformed_particle_json(json_string: str) -> None:
+    """Test that JSON with an invalid structure raises the right exception."""
+    with pytest.raises(InvalidElementError):
+        json_loads_particle(json_string)
+
+
 particles_from_json_tests = [
     (
         Particle,
