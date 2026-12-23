@@ -8,6 +8,7 @@ import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants import c, e, m_e, m_n, m_p
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.particles import json_load_particle, json_loads_particle, molecule
 from plasmapy.particles._isotopes import data_about_isotopes
@@ -1695,6 +1696,21 @@ def test_undefined_electron_binding_energy() -> None:
         pass
 
 
+@pytest.mark.parametrize(
+    "symbol",
+    [
+        "Fe 26+",  # no bound electrons
+        "Rf 2+",  # ionization energies are missing for some higher charge states
+        "Og",  # no ionization energies are available
+    ],
+)
+def test_unavailable_electron_binding_energy(symbol: str) -> None:
+    """Test that an exception is raised if any needed data are unavailable."""
+    particle = Particle(symbol)
+    with pytest.raises(MissingParticleDataError):
+        particle.electron_binding_energy  # noqa: B018
+
+
 def test_deuterium_electron_binding_energy() -> None:
     D = Particle("D")
     H_2 = Particle("H-2")
@@ -1719,6 +1735,40 @@ def test_isotope_ion_electron_binding_energy() -> None:
     assert C_12.electron_binding_energy == C_13.electron_binding_energy
     assert C_12.electron_binding_energy == C_14.electron_binding_energy
     assert C_13.electron_binding_energy == C_14.electron_binding_energy
+
+
+def test_ionization_changes_energies_in_place() -> None:
+    """Test that energies are updated when a particle is ionized in place."""
+    particle = Particle("He")
+    neutral_binding_energy = particle.electron_binding_energy
+    first_ionization_energy = particle.ionization_energy
+
+    particle.ionize(inplace=True)
+
+    expected = Particle("He 1+").ionization_energy
+    assert_quantity_allclose(particle.ionization_energy, expected, rtol=1e-14)
+    assert_quantity_allclose(particle.electron_binding_energy, expected, rtol=1e-14)
+    assert_quantity_allclose(
+        neutral_binding_energy, first_ionization_energy + expected, rtol=1e-14
+    )
+
+
+def test_changing_binding_energy_in_place() -> None:
+    """Test that changing a returned value does not change later values."""
+    energy = Particle("Li").electron_binding_energy
+    expected = energy.copy()
+    energy *= 2
+    assert_quantity_allclose(
+        Particle("Li").electron_binding_energy, expected, rtol=1e-14
+    )
+
+
+def test_getting_energies_preserves_equality() -> None:
+    """Test that getting energies does not affect whether particles are equal."""
+    particle = Particle("Fe 5+")
+    particle.ionization_energy  # noqa: B018
+    particle.electron_binding_energy  # noqa: B018
+    assert particle == Particle("Fe 5+")
 
 
 def test_infinite_ionization() -> None:

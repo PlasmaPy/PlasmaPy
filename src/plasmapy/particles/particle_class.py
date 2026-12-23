@@ -15,6 +15,10 @@ __all__ = [
     "valid_categories",
 ]
 
+# Defer loading the ionization energy data until it is needed
+__lazy_modules__ = ["plasmapy.particles"]
+
+import functools
 import json
 import warnings
 from abc import ABC, abstractmethod
@@ -116,6 +120,46 @@ def _category_errmsg(particle: str | Particle, category: str) -> str:
         f"The particle {particle} is not {article} {category}, so this "
         f"attribute is not available."
     )
+
+
+def _ionization_energy_key(element: str | None, charge_number: int | None) -> str:
+    """Return the key for an element or ion in the ionization energy data."""
+    return f"{element} {charge_number}+" if charge_number else f"{element}"
+
+
+@functools.cache
+def _electron_binding_energy_in_joules(
+    element: str, charge_number: int
+) -> float | None:
+    """
+    Return the sum of the ionization energies of an element or ion and
+    each of its higher charge states, or `None` if any are unavailable.
+
+    This returns a `float` because a cached `~astropy.units.Quantity`
+    could be changed in place.
+    """
+    data = _ionization_energy.data_about_ionization_energy
+
+    if _ionization_energy_key(element, charge_number) not in data:
+        return None
+
+    max_charge = max(
+        (
+            int(key.split()[-1].replace("+", ""))
+            for key in data
+            if key.startswith(f"{element} ")
+        ),
+        default=charge_number,
+    )
+    keys = [
+        _ionization_energy_key(element, charge)
+        for charge in range(charge_number, max_charge + 1)
+    ]
+
+    if any(key not in data for key in keys):
+        return None
+
+    return float(sum(data[key] for key in keys).to_value(u.J))
 
 
 class AbstractParticle(ABC):
@@ -619,8 +663,6 @@ class Particle(AbstractPhysicalParticle):
         self._assign_particle_attributes()
         self._add_charge_information()
         self._add_half_life_information()
-        if not self.is_category("isotope"):
-            self._add_electron_binding_energy()
 
         # If __name__ is not defined here, then problems with the doc
         # build arise related to the Particle instances that are
@@ -795,73 +837,6 @@ class Particle(AbstractPhysicalParticle):
         )  # ty:ignore[invalid-assignment]
 
         categories.add(this_element["category"])  # ty:ignore[invalid-argument-type, not-subscriptable]
-
-        self._add_ionization_energy_information(attributes, element, isotope, ion)
-
-    def _add_ionization_energy_information(
-        self,
-        attributes,
-        element,
-        isotope,
-        ion,
-    ) -> None:
-        """Assign ionization energy to elements, isotopes, and ions."""
-        try:
-            symbol = element
-            if ion and " 0+" not in ion:
-                # If the ion is not neutral, then extract the charge number and add it to the element symbol
-                symbol = element + " " + ion.split()[-1]
-
-            # Attempt to get the isotope's ionization energy before defaulting to the element's ionization energy
-            if isotope in _ionization_energy.data_about_ionization_energy:
-                attributes["ionization energy"] = (
-                    _ionization_energy.data_about_ionization_energy[isotope]
-                )
-            else:
-                attributes["ionization energy"] = (
-                    _ionization_energy.data_about_ionization_energy[symbol]
-                )
-        except KeyError:
-            attributes["ionization energy"] = None
-
-    def _add_electron_binding_energy(self) -> None:
-        """Assign electron binding energy to elements, isotopes, and ions."""
-        # If there is no ionization energy data, then the electron binding energy is not available
-        if self._attributes["ionization energy"] is None:
-            self._attributes["electron binding energy"] = None
-            return
-
-        try:
-            attributes = self._attributes
-
-            element = attributes["element"]
-
-            charge_number = attributes["charge number"]
-
-            if charge_number is None:
-                charge_number = 0
-
-            max_charge = charge_number
-
-            element_key = element
-
-            # Find the maximum charge for the element
-            for key in _ionization_energy.data_about_ionization_energy:
-                if key.startswith(element_key + " "):
-                    charge = int(key.split()[-1].replace("+", ""))
-                    max_charge = max(charge, max_charge)
-
-            if charge_number <= max_charge:
-                ions = [
-                    f"{element_key}" if charge == 0 else f"{element_key} {charge}+"
-                    for charge in range(charge_number, max_charge + 1)
-                ]
-                attributes["electron binding energy"] = sum(
-                    _ionization_energy.data_about_ionization_energy[p] for p in ions
-                )
-        except KeyError:
-            attributes["electron binding energy"] = None
-            return
 
     def _add_charge_information(self) -> None:
         """Assign attributes and categories related to charge information."""
@@ -1982,12 +1957,28 @@ class Particle(AbstractPhysicalParticle):
         Ionization energy data downloaded from the `NIST Atomic Spectra Database <https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html>`_  on 5/7/2024.
 
         """
-        if self._attributes["ionization energy"] is None:
+        ionization_energy = None
+
+        # Special particles include protons, which have no bound electrons
+        if self.symbol not in _special_particles.data_about_special_particles:
+            data = _ionization_energy.data_about_ionization_energy
+            # Use the isotope's ionization energy if it is available, and
+            # otherwise use the ionization energy of the element or ion.
+            key = (
+                self.isotope
+                if self.isotope in data
+                else _ionization_energy_key(
+                    self.element, self._attributes["charge number"]
+                )
+            )
+            ionization_energy = data.get(key)
+
+        if ionization_energy is None:
             raise MissingParticleDataError(
                 f"The ionization energy of {self.symbol} is not available.",
             )
 
-        return self._attributes["ionization energy"]
+        return ionization_energy
 
     @property
     def electron_binding_energy(self) -> u.Quantity:
@@ -2018,32 +2009,25 @@ class Particle(AbstractPhysicalParticle):
         -----
         Relies on ionization energy data downloaded from the `NIST Atomic Spectra Database <https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html>`_  on 5/7/2024.
         """
-        # If the particle is an isotope, return the electron binding energy of the base element in the given ionization, except for hydrogen isotopes
-
-        base_particle = None
-
-        if self.isotope and self.element != "H":
-            base_particle = self.element
-
-            # Add the charge number to the base particle if the particle is an ion
-            if self.is_ion:
-                base_particle = f"{self.element} {self.charge_number:+d}"
-            base_particle = Particle(base_particle)  # ty:ignore[invalid-argument-type]
-
         if self.isotope == "D":
             return _ionization_energy.data_about_ionization_energy["D"]
 
-        if (
-            self._attributes["electron binding energy"] is None
-            and base_particle is None
-        ):
+        binding_energy = None
+
+        # Except for isotopes of hydrogen, use the electron binding energy
+        # of the element with the same charge number.
+        if self.element and not (self.isotope and self.element == "H"):
+            binding_energy = _electron_binding_energy_in_joules(
+                self.element,
+                self._attributes["charge number"] or 0,
+            )
+
+        if binding_energy is None:
             raise MissingParticleDataError(
                 f"The electron binding energy of {self.symbol} is not available.",
             )
-        elif base_particle is not None:
-            return base_particle.electron_binding_energy
 
-        return self._attributes["electron binding energy"]
+        return binding_energy * u.J
 
 
 class DimensionlessParticle(AbstractParticle):
