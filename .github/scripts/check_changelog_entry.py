@@ -6,6 +6,15 @@ version of Python that is preinstalled on GitHub's Ubuntu runners. To
 keep the check fast, use only the standard library and the GitHub CLI.
 """
 
+# /// script
+# requires-python = ">=3.15"
+# dependencies = []
+# ///
+
+# The metadata above is used by tools like `uv run`. The workflow runs this
+# script with `python3`, which ignores the metadata and may be an older version
+# of Python, so avoid features that are not in Python 3.12.
+
 # ruff: noqa: T201
 
 import json
