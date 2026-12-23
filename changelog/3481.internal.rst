@@ -1,3 +1,5 @@
 Sped up the GitHub workflow that validates changelog entries by replacing an
 action that builds a Docker image with a Python script that needs no
-installation.
+installation. Changelog entries are no longer required for pull requests that
+only change files with instructions for AI agents, or that have titles for minor
+changes such as fixing typos or hyperlinks.
