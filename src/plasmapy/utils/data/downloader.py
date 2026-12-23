@@ -347,6 +347,25 @@ class Downloader:
 
         return reply
 
+    def _validate_filename(self, filename: str) -> None:
+        """
+        Raise a `ValueError` unless ``filename`` is the plain name of a file.
+
+        Names that contain a path or URL could be used to access files outside
+        of the download directory or to download files from other hosts.
+        """
+        is_plain_name = filename not in {"", ".", ".."} and not any(
+            character in filename for character in ("/", "\\", ":")
+        )
+        # Ignore case because some file systems do
+        is_blob_file = filename.casefold() == self._blob_file_name.casefold()
+
+        if not is_plain_name or is_blob_file:
+            raise ValueError(
+                f"Invalid filename: {filename!r}. The filename must be the name of "
+                "a file in the PlasmaPy-data repository, without a path or URL."
+            )
+
     def _filepath(self, filename: str) -> Path:
         """Formats a filepath from a filename."""
         return Path(self._download_directory, filename)
@@ -468,14 +487,23 @@ class Downloader:
         Parameters
         ----------
         filename : str
-            The name of the file in the |PlasmaPy's data repository|.
+            The name of the file in the |PlasmaPy's data repository|. This
+            must not include a path or URL.
 
         Returns
         -------
         Path : `~pathlib.Path`
             The local path to the resource file.
 
+        Raises
+        ------
+        ValueError
+            If ``filename`` is not a plain filename, or if the file cannot be
+            found locally or on the repository.
+
         """
+        self._validate_filename(filename)
+
         if self._do_validation:
             return self._get_file_with_validation(filename)
         return self._get_file_without_validation(filename)

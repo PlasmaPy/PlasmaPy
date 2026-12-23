@@ -81,6 +81,42 @@ def test_token_sent_only_to_github(
     assert sent_headers.get("authorization") == expected
 
 
+@pytest.mark.parametrize("validate", [True, False])
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "",
+        ".",
+        "..",
+        "../outside.txt",
+        "..\\outside.txt",
+        "subdirectory/file.txt",
+        "/etc/hostname",
+        "C:file.txt",
+        "//example.org/file.txt",
+        "https://example.org/file.txt",
+        "RESOURCE_BLOB_SHA.json",
+        "resource_blob_sha.json",
+    ],
+)
+def test_get_file_invalid_filename(
+    filename: str, *, validate: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that paths and URLs are rejected before accessing files or the network."""
+
+    def get(*_args, **_kwargs) -> None:
+        pytest.fail("A request was sent for an invalid filename.")
+
+    monkeypatch.setattr(requests, "get", get)
+
+    # This file exists, so it would be returned if the path were allowed
+    (tmp_path / "outside.txt").write_text("outside of the download directory")
+    downloader = Downloader(directory=tmp_path / "downloads", validate=validate)
+
+    with pytest.raises(ValueError, match="Invalid filename"):
+        downloader.get_file(filename)
+
+
 def in_ci() -> bool:
     """
     Determine whether the test is being run on CI by checking for a variable
