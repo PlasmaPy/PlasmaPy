@@ -1,0 +1,1 @@
+Added docstrings to the ``nearest_neighbor_interpolator`` methods of `~plasmapy.plasma.grids.CartesianGrid` and `~plasmapy.plasma.grids.NonUniformCartesianGrid`.

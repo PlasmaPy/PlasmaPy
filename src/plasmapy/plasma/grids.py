@@ -1185,8 +1185,15 @@ class CartesianGrid(AbstractGrid):
         *args,  # noqa: ANN002
         persistent: bool = False,  # noqa: ANN002, RUF100
     ):
-        r""" """  # noqa: D419
+        r"""
+        Find the nearest grid point to each position.
 
+        Because the axes of a `CartesianGrid` are uniformly spaced and
+        sorted, the nearest grid point to each position is found along
+        each axis with a binary search rather than with a general nearest
+        neighbor search. Positions that fall outside of the grid are
+        assigned `numpy.nan`.
+        """
         # Shared setup
         pos, args, persistent = self._persistent_interpolator_setup(
             pos,
@@ -1504,7 +1511,15 @@ class NonUniformCartesianGrid(AbstractGrid):
         *args,  # noqa: ANN002
         persistent: bool = False,  # noqa: ANN002, RUF100
     ):
-        r""" """  # noqa: D419
+        r"""
+        Find the nearest grid point to each position.
+
+        Because the grid points are not uniformly spaced, the nearest
+        neighbor search is delegated to
+        `scipy.interpolate.NearestNDInterpolator`, which is cached when
+        ``persistent`` is `True`. Positions that fall outside of the grid
+        are assigned `numpy.nan`.
+        """
         # Shared setup
         pos, args, persistent = self._persistent_interpolator_setup(
             pos,
