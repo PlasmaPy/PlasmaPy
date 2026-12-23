@@ -1228,7 +1228,10 @@ class Particle(AbstractPhysicalParticle):
         if self._attributes["charge number"] == 1:
             return const.e.si
 
-        return self._attributes["charge"]
+        # Return copies of stored quantities so that changing a returned
+        # value in place does not change the stored value.
+
+        return self._attributes["charge"].copy()
 
     @property
     def standard_atomic_weight(self) -> u.Quantity[u.kg]:
@@ -1340,9 +1343,9 @@ class Particle(AbstractPhysicalParticle):
         if self.isotope == "H-1":
             return const.m_p
         elif self.isotope == "D":
-            return _special_particles.special_ion_masses["D 1+"]
+            return _special_particles.special_ion_masses["D 1+"].copy()
         elif self.isotope == "T":
-            return _special_particles.special_ion_masses["T 1+"]
+            return _special_particles.special_ion_masses["T 1+"].copy()
         elif self.symbol == "n":
             return const.m_n
 
@@ -1649,19 +1652,22 @@ class Particle(AbstractPhysicalParticle):
         if self.element and not self.isotope:
             raise InvalidIsotopeError(_category_errmsg(self.symbol, "isotope"))
 
-        if isinstance(self._attributes["half-life"], str):
+        half_life = self._attributes["half-life"]
+
+        if isinstance(half_life, str):
             warnings.warn(
                 f"The half-life for {self.symbol} is not known precisely; "
                 "returning string with estimated value.",
                 MissingParticleDataWarning,
                 stacklevel=2,
             )
+            return half_life
 
-        if self._attributes["half-life"] is None:
+        if half_life is None:
             raise MissingParticleDataError(
                 f"The half-life of '{self.symbol}' is not available.",
             )
-        return self._attributes["half-life"]
+        return half_life.copy()
 
     @property
     def spin(self) -> float:
@@ -1978,7 +1984,7 @@ class Particle(AbstractPhysicalParticle):
                 f"The ionization energy of {self.symbol} is not available.",
             )
 
-        return ionization_energy
+        return ionization_energy.copy()
 
     @property
     def electron_binding_energy(self) -> u.Quantity:
@@ -2016,7 +2022,7 @@ class Particle(AbstractPhysicalParticle):
         # and tritium. When neutral, they have one electron, so the electron
         # binding energy equals the ionization energy.
         if self.isotope in data and charge_number == 0:
-            return data[self.isotope]
+            return data[self.isotope].copy()
 
         # For other isotopes, use the electron binding energy of the element
         # with the same charge number.

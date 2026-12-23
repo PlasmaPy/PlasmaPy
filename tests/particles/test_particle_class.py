@@ -1783,14 +1783,36 @@ def test_ionization_changes_energies_in_place() -> None:
     )
 
 
-def test_changing_binding_energy_in_place() -> None:
+@pytest.mark.parametrize(
+    ("symbol", "attribute"),
+    [
+        ("Fe 6+", "charge"),
+        ("e-", "charge"),
+        ("D 1+", "nuclide_mass"),
+        ("T 1+", "nuclide_mass"),
+        ("n", "half_life"),
+        ("C-14", "half_life"),
+        ("Fe", "ionization_energy"),
+        ("D", "ionization_energy"),
+        ("Li", "electron_binding_energy"),
+        ("D", "electron_binding_energy"),
+    ],
+)
+def test_changing_returned_quantity_in_place(symbol: str, attribute: str) -> None:
     """Test that changing a returned value does not change later values."""
-    energy = Particle("Li").electron_binding_energy
-    expected = energy.copy()
-    energy *= 2
-    assert_quantity_allclose(
-        Particle("Li").electron_binding_energy, expected, rtol=1e-14
-    )
+    particle = Particle(symbol)
+    quantity = getattr(particle, attribute)
+    original = quantity.copy()
+
+    quantity *= 2
+    same_particle = getattr(particle, attribute).copy()
+    new_particle = getattr(Particle(symbol), attribute).copy()
+
+    # Restore the value so that a failure does not affect other tests.
+    quantity[...] = original
+
+    assert_quantity_allclose(same_particle, original, rtol=1e-14)
+    assert_quantity_allclose(new_particle, original, rtol=1e-14)
 
 
 def test_getting_energies_preserves_equality() -> None:
