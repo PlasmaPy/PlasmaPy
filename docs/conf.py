@@ -267,6 +267,10 @@ intersphinx_mapping = {
 # kept between runs of the documentation job in .github/workflows/ci.yml.
 intersphinx_cache_limit = 10
 
+# Number of seconds to wait for a response when downloading an inventory. By
+# default, there is no limit.
+intersphinx_timeout = 30
+
 # sphinx-issues
 
 issues_github_path = "PlasmaPy/PlasmaPy"
