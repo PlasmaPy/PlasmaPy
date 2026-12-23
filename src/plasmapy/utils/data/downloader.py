@@ -333,6 +333,14 @@ class Downloader:
     def _http_request(self, url: str) -> requests.Response:
         """
         Issue an HTTP request to the specified URL, handling exceptions.
+
+        Raises
+        ------
+        ValueError
+            If the URL is not found.
+
+        requests.HTTPError
+            If the response has any other status code for an error.
         """
         headers = {
             "Content-Type": "application/json",
@@ -358,6 +366,10 @@ class Downloader:
         # will return `Not Found` in response to this but not raise a 404 error
         if reply.status_code == 404:
             raise ValueError(f"URL returned 404: {url}")
+
+        # Prevent the contents of other error pages, such as when a rate limit
+        # has been exceeded, from being used as data
+        reply.raise_for_status()
 
         return reply
 
@@ -540,6 +552,10 @@ class Downloader:
             If ``filename`` is not a plain filename, if the file cannot be
             found locally or on the repository, or if the contents of the
             downloaded file do not match the repository.
+
+        requests.HTTPError
+            If GitHub returns an error, such as when a rate limit has been
+            exceeded.
 
         """
         self._validate_filename(filename)

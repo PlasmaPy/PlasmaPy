@@ -224,6 +224,33 @@ def test_download_while_file_in_use(
     assert not list(tmp_path.glob("*.tmp"))
 
 
+@pytest.mark.parametrize("validate", [True, False])
+@pytest.mark.parametrize(
+    ("status_code", "exception"),
+    [
+        (403, requests.HTTPError),
+        (404, ValueError),
+        (429, requests.HTTPError),
+        (500, requests.HTTPError),
+    ],
+)
+def test_error_page_is_not_saved(
+    status_code: int,
+    exception: type[Exception],
+    *,
+    validate: bool,
+    tmp_path: Path,
+    mock_repository: dict[str, tuple[int, bytes]],
+) -> None:
+    """Test that the contents of an error page are not saved as data."""
+    mock_repository[DATA_URL] = (status_code, b"error page")
+
+    with pytest.raises(exception):
+        Downloader(directory=tmp_path, validate=validate).get_file("data.txt")
+
+    assert not (tmp_path / "data.txt").exists()
+
+
 def in_ci() -> bool:
     """
     Determine whether the test is being run on CI by checking for a variable
