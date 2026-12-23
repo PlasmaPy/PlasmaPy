@@ -7,6 +7,7 @@ import contextlib
 import json
 import os
 import time
+import uuid
 import warnings
 from pathlib import Path
 from urllib.parse import urljoin
@@ -116,9 +117,24 @@ class Downloader:
     def _write_blobfile(self) -> None:
         """
         Write the _local_blob_dict to disk.
+
+        The contents are written to a temporary file that then replaces
+        the blob file, so that processes sharing the download directory
+        never read or leave behind a partially written blob file.
         """
-        with self._blob_file.open("w") as f:
-            json.dump(self._blob_dict, fp=f)
+        contents = json.dumps(self._blob_dict)
+        temporary_file = self._blob_file.with_name(
+            f"{self._blob_file_name}.{uuid.uuid4().hex}.tmp"
+        )
+        try:
+            temporary_file.write_text(contents, encoding="utf-8")
+            # Windows does not allow a file to be replaced while another
+            # process has it open. Keep the existing file in that case,
+            # since losing an update only means that it gets repeated.
+            with contextlib.suppress(PermissionError):
+                temporary_file.replace(self._blob_file)
+        finally:
+            temporary_file.unlink(missing_ok=True)
 
     def _read_blobfile(self) -> None:
         """
