@@ -1805,14 +1805,129 @@ def test_ionization_changes_energies_in_place() -> None:
     )
 
 
-def test_changing_binding_energy_in_place() -> None:
+@pytest.mark.parametrize(
+    ("symbol", "attribute"),
+    [
+        ("Fe 6+", "charge"),
+        ("e-", "charge"),
+        ("D 1+", "nuclide_mass"),
+        ("T 1+", "nuclide_mass"),
+        ("n", "half_life"),
+        ("C-14", "half_life"),
+        ("Fe", "ionization_energy"),
+        ("D", "ionization_energy"),
+        ("Li", "electron_binding_energy"),
+        ("D", "electron_binding_energy"),
+        ("Fe", "standard_atomic_weight"),
+        ("Fe-56 6+", "mass"),
+        ("Fe-56 6+", "nuclide_mass"),
+        ("Fe-56 6+", "mass_energy"),
+        ("Fe-56 6+", "nuclear_binding_energy"),
+    ],
+)
+def test_changing_returned_quantity_in_place(symbol: str, attribute: str) -> None:
     """Test that changing a returned value does not change later values."""
-    energy = Particle("Li").electron_binding_energy
-    expected = energy.copy()
-    energy *= 2
+    particle = Particle(symbol)
+    quantity = getattr(particle, attribute)
+    original = quantity.copy()
+
+    quantity *= 2
+    same_particle = getattr(particle, attribute).copy()
+    new_particle = getattr(Particle(symbol), attribute).copy()
+
+    # Restore the value so that a failure does not affect other tests.
+    quantity[...] = original
+
+    assert_quantity_allclose(same_particle, original, rtol=1e-14)
+    assert_quantity_allclose(new_particle, original, rtol=1e-14)
+
+
+def test_ionization_changes_mass_in_place() -> None:
+    """Test that the mass is updated when a particle is ionized in place."""
+    particle = Particle("He", Z=0)
+    neutral_mass = particle.mass
+    neutral_mass_energy = particle.mass_energy
+
+    particle.ionize(inplace=True)
+
+    # Compare the differences because the mass of an electron is small
+    # compared to the mass of the atom. Subtracting similar numbers loses
+    # about four digits of precision.
+    assert_quantity_allclose(neutral_mass - particle.mass, m_e, rtol=1e-10)
     assert_quantity_allclose(
-        Particle("Li").electron_binding_energy, expected, rtol=1e-14
+        neutral_mass_energy - particle.mass_energy, m_e * c**2, rtol=1e-10
     )
+
+
+def test_comparing_particles_does_not_change_them() -> None:
+    """Test that comparing particles does not add attributes to them."""
+    electron = Particle("e-")
+    iron = Particle("Fe-56 6+")
+    electron_attributes = dict(electron._attributes)
+    iron_attributes = dict(iron._attributes)
+
+    assert electron != iron
+
+    assert electron._attributes.keys() == electron_attributes.keys()
+    assert iron._attributes.keys() == iron_attributes.keys()
+
+
+@pytest.mark.parametrize(
+    ("other", "expected"),
+    [
+        ("D 1+", True),
+        ("deuteron", True),
+        ("H-2 1+", True),
+        ("D", False),
+        ("T 1+", False),
+        ("not a particle", False),
+        (1, False),
+        (None, False),
+    ],
+)
+def test_comparing_particle_with_other_types(other, expected: bool) -> None:  # noqa: FBT001
+    """Test comparing a particle with strings and unrelated types."""
+    assert (Particle("D 1+") == other) is expected
+
+
+def test_changing_particle_does_not_affect_new_particles() -> None:
+    """Test that particles created from the same arguments are independent."""
+    particle = Particle("He", Z=0)
+    particle.categories.add("custom")
+    particle.periodic_table.group = -1
+    particle.ionize(inplace=True)
+
+    new_particle = Particle("He", Z=0)
+
+    assert particle.symbol == "He 1+"
+    assert new_particle.symbol == "He 0+"
+    assert new_particle.charge_number == 0
+    assert not new_particle.is_category(any_of=["custom", "charged"])
+    assert new_particle.periodic_table.group == 18
+
+
+@pytest.mark.parametrize(
+    ("argument", "kwargs"),
+    [
+        ("Fe 6+", {"Z": 6}),
+        ("Fe-56", {"mass_numb": 56}),
+        ("D", {"mass_numb": 2, "Z": 1}),
+        ("H", {"Z": -3}),
+        ("H 3-", {"mass_numb": 1}),
+    ],
+)
+def test_warnings_when_creating_same_particle_again(argument: str, kwargs) -> None:
+    """Test that warnings are issued each time that a particle is created."""
+    for _ in range(3):
+        with pytest.warns(ParticleWarning):
+            Particle(argument, **kwargs)
+
+
+def test_errors_when_creating_same_particle_again() -> None:
+    """Test that errors are raised each time for an invalid particle."""
+    for _ in range(2):
+        with pytest.raises(InvalidParticleError):
+            Particle("H", Z=2)
 
 
 def test_getting_energies_preserves_equality() -> None:

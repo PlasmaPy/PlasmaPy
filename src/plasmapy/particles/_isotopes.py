@@ -5,6 +5,7 @@ Module for loading isotope data from
 
 __all__ = [
     "data_about_isotopes",
+    "elements_with_isotopic_abundances",
     "isotope_obj_hook",
 ]
 
@@ -36,4 +37,11 @@ def isotope_obj_hook(obj):
 data_about_isotopes = json.loads(
     pkgutil.get_data("plasmapy", "particles/data/isotopes.json"),  # ty:ignore[invalid-argument-type]
     object_hook=isotope_obj_hook,
+)
+
+#: Symbols of elements that have at least one isotope with an isotopic abundance.
+elements_with_isotopic_abundances: frozenset[str] = frozenset(
+    "H" if isotope in {"D", "T"} else isotope.split("-")[0]
+    for isotope, isotope_data in data_about_isotopes.items()
+    if "abundance" in isotope_data
 )
