@@ -276,6 +276,7 @@ lint.extend-select = [
   "RUF063",
   "RUF064",
   "RUF068",
+  "RUF071",
   "RUF100",
   "RUF101",
   "RUF102",
