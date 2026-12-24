@@ -71,7 +71,9 @@ def cold_plasma_permittivity_SDP(
 
     n : `list` of `~astropy.units.Quantity`
         `list` of species density in units convertible to per cubic meter
-        The order of the species densities should follow species.
+        The order of the species densities should follow species. The
+        density of each species can be a scalar or an array, and is
+        broadcast with ``B``, ``omega``, and the other densities.
 
     omega : `~astropy.units.Quantity`
         Electromagnetic wave frequency in rad/s.
@@ -136,15 +138,17 @@ def cold_plasma_permittivity_SDP(
     >>> P
     <Quantity -4.8903...>
     """
+    # In-place addition would prevent the sums from being broadcast when
+    # the densities have different shapes.
     S, D, P = 1, 0, 1
 
     for s, n_s in zip(species, n, strict=True):
         omega_c = gyrofrequency(B=B, particle=s, signed=True)
         omega_p = plasma_frequency(n=n_s, particle=s)
 
-        S += -(omega_p**2) / (omega**2 - omega_c**2)
-        D += omega_c / omega * omega_p**2 / (omega**2 - omega_c**2)
-        P += -(omega_p**2) / omega**2
+        S = S - omega_p**2 / (omega**2 - omega_c**2)
+        D = D + omega_c / omega * omega_p**2 / (omega**2 - omega_c**2)
+        P = P - omega_p**2 / omega**2
     return StixTensorElements(S, D, P)
 
 
@@ -176,7 +180,9 @@ def cold_plasma_permittivity_LRP(
 
     n : (k,) `list` of `~astropy.units.Quantity`
         `list` of species density in units convertible to per cubic meter.
-        The order of the species densities should follow species.
+        The order of the species densities should follow species. The
+        density of each species can be a scalar or an array, and is
+        broadcast with ``B``, ``omega``, and the other densities.
 
     omega : `~astropy.units.Quantity`
         Electromagnetic wave frequency in rad/s.
@@ -235,15 +241,17 @@ def cold_plasma_permittivity_LRP(
     >>> P
     <Quantity -4.8903...>
     """
+    # In-place addition would prevent the sums from being broadcast when
+    # the densities have different shapes.
     L, R, P = 1, 1, 1
 
     for s, n_s in zip(species, n, strict=True):
         omega_c = gyrofrequency(B=B, particle=s, signed=True)
         omega_p = plasma_frequency(n=n_s, particle=s)
 
-        L += -(omega_p**2) / (omega * (omega - omega_c))
-        R += -(omega_p**2) / (omega * (omega + omega_c))
-        P += -(omega_p**2) / omega**2
+        L = L - omega_p**2 / (omega * (omega - omega_c))
+        R = R - omega_p**2 / (omega * (omega + omega_c))
+        P = P - omega_p**2 / omega**2
     return RotatingTensorElements(L, R, P)
 
 

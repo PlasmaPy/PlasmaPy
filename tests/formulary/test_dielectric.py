@@ -256,3 +256,32 @@ def test_cold_plasma_permittivity_single_particle(permittivity, species) -> None
     result = permittivity(B, species, n, omega)
     expected = permittivity(B, [species], n, omega)
     assert_quantity_allclose(result, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "permittivity", [cold_plasma_permittivity_SDP, cold_plasma_permittivity_LRP]
+)
+@pytest.mark.parametrize(
+    "densities",
+    [
+        [2e18 / u.m**3, [1e18, 3e18, 5e18] / u.m**3],
+        [[1e18, 3e18, 5e18] / u.m**3, 2e18 / u.m**3],
+        [[[2e18], [4e18]] / u.m**3, [1e18, 3e18, 5e18] / u.m**3],
+    ],
+    ids=["scalar-array", "array-scalar", "broadcast"],
+)
+def test_cold_plasma_permittivity_density_shapes(permittivity, densities) -> None:
+    """Test densities with different shapes against results for scalars."""
+    copies = [density.copy() for density in densities]
+    result = permittivity(B, two_species, densities, omega)
+
+    n_e, n_D = np.broadcast_arrays(*densities, subok=True)
+    for element in result:
+        assert element.shape == n_e.shape
+    for index in np.ndindex(n_e.shape):
+        expected = permittivity(B, two_species, [n_e[index], n_D[index]], omega)
+        for element, expected_element in zip(result, expected, strict=True):
+            assert_quantity_allclose(element[index], expected_element, rtol=1e-12)
+
+    for density, copy in zip(densities, copies, strict=True):
+        assert np.all(density == copy)
