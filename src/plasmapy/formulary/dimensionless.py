@@ -259,10 +259,23 @@ def beta(
     of the plasma and :math:`p_{mag}` is the
     `~plasmapy.formulary.misc.magnetic_pressure` of the plasma.
 
+    For a plasma with multiple species, the total beta is the sum of the
+    beta of each species :math:`s` (see :cite:t:`chen:2016`):
+
+    .. math::
+        β = \sum_s β_s = \sum_s \frac{n_s k_B T_s}{B^2/2μ_0}
+
+    where the sum is over electrons and every ion species. For example,
+    in a quasineutral hydrogen plasma with equal electron and ion
+    temperatures, the total number density is :math:`2 n_e`, so using
+    only :math:`n_e` for ``n`` gives half of the total beta.
+
     Parameters
     ----------
     T : `~astropy.units.Quantity`
-        The temperature of the plasma.
+        The temperature of the species described by ``n``, or the
+        shared temperature if ``n`` is the total number density, in
+        units convertible to kelvin or electron-volts.
 
     n : `~astropy.units.Quantity`
         The particle number density of the plasma. This may be

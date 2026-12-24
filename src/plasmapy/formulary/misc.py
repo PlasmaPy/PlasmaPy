@@ -283,7 +283,7 @@ def thermal_pressure(T: u.Quantity[u.K], n: u.Quantity[u.m**-3]) -> u.Quantity[u
     The thermal pressure is given by:
 
     .. math::
-        T_{th} = n k_B T
+        p_{th} = n k_B T
 
     Examples
     --------
