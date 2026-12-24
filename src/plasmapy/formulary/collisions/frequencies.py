@@ -60,8 +60,8 @@ class SingleParticleCollisionFrequencies:
     Raises
     ------
     `ValueError`
-        If the specified ``v_drift`` and ``n_b`` arrays do not have
-        equal size.
+        If ``v_drift`` and ``n_b`` have shapes that cannot be
+        broadcast together.
 
     Notes
     -----
@@ -170,12 +170,12 @@ class SingleParticleCollisionFrequencies:
         #       with our references.  Input is taken in MKS units and
         #       then converted as necessary. Output is in MKS units.
 
-        if (
-            isinstance(v_drift, np.ndarray)
-            and isinstance(n_b, np.ndarray)
-            and v_drift.shape != n_b.shape
-        ):
-            raise ValueError("Please specify arrays of equal length.")
+        try:
+            np.broadcast_shapes(v_drift.shape, n_b.shape)
+        except ValueError as exc:
+            raise ValueError(
+                "'v_drift' and 'n_b' must have shapes that can be broadcast together."
+            ) from exc
 
         self.test_particle = test_particle
         self.field_particle = field_particle
@@ -361,8 +361,8 @@ class MaxwellianCollisionFrequencies:
     Raises
     ------
     `ValueError`
-        If the specified ``v_drift`` and ``T_a`` arrays do not have
-        equal size.
+        If ``v_drift``, ``T_a``, and ``n_b`` have shapes that cannot be
+        broadcast together.
 
     See Also
     --------
@@ -395,12 +395,13 @@ class MaxwellianCollisionFrequencies:
         n_b: u.Quantity[u.m**-3],
         Coulomb_log: u.Quantity[u.dimensionless_unscaled],
     ) -> None:
-        if (
-            isinstance(v_drift, np.ndarray)
-            and isinstance(T_a, np.ndarray)
-            and v_drift.shape != T_a.shape
-        ):
-            raise ValueError("Please specify arrays of equal length.")
+        try:
+            np.broadcast_shapes(v_drift.shape, T_a.shape, n_b.shape)
+        except ValueError as exc:
+            raise ValueError(
+                "'v_drift', 'T_a', and 'n_b' must have shapes that can be "
+                "broadcast together."
+            ) from exc
 
         self.test_particle = test_particle
         self.field_particle = field_particle
@@ -530,7 +531,7 @@ class MaxwellianCollisionFrequencies:
                 "Maxwellian_avg_ei_collision_freq attribute.",
             )
 
-        if not self._is_slowly_flowing:
+        if not np.all(self._is_slowly_flowing):
             raise PhysicsError(
                 "This frequency is only defined for slowly flowing "
                 "species.  (see MaxwellianCollisionFrequencies class "
@@ -593,7 +594,7 @@ class MaxwellianCollisionFrequencies:
                 "Maxwellian_avg_ii_collision_freq attribute",
             )
 
-        if not self._is_slowly_flowing:
+        if not np.all(self._is_slowly_flowing):
             raise PhysicsError(
                 "This frequency is only defined for slowly flowing "
                 "species.  (see MaxwellianCollisionFrequencies class "

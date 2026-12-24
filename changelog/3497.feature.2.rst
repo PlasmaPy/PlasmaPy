@@ -1,0 +1,2 @@
+Enabled the classes in `plasmapy.formulary.collisions.frequencies` to accept
+arrays with different shapes that can be broadcast together.

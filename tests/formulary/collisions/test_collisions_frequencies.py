@@ -2,6 +2,7 @@ import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants import k_B, m_p
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.collisions.frequencies import (
     MaxwellianCollisionFrequencies,
@@ -433,7 +434,7 @@ class TestSingleParticleCollisionFrequencies:
                 ValueError,
                 (Particle("e-"), Particle("e-")),
                 {
-                    "v_drift": np.ndarray([1, 1]) * u.cm / u.s,
+                    "v_drift": np.array([1, 1]) * u.cm / u.s,
                     "T_b": 1 * u.eV,
                     "n_b": ones_array * u.cm**-3,
                     "Coulomb_log": 1 * u.dimensionless_unscaled,
@@ -907,3 +908,104 @@ class Test_fundamental_ion_collision_freq:
             insert_all_nans,
             {},
         )
+
+
+@pytest.mark.parametrize(
+    ("v_drift", "T_b", "n_b"),
+    [
+        ([2e5, 3e5] * u.m / u.s, 20 * u.eV, 3e19 * u.m**-3),
+        (2e5 * u.m / u.s, 20 * u.eV, [3e19, 4e19] * u.m**-3),
+        ([[2e5], [3e5]] * u.m / u.s, 20 * u.eV, [3e19, 4e19, 5e19] * u.m**-3),
+        ([2e5, 3e5] * u.m / u.s, [20, 30] * u.eV, [3e19, 4e19] * u.m**-3),
+    ],
+)
+@pytest.mark.parametrize(
+    "attribute",
+    [
+        "momentum_loss",
+        "transverse_diffusion",
+        "parallel_diffusion",
+        "energy_loss",
+        "Lorentz_collision_frequency",
+    ],
+)
+def test_single_particle_frequencies_broadcasting(v_drift, T_b, n_b, attribute) -> None:
+    """Test that results from arrays match results from scalars."""
+
+    def frequency(v_drift, T_b, n_b):
+        frequencies = SingleParticleCollisionFrequencies(
+            "e-", "p+", v_drift=v_drift, T_b=T_b, n_b=n_b, Coulomb_log=12
+        )
+        return getattr(frequencies, attribute)
+
+    result = frequency(v_drift, T_b, n_b)
+    arrays = np.broadcast_arrays(v_drift, T_b, n_b, subok=True)
+    assert result.shape == arrays[0].shape
+    for index in np.ndindex(result.shape):
+        expected = frequency(*(array[index] for array in arrays))
+        assert_quantity_allclose(result[index], expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("test_particle", "attribute"),
+    [
+        ("e-", "Maxwellian_avg_ei_collision_freq"),
+        ("p+", "Maxwellian_avg_ii_collision_freq"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("v_drift", "T_a", "n_b"),
+    [
+        (0 * u.m / u.s, [20, 30] * u.eV, 3e19 * u.m**-3),
+        ([10, 20] * u.m / u.s, [20, 30] * u.eV, 3e19 * u.m**-3),
+        ([10, 20] * u.m / u.s, [20, 30] * u.eV, [3e19, 4e19] * u.m**-3),
+        (10 * u.m / u.s, [[20], [30]] * u.eV, [3e19, 4e19, 5e19] * u.m**-3),
+    ],
+)
+def test_maxwellian_frequencies_broadcasting(
+    test_particle, attribute, v_drift, T_a, n_b
+) -> None:
+    """Test that results from arrays match results from scalars."""
+
+    def frequency(v_drift, T_a, n_b):
+        frequencies = MaxwellianCollisionFrequencies(
+            test_particle,
+            "p+",
+            v_drift=v_drift,
+            T_a=T_a,
+            n_a=3e19 * u.m**-3,
+            T_b=20 * u.eV,
+            n_b=n_b,
+            Coulomb_log=12 * u.dimensionless_unscaled,
+        )
+        return getattr(frequencies, attribute)
+
+    result = frequency(v_drift, T_a, n_b)
+    arrays = np.broadcast_arrays(v_drift, T_a, n_b, subok=True)
+    assert result.shape == arrays[0].shape
+    for index in np.ndindex(result.shape):
+        expected = frequency(*(array[index] for array in arrays))
+        assert_quantity_allclose(result[index], expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("test_particle", "attribute"),
+    [
+        ("e-", "Maxwellian_avg_ei_collision_freq"),
+        ("p+", "Maxwellian_avg_ii_collision_freq"),
+    ],
+)
+def test_maxwellian_frequencies_with_one_fast_drift(test_particle, attribute) -> None:
+    """Test that every element of ``v_drift`` must be slowly flowing."""
+    frequencies = MaxwellianCollisionFrequencies(
+        test_particle,
+        "p+",
+        v_drift=[10, 5e6] * u.m / u.s,
+        T_a=[20, 30] * u.eV,
+        n_a=3e19 * u.m**-3,
+        T_b=20 * u.eV,
+        n_b=3e19 * u.m**-3,
+        Coulomb_log=12 * u.dimensionless_unscaled,
+    )
+    with pytest.raises(PhysicsError, match="slowly flowing"):
+        getattr(frequencies, attribute)
