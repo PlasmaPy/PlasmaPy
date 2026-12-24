@@ -32,14 +32,15 @@ def diamagnetic_drift(
     ----------
     dp : `~astropy.units.Quantity`
         Pressure gradient vector, or an array of vectors with a shape of
-        ``(..., 3)``.
+        ``(..., 3)``, in units convertible to pascals per meter.
     B  : `~astropy.units.Quantity`
         Magnetic field vector, or an array of vectors with a shape of
-        ``(..., 3)`` that can be broadcast with ``dp``.
+        ``(..., 3)`` that can be broadcast with ``dp``, in units
+        convertible to tesla.
     n  : `~astropy.units.Quantity`
-        Number density
+        Number density in units convertible to m\ :sup:`-3`\ .
     q  : `~astropy.units.Quantity`
-        Particle charge
+        Particle charge in units convertible to coulombs.
 
     Returns
     -------
@@ -96,10 +97,11 @@ def ExB_drift(E: u.Quantity[u.V / u.m], B: u.Quantity[u.T]) -> u.Quantity[u.m / 
     ----------
     E : `~astropy.units.Quantity`
         Electric field vector, or an array of vectors with a shape of
-        ``(..., 3)``.
+        ``(..., 3)``, in units convertible to volts per meter.
     B : `~astropy.units.Quantity`
         Magnetic field vector, or an array of vectors with a shape of
-        ``(..., 3)`` that can be broadcast with ``E``.
+        ``(..., 3)`` that can be broadcast with ``E``, in units
+        convertible to tesla.
 
     Returns
     -------
@@ -169,12 +171,13 @@ def force_drift(
     ----------
     F : `~astropy.units.Quantity`
         Force vector acting on the particle, or an array of vectors with
-        a shape of ``(..., 3)``.
+        a shape of ``(..., 3)``, in units convertible to newtons.
     B : `~astropy.units.Quantity`
         Magnetic field vector, or an array of vectors with a shape of
-        ``(..., 3)`` that can be broadcast with ``F``.
+        ``(..., 3)`` that can be broadcast with ``F``, in units
+        convertible to tesla.
     q : `~astropy.units.Quantity`
-        Particle charge
+        Particle charge in units convertible to coulombs.
 
     Returns
     -------
