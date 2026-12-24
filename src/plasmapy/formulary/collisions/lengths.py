@@ -79,7 +79,7 @@ def impact_parameter_perp(
 
     .. math::
 
-        b_⟂ = \frac{Z_1 Z_2}{4 π ε_0 m v^2}
+        b_⟂ = \frac{Z_1 Z_2 e^2}{4 π ε_0 m v^2}
 
     Examples
     --------
