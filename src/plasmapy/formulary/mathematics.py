@@ -78,7 +78,7 @@ def Fermi_integral(
         return -1 * complex(polylog(j + 1, arg))
     if isinstance(x, np.ndarray):
         integral_arr = np.zeros_like(x, dtype="complex")
-        for idx, val in enumerate(x):
+        for idx, val in np.ndenumerate(x):
             integral_arr[idx] = -1 * complex(polylog(j + 1, -np.exp(val)))
         return integral_arr
     raise TypeError(f"Improper type {type(x)} given for argument x.")
