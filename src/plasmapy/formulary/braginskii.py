@@ -383,7 +383,7 @@ class ClassicalTransport:
                 T_e,
                 n_e,
                 (self.e_particle, self.ion),
-                V_ei,
+                V=V_ei,
                 method=coulomb_log_method,
             )
 
@@ -408,7 +408,7 @@ class ClassicalTransport:
                 T_i,
                 n_e,  # this is not a typo!
                 (self.ion, self.ion),
-                V_ii,
+                V=V_ii,
                 method=coulomb_log_method,
             )
 
