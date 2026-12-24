@@ -31,13 +31,16 @@ def diamagnetic_drift(
     Parameters
     ----------
     dp : `~astropy.units.Quantity`
-        Pressure gradient vector
+        Pressure gradient vector, or an array of vectors with a shape of
+        ``(..., 3)``, in units convertible to pascals per meter.
     B  : `~astropy.units.Quantity`
-        Magnetic field vector
+        Magnetic field vector, or an array of vectors with a shape of
+        ``(..., 3)`` that can be broadcast with ``dp``, in units
+        convertible to tesla.
     n  : `~astropy.units.Quantity`
-        Number density
+        Number density in units convertible to m\ :sup:`-3`\ .
     q  : `~astropy.units.Quantity`
-        Particle charge
+        Particle charge in units convertible to coulombs.
 
     Returns
     -------
@@ -65,9 +68,18 @@ def diamagnetic_drift(
     >>> q = 1 * u.C
     >>> diamagnetic_drift(dp, b, n, q)
     <Quantity [ 1., -0., -0.] m / s>
+
+    Multiple vectors can be provided as arrays in which the last axis
+    contains the components of each vector.
+
+    >>> dp = [[1, 0, 0], [0, 0, 1]] * u.Pa / u.m
+    >>> B = [[0, 2, 0], [0, 4, 0]] * u.T
+    >>> diamagnetic_drift(dp, B, n=2 / u.m**3, q=1 * u.C)
+    <Quantity [[-0.   , -0.   , -0.25 ],
+               [ 0.125, -0.   , -0.   ]] m / s>
     """
     cross = np.cross(dp, B)
-    return -cross / q / n / (B * B).sum(-1)
+    return -cross / q / n / (B * B).sum(-1, keepdims=True)
 
 
 vd_ = diamagnetic_drift
@@ -84,9 +96,12 @@ def ExB_drift(E: u.Quantity[u.V / u.m], B: u.Quantity[u.T]) -> u.Quantity[u.m / 
     Parameters
     ----------
     E : `~astropy.units.Quantity`
-        Electric field vector
+        Electric field vector, or an array of vectors with a shape of
+        ``(..., 3)``, in units convertible to volts per meter.
     B : `~astropy.units.Quantity`
-        Magnetic field vector
+        Magnetic field vector, or an array of vectors with a shape of
+        ``(..., 3)`` that can be broadcast with ``E``, in units
+        convertible to tesla.
 
     Returns
     -------
@@ -114,11 +129,27 @@ def ExB_drift(E: u.Quantity[u.V / u.m], B: u.Quantity[u.T]) -> u.Quantity[u.m / 
     <Quantity [0., 0., 0.] m / s>
     >>> ExB_drift(ex * u.V / u.m, 100 * ey * u.T)
     <Quantity [0.  , 0.  , 0.01] m / s>
+
+    Multiple vectors can be provided as arrays in which the last axis
+    contains the components of each vector.
+
+    >>> E = [[1, 0, 0], [0, 0, 1]] * u.V / u.m
+    >>> B = [[0, 2, 0], [0, 4, 0]] * u.T
+    >>> ExB_drift(E, B)
+    <Quantity [[ 0.  ,  0.  ,  0.5 ],
+               [-0.25,  0.  ,  0.  ]] m / s>
+
+    A single vector can be combined with multiple vectors, such as for
+    different electric fields in a uniform magnetic field.
+
+    >>> ExB_drift(E, [0, 2, 0] * u.T)
+    <Quantity [[ 0. ,  0. ,  0.5],
+               [-0.5,  0. ,  0. ]] m / s>
     """
     # np.cross drops units right now, thus this hack: see
     # https://github.com/PlasmaPy/PlasmaPy/issues/59
     cross = np.cross(E.si.value, B.si.value) * E.unit * B.unit
-    return cross / (B * B).sum(-1)
+    return cross / (B * B).sum(-1, keepdims=True)
 
 
 veb_ = ExB_drift
@@ -139,11 +170,14 @@ def force_drift(
     Parameters
     ----------
     F : `~astropy.units.Quantity`
-        Force acting on particle
+        Force vector acting on the particle, or an array of vectors with
+        a shape of ``(..., 3)``, in units convertible to newtons.
     B : `~astropy.units.Quantity`
-        Magnetic field
+        Magnetic field vector, or an array of vectors with a shape of
+        ``(..., 3)`` that can be broadcast with ``F``, in units
+        convertible to tesla.
     q : `~astropy.units.Quantity`
-        Particle charge
+        Particle charge in units convertible to coulombs.
 
     Returns
     -------
@@ -173,9 +207,18 @@ def force_drift(
     <Quantity [ 0., -0.,  0.] m / s>
     >>> force_drift(-ez * g0 * m_e, ex * u.T, e)
     <Quantity [ 0.0000000e+00, -5.5756984e-11,  0.0000000e+00] m / s>
+
+    Multiple vectors can be provided as arrays in which the last axis
+    contains the components of each vector.
+
+    >>> F = [[1, 0, 0], [0, 0, 1]] * u.N
+    >>> B = [[0, 2, 0], [0, 4, 0]] * u.T
+    >>> force_drift(F, B, q=2 * u.C)
+    <Quantity [[ 0.   ,  0.   ,  0.25 ],
+               [-0.125,  0.   ,  0.   ]] m / s>
     """
     cross = np.cross(F.si.value, B.si.value) * F.unit * B.unit
-    return cross / (q * (B * B).sum(-1))
+    return cross / (q * (B * B).sum(-1, keepdims=True))
 
 
 vfd_ = force_drift

@@ -483,12 +483,17 @@ def chemical_potential(
     alphaGuess = 1 * u.dimensionless_unscaled
     params = Parameters()
     params.add("alpha", value=alphaGuess, min=0.0)
-    # calling minimize function from lmfit to fit by minimizing the residual
-    data = np.array(degen)  # result of Fermi_integral - degen should be zero
-    minFit = minimize(residual, params, args=(data,), method="bfgsb")
-    beta_mu = minFit.params["alpha"].value * u.dimensionless_unscaled
 
-    return beta_mu  # noqa: RET504
+    # Fit each element separately, since each has its own chemical potential.
+    beta_mu = np.empty(degen.shape)
+    for index in np.ndindex(degen.shape):
+        # result of Fermi_integral - degen should be zero
+        data = np.array(degen[index])
+        # calling minimize function from lmfit to fit by minimizing the residual
+        minFit = minimize(residual, params, args=(data,), method="bfgsb")
+        beta_mu[index] = minFit.params["alpha"].value
+
+    return beta_mu * u.dimensionless_unscaled
 
 
 def _chemical_potential_interp(n_e, T):
