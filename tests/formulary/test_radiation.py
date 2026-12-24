@@ -51,3 +51,76 @@ def test_thermal_bremsstrahlung_kmax() -> None:
     )
     result = thermal_bremsstrahlung(frequency, n_e, T_e, kmax=2 * default_kmax)
     assert_quantity_allclose(result / default, exp1(y / 4) / exp1(y), rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("frequencies", "n_e", "T_e"),
+    [
+        (1e15 * u.Hz, 1e22 / u.cm**3, [100, 200, 300] * u.eV),
+        ([1e15, 2e15, 5e15] * u.Hz, 1e22 / u.cm**3, [100, 200, 300] * u.eV),
+        ([1e15, 2e15, 5e15] * u.Hz, 1e22 / u.cm**3, [[100], [200]] * u.eV),
+        (
+            [1e15, 2e15, 5e15] * u.Hz,
+            [[[1e20]], [[1e22]]] / u.cm**3,
+            [[100], [200]] * u.eV,
+        ),
+    ],
+    ids=["T_e", "paired", "spectrum for each T_e", "n_e and T_e"],
+)
+def test_thermal_bremsstrahlung_arrays(frequencies, n_e, T_e) -> None:
+    """Test each element of the result against the result for scalars."""
+    result = thermal_bremsstrahlung(frequencies, n_e, T_e, ion="He-4 2+")
+
+    frequencies, n_e, T_e = np.broadcast_arrays(frequencies, n_e, T_e, subok=True)
+    assert result.shape == T_e.shape
+    for index in np.ndindex(T_e.shape):
+        expected = thermal_bremsstrahlung(
+            frequencies[index], n_e[index], T_e[index], ion="He-4 2+"
+        )
+        assert_quantity_allclose(result[index], expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("frequencies", "n_e", "T_e", "message"),
+    [
+        # The plasma frequency is about 5.6e15 rad/s at 1e22 cm^-3.
+        (
+            [1e15, 1e14] * u.Hz,
+            1e22 / u.cm**3,
+            [100, 200] * u.eV,
+            r"frequency 5\.6e\+15 rad / s, but min\(ω\) = 6\.3e\+14 rad / s",
+        ),
+        (
+            [1e15, 1e14] * u.Hz,
+            [1e18, 1e22] / u.cm**3,
+            100 * u.eV,
+            r"frequency 5\.6e\+15 rad / s, but min\(ω\) = 6\.3e\+14 rad / s",
+        ),
+        (1e15 * u.Hz, 1e22 / u.cm**3, [100, 1] * u.eV, "Rayleigh-Jeans"),
+        ([1e15, 1e17] * u.Hz, 1e22 / u.cm**3, [100, 200] * u.eV, "Rayleigh-Jeans"),
+    ],
+)
+def test_thermal_bremsstrahlung_one_invalid_element(
+    frequencies, n_e, T_e, message
+) -> None:
+    """Test that one element outside the range of validity raises an exception."""
+    with pytest.raises(PhysicsError, match=message):
+        thermal_bremsstrahlung(frequencies, n_e, T_e)
+
+
+def test_thermal_bremsstrahlung_checks_corresponding_elements() -> None:
+    """
+    Test that each frequency is compared with the plasma frequency and
+    temperature of the same element.
+
+    The lower frequency would be below the plasma frequency for the higher
+    density, and the higher frequency would be outside the Rayleigh-Jeans
+    limit for the lower temperature.
+    """
+    frequencies = [1e14, 1e17] * u.Hz
+    n_e = [1e18, 1e22] / u.cm**3
+    T_e = [5, 5000] * u.eV
+    result = thermal_bremsstrahlung(frequencies, n_e, T_e)
+    for index in range(2):
+        expected = thermal_bremsstrahlung(frequencies[index], n_e[index], T_e[index])
+        assert_quantity_allclose(result[index], expected, rtol=1e-12)

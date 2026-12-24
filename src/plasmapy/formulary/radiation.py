@@ -90,8 +90,20 @@ def thermal_bremsstrahlung(  # noqa: PLR0917
     spectrum : `~astropy.units.Quantity`
         Computed bremsstrahlung spectrum over the frequencies provided.
 
+    Raises
+    ------
+    `~plasmapy.utils.exceptions.PhysicsError`
+        If any frequency is less than the corresponding electron plasma
+        frequency, or does not satisfy the Rayleigh-Jeans limit for the
+        corresponding electron temperature.
+
     Notes
     -----
+    The arguments ``frequencies``, ``n_e``, ``T_e``, ``n_i``, and
+    ``kmax`` are broadcast together. To calculate a spectrum for each of
+    several temperatures, add an axis to ``T_e`` as in the last example
+    below.
+
     For details, see :cite:t:`bekefi:1966`\ .
 
     Examples
@@ -110,6 +122,11 @@ def thermal_bremsstrahlung(  # noqa: PLR0917
     ...     1e17 * u.Hz, 1e16 * u.cm**-3, 1e4 * u.eV, ion="Fe-56 12+"
     ... )
     <Quantity 2.169328...e-10 kg / (m s2)>
+    >>> frequencies = [1e15, 2e15, 5e15] * u.Hz
+    >>> T_e = [100, 200] * u.eV
+    >>> thermal_bremsstrahlung(frequencies, 1e22 * u.cm**-3, T_e[:, np.newaxis])
+    <Quantity [[ 79.59052..., 127.08370...,  90.16519...],
+               [ 68.29891..., 114.22345...,  90.31767...]] kg / (m s2)>
     """
     if n_i is None:  # default is quasineutrality
         n_i = n_e / ion.charge_number
@@ -121,18 +138,23 @@ def thermal_bremsstrahlung(  # noqa: PLR0917
     ω = (frequencies * 2 * np.pi * u.rad).to(u.rad / u.s)
     ω_pe = plasma_frequency(n=n_e, particle="e-")
 
-    # Check that all ω < ω_pe (this formula is only valid in this limit)
-    if np.min(ω) < np.max(ω_pe):
+    # Check that ω > ω_pe for each element (this formula is only valid in
+    # this limit)
+    if np.any(ω < ω_pe):
+        worst = np.argmin(ω - ω_pe)
+        ω_worst, ω_pe_worst = (
+            array.flat[worst] for array in np.broadcast_arrays(ω, ω_pe, subok=True)
+        )
         raise PhysicsError(
             "Lowest frequency must be larger than the electron "
-            f"plasma frequency {ω_pe:.1e}, but min(ω) = {np.min(ω):.1e}",
+            f"plasma frequency {ω_pe_worst:.1e}, but min(ω) = {ω_worst:.1e}",
         )
 
     # Check that the parameters given fall within the Rayleigh-Jeans limit
     # hω << kT_e
-    rj_const = (
-        np.max(ω) * const.hbar.si / (2 * np.pi * u.rad * const.k_B.si * T_e)
-    ).to(u.dimensionless_unscaled)
+    rj_const = np.max(ω * const.hbar.si / (2 * np.pi * u.rad * const.k_B.si * T_e)).to(
+        u.dimensionless_unscaled
+    )
     if rj_const.value > 0.1:
         raise PhysicsError(
             "Rayleigh-Jeans limit not satisfied: "

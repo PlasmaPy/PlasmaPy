@@ -1,0 +1,4 @@
+Added support for an array of electron temperatures to
+`~plasmapy.formulary.radiation.thermal_bremsstrahlung`. The checks on the
+plasma frequency and the Rayleigh-Jeans limit now compare the corresponding
+elements of the arguments when they are arrays.
