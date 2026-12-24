@@ -147,6 +147,21 @@ from plasmapy.utils.decorators import validate_quantities
 from plasmapy.utils.exceptions import CouplingWarning, PhysicsError
 
 
+def _as_float(x):
+    """
+    Convert a dimensionless number to a `float`, or an array to an array of floats.
+
+    Using floats prevents overflow errors when exponentiating integers.
+    """
+    x = u.Quantity(x, u.dimensionless_unscaled).value
+    return float(x) if np.ndim(x) == 0 else x
+
+
+def _stack(*components: float | np.ndarray | u.Quantity) -> np.ndarray:
+    """Broadcast dimensionless components and stack them along a new first axis."""
+    return np.array(np.broadcast_arrays(*[_as_float(x) for x in components]))
+
+
 class ClassicalTransport:
     r"""
     Classical transport coefficients (e.g. Braginskii, 1965).
@@ -208,8 +223,9 @@ class ClassicalTransport:
         temperature gradient), while ``'cross'`` refers to the direction
         perpendicular to B and the gradient of temperature
         (:math:`B × ∇T`\ ). The option ``'all'`` will return a
-        `numpy.array` of all three, ``np.array((par, perp, cross))``.
-        Does not apply to viscosities.
+        `numpy.array` of all three, ``np.array((par, perp, cross))``,
+        with the components along the first axis. Does not apply to
+        viscosities.
 
     coulomb_log_ei : `float` or dimensionless `~astropy.units.Quantity`, optional
         Force a particular value to be used for the electron-ion Coulomb
@@ -287,6 +303,16 @@ class ClassicalTransport:
     variables necessary for calculation. It then provides all of the
     functionality as methods (please refer to their documentation).
 
+    The arguments ``T_e``, ``n_e``, ``T_i``, ``n_i``, ``B``,
+    ``coulomb_log_ei``, ``V_ei``, ``coulomb_log_ii``, ``V_ii``,
+    ``hall_e``, ``hall_i``, and ``theta`` can be scalars or arrays that
+    are broadcast together. Every transport coefficient has the resulting
+    shape. Coefficients with multiple components (the viscosities, and
+    the other coefficients when ``field_orientation`` is ``'all'``) have
+    an additional first axis for the components, so ``t.ion_viscosity[0]``
+    is the first component for all elements. The arguments ``ion``,
+    ``m_i``, ``Z``, and ``mu`` must be scalars.
+
     Examples
     --------
     >>> import astropy.units as u
@@ -305,6 +331,15 @@ class ClassicalTransport:
     >>> t.electron_viscosity
     <Quantity [5.822738...e-09, 5.820820...e-09, 5.820820...e-09, 0.000000...e+00,
                0.000000...e+00] Pa s>
+
+    Calculate the resistivity for multiple temperatures.
+
+    >>> T = [10, 20, 40] * u.eV
+    >>> t = ClassicalTransport(T, 1e18 / u.m**3, T, 1e18 / u.m**3, "p")
+    >>> t.resistivity
+    <Quantity [2.12328...e-05, 8.12171...e-06, 3.08881...e-06] Ohm m>
+    >>> t.ion_viscosity.shape
+    (5, 3)
     """
 
     @validate_quantities(
@@ -388,15 +423,15 @@ class ClassicalTransport:
                 method=coulomb_log_method,
             )
 
-        if self.coulomb_log_ei < 1:
+        if np.any(self.coulomb_log_ei < 1):
             # TODO: discuss whether this is not too strict  # noqa: FIX002
             raise PhysicsError(
-                f"Coulomb logarithm is {coulomb_log_ei} (below 1),"
+                f"Coulomb logarithm is {np.min(self.coulomb_log_ei)} (below 1),"
                 "this is probably not physical!",
             )
-        if self.coulomb_log_ei < 4:
+        if np.any(self.coulomb_log_ei < 4):
             warnings.warn(
-                f"Coulomb logarithm is {coulomb_log_ei},"
+                f"Coulomb logarithm is {np.min(self.coulomb_log_ei)},"
                 f" you might have strong coupling effects",
                 CouplingWarning,
                 stacklevel=2,
@@ -413,15 +448,15 @@ class ClassicalTransport:
                 method=coulomb_log_method,
             )
 
-        if self.coulomb_log_ii < 1:
+        if np.any(self.coulomb_log_ii < 1):
             # TODO: discuss whether this is not too strict  # noqa: FIX002
             raise PhysicsError(
-                f"Coulomb logarithm is {coulomb_log_ii} (below 1),"
+                f"Coulomb logarithm is {np.min(self.coulomb_log_ii)} (below 1),"
                 "this is probably not physical!",
             )
-        if self.coulomb_log_ii < 4:
+        if np.any(self.coulomb_log_ii < 4):
             warnings.warn(
-                f"Coulomb logarithm is {coulomb_log_ii},"
+                f"Coulomb logarithm is {np.min(self.coulomb_log_ii)},"
                 f" you might have strong coupling effects",
                 CouplingWarning,
                 stacklevel=2,
@@ -458,6 +493,57 @@ class ClassicalTransport:
         self.mu = 0 if mu is None else mu  # disable the JH special features by default
         # self.mu = m_e / self.m_i  # enable the JH special features
         self.theta = self.T_e / self.T_i if theta is None else theta
+
+        # Every transport coefficient has this shape, apart from the first
+        # axis of coefficients with multiple components.
+        self._shape = np.broadcast_shapes(
+            *(
+                np.shape(x)
+                for x in (T_e, n_e, T_i, n_i, B, V_ei, V_ii, self.theta)
+                if x is not None
+            ),
+            *(
+                np.shape(x)
+                for x in (
+                    self.coulomb_log_ei,
+                    self.coulomb_log_ii,
+                    self.hall_e,
+                    self.hall_i,
+                )
+            ),
+        )
+
+    def _broadcast(
+        self, coefficient, *, has_components: bool | None = None
+    ) -> np.ndarray:
+        """
+        Broadcast a dimensionless coefficient against the arguments.
+
+        If the coefficient has multiple components, then they are along
+        the first axis of the result.
+        """
+        if has_components is None:
+            has_components = (
+                self.field_orientation == "all" and np.ndim(coefficient) > 0
+            )
+        if not has_components:
+            return np.broadcast_to(_as_float(coefficient), self._shape)
+        return np.array(
+            [np.broadcast_to(_as_float(x), self._shape) for x in coefficient]
+        )
+
+    def _viscosity(self, eta_hat, common_factor, hall):
+        """
+        Calculate the five components of the viscosity.
+
+        The components are divided by powers of the Hall parameter, except
+        where the Hall parameter is zero.
+        """
+        eta = self._broadcast(eta_hat, has_components=True) * common_factor
+        hall = np.where(np.isclose(hall, 0, rtol=1e-8), 1, _as_float(hall))
+        eta[1:3] /= hall**2
+        eta[3:] /= hall
+        return eta
 
     @property
     @validate_quantities
@@ -510,7 +596,7 @@ class ClassicalTransport:
             self.V_ei,
         )
 
-        alpha = alpha_hat / (self.n_e * e**2 * tau_e / m_e)
+        alpha = self._broadcast(alpha_hat) / (self.n_e * e**2 * tau_e / m_e)
         return alpha
 
     @property
@@ -537,7 +623,7 @@ class ClassicalTransport:
             self.model,
             self.field_orientation,
         )
-        return u.Quantity(beta_hat)
+        return u.Quantity(self._broadcast(beta_hat))
 
     @property
     @validate_quantities
@@ -593,7 +679,9 @@ class ClassicalTransport:
             self.coulomb_log_ii,
             self.V_ii,
         )
-        kappa = kappa_hat * (self.n_i * k_B**2 * self.T_i * tau_i / self.m_i)
+        kappa = self._broadcast(kappa_hat) * (
+            self.n_i * k_B**2 * self.T_i * tau_i / self.m_i
+        )
         return kappa
 
     @property
@@ -662,7 +750,9 @@ class ClassicalTransport:
             self.coulomb_log_ei,
             self.V_ei,
         )
-        kappa = kappa_hat * (self.n_e * k_B**2 * self.T_e * tau_e / m_e)
+        kappa = self._broadcast(kappa_hat) * (
+            self.n_e * k_B**2 * self.T_e * tau_e / m_e
+        )
         return kappa
 
     @property
@@ -707,14 +797,7 @@ class ClassicalTransport:
             self.V_ii,
         )
         common_factor = self.n_i * k_B * self.T_i * tau_i
-        eta1 = np.array(eta_hat) * common_factor
-        if not np.isclose(self.hall_i, 0, rtol=1e-8):
-            eta1[1:3] /= self.hall_i**2
-            eta1[3:] /= self.hall_i
-        if eta1[0].unit == eta1[2].unit == eta1[4].unit:
-            unit_val = eta1[0].unit
-            eta = eta1.value * unit_val
-        return eta
+        return self._viscosity(eta_hat, common_factor, self.hall_i)
 
     @property
     @validate_quantities
@@ -758,37 +841,7 @@ class ClassicalTransport:
             self.V_ei,
         )
         common_factor = self.n_e * k_B * self.T_e * tau_e
-        if np.isclose(self.hall_e, 0, rtol=1e-8):
-            eta1 = (
-                eta_hat[0] * common_factor,
-                eta_hat[1] * common_factor,
-                eta_hat[2] * common_factor,
-                eta_hat[3] * common_factor,
-                eta_hat[4] * common_factor,
-            )
-        else:
-            eta1 = (
-                eta_hat[0] * common_factor,
-                eta_hat[1] * common_factor / self.hall_e**2,
-                eta_hat[2] * common_factor / self.hall_e**2,
-                eta_hat[3] * common_factor / self.hall_e,
-                eta_hat[4] * common_factor / self.hall_e,
-            )
-        if eta1[0].unit == eta1[2].unit == eta1[4].unit:
-            unit_val = eta1[0].unit
-            eta = (
-                np.array(
-                    (
-                        eta1[0].value,
-                        eta1[1].value,
-                        eta1[2].value,
-                        eta1[3].value,
-                        eta1[4].value,
-                    ),
-                )
-                * unit_val
-            )
-        return eta
+        return self._viscosity(eta_hat, common_factor, self.hall_e)
 
     @property
     def all_variables(self) -> dict:
@@ -1406,7 +1459,7 @@ def _nondim_tc_e_braginskii(hall, Z, field_orientation):
 
     # fixing overflow errors when exponentiating hall by making a float
     # instead of an int
-    hall = float(hall)
+    hall = _as_float(hall)
 
     delta_0 = [3.7703, 1.0465, 0.5814, 0.4106, 0.0961]
     delta_1 = [14.79, 10.80, 9.618, 9.055, 7.482]
@@ -1440,7 +1493,7 @@ def _nondim_tc_e_braginskii(hall, Z, field_orientation):
         kappa_cross = (
             gamma_1_doubleprime[Z_idx] * hall**3 + gamma_0_doubleprime[Z_idx] * hall
         ) / Delta
-        return np.array((kappa_par, kappa_perp, kappa_cross))
+        return _stack(kappa_par, kappa_perp, kappa_cross)
 
 
 def _nondim_tc_i_braginskii(hall, field_orientation):
@@ -1452,7 +1505,7 @@ def _nondim_tc_i_braginskii(hall, field_orientation):
     """
     # fixing overflow errors when exponentiating hall by making a float
     # instead of an int
-    hall = float(hall)
+    hall = _as_float(hall)
 
     if field_orientation in {"parallel", "par"}:
         kappa_par_coeff_0 = 3.906
@@ -1490,7 +1543,7 @@ def _nondim_tc_i_braginskii(hall, field_orientation):
         kappa_cross = (
             kappa_cross_coeff_3 * hall**3 + kappa_cross_coeff_1 * hall
         ) / Delta
-        return np.array((kappa_par, kappa_perp, kappa_cross))
+        return _stack(kappa_par, kappa_perp, kappa_cross)
 
 
 def _nondim_visc_e_braginskii(hall, Z):
@@ -1502,7 +1555,7 @@ def _nondim_visc_e_braginskii(hall, Z):
     """
     # fixing overflow errors when exponentiating hall by making a float
     # instead of an int
-    hall = float(hall)
+    hall = _as_float(hall)
     allowed_Z = [1]
     _check_Z(allowed_Z, Z)
     eta_prime_0 = 0.733
@@ -1527,7 +1580,7 @@ def _nondim_visc_e_braginskii(hall, Z):
 
     eta_4_e = f_eta_4(hall)
     eta_3_e = f_eta_4(2 * hall)
-    return np.array((eta_0_e, eta_1_e, eta_2_e, eta_3_e, eta_4_e))
+    return _stack(eta_0_e, eta_1_e, eta_2_e, eta_3_e, eta_4_e)
 
 
 def _nondim_visc_i_braginskii(hall):
@@ -1548,7 +1601,7 @@ def _nondim_visc_i_braginskii(hall):
 
     # fixing overflow errors when exponentiating hall by making a float
     # instead of an int
-    hall = float(hall)
+    hall = _as_float(hall)
 
     def f_eta_2(hall):
         Delta = hall**4 + delta_1 * hall**2 + delta_0
@@ -1563,7 +1616,7 @@ def _nondim_visc_i_braginskii(hall):
 
     eta_4_i = f_eta_4(hall)
     eta_3_i = f_eta_4(2 * hall)
-    return np.array((eta_0_i, eta_1_i, eta_2_i, eta_3_i, eta_4_i))
+    return _stack(eta_0_i, eta_1_i, eta_2_i, eta_3_i, eta_4_i)
 
 
 def _nondim_resist_braginskii(hall, Z, field_orientation):
@@ -1578,7 +1631,7 @@ def _nondim_resist_braginskii(hall, Z, field_orientation):
 
     # fixing overflow errors when exponentiating hall by making a float
     # instead of an int
-    hall = float(hall)
+    hall = _as_float(hall)
 
     #    alpha_0 = 0.5129
     delta_0 = [3.7703, 1.0465, 0.5814, 0.4106, 0.0961]
@@ -1613,7 +1666,7 @@ def _nondim_resist_braginskii(hall, Z, field_orientation):
         alpha_cross = (
             alpha_1_doubleprime[Z_idx] * hall**3 + alpha_0_doubleprime[Z_idx] * hall
         ) / Delta
-        return np.array((alpha_par, alpha_perp, alpha_cross))
+        return _stack(alpha_par, alpha_perp, alpha_cross)
 
 
 def _nondim_tec_braginskii(hall, Z, field_orientation):
@@ -1627,7 +1680,7 @@ def _nondim_tec_braginskii(hall, Z, field_orientation):
     Z_idx = _check_Z(allowed_Z, Z)
     # fixing overflow errors when exponentiating hall by making a float
     # instead of an int
-    hall = float(hall)
+    hall = _as_float(hall)
 
     delta_0 = [3.7703, 1.0465, 0.5814, 0.4106, 0.0961]
     delta_1 = [14.79, 10.80, 9.618, 9.055, 7.482]
@@ -1662,7 +1715,7 @@ def _nondim_tec_braginskii(hall, Z, field_orientation):
         beta_cross = (
             beta_1_doubleprime[Z_idx] * hall**3 + beta_0_doubleprime[Z_idx] * hall
         ) / Delta
-        return np.array((beta_par, beta_perp, beta_cross))
+        return _stack(beta_par, beta_perp, beta_cross)
 
 
 #
@@ -1682,7 +1735,7 @@ def _nondim_tc_e_ji_held(hall, Z, field_orientation):  # noqa: PLR0915
     Z_idx = _check_Z(allowed_Z, Z)
     # fixing overflow errors when exponentiating r by making a float
     # instead of an int
-    r = float(np.abs(Z * hall))
+    r = _as_float(np.abs(Z * hall))
 
     def f_kappa_par_e(Z):
         numerator = 13.5 * Z**2 + 54.4 * Z + 25.2
@@ -1794,7 +1847,7 @@ def _nondim_tc_e_ji_held(hall, Z, field_orientation):  # noqa: PLR0915
         return Z * kappa_cross
 
     if field_orientation == "all":
-        return np.array((Z * kappa_par, Z * kappa_perp, Z * kappa_cross))
+        return _stack(Z * kappa_par, Z * kappa_perp, Z * kappa_cross)
 
 
 def _nondim_resist_ji_held(hall, Z, field_orientation):
@@ -1809,7 +1862,7 @@ def _nondim_resist_ji_held(hall, Z, field_orientation):
     Z_idx = _check_Z(allowed_Z, Z)
     # fixing overflow errors when exponentiating r by making a float
     # instead of an int
-    r = float(np.abs(Z * hall))
+    r = _as_float(np.abs(Z * hall))
 
     def f_alpha_par_e(Z):
         numerator = Z ** (2 / 3)
@@ -1889,7 +1942,7 @@ def _nondim_resist_ji_held(hall, Z, field_orientation):
         return alpha_cross
 
     if field_orientation == "all":
-        return np.array((alpha_par, alpha_perp, alpha_cross))
+        return _stack(alpha_par, alpha_perp, alpha_cross)
 
 
 def _nondim_tec_ji_held(hall, Z, field_orientation):
@@ -1904,7 +1957,7 @@ def _nondim_tec_ji_held(hall, Z, field_orientation):
     Z_idx = _check_Z(allowed_Z, Z)
     # fixing overflow errors when exponentiating r by making a float
     # instead of an int
-    r = float(np.abs(Z * hall))
+    r = _as_float(np.abs(Z * hall))
 
     def f_beta_par_e(Z):
         numerator = Z ** (5 / 3)
@@ -1996,7 +2049,7 @@ def _nondim_tec_ji_held(hall, Z, field_orientation):
         return beta_cross
 
     if field_orientation == "all":
-        return np.array((beta_par, beta_perp, beta_cross))
+        return _stack(beta_par, beta_perp, beta_cross)
 
 
 def _nondim_visc_e_ji_held(hall, Z):
@@ -2011,7 +2064,7 @@ def _nondim_visc_e_ji_held(hall, Z):
     Z_idx = _check_Z(allowed_Z, Z)
     # fixing overflow errors when exponentiating r by making a float
     # instead of an int
-    r = float(np.abs(Z * hall))
+    r = _as_float(np.abs(Z * hall))
 
     def f_eta_0_e(Z):
         return 1 / (0.55 * Z + 0.083 * Z ** (1 / 3) + 0.732)
@@ -2098,7 +2151,7 @@ def _nondim_visc_e_ji_held(hall, Z):
 
     eta_3 = f_eta_4(Z_idx, 2 * r)
 
-    return np.array((eta_0, eta_1, eta_2, eta_3, eta_4))
+    return _stack(eta_0, eta_1, eta_2, eta_3, eta_4)
 
 
 def _nondim_tc_i_ji_held(hall, Z, mu, theta: float, field_orientation, K: int = 3):  # noqa: ANN202
@@ -2173,12 +2226,10 @@ def _nondim_tc_i_ji_held(hall, Z, mu, theta: float, field_orientation, K: int = 
         return kappa_cross_i / np.sqrt(2)
 
     if field_orientation == "all":
-        return np.array(
-            (
-                kappa_par_i / np.sqrt(2),
-                kappa_perp_i / np.sqrt(2),
-                kappa_cross_i / np.sqrt(2),
-            ),
+        return _stack(
+            kappa_par_i / np.sqrt(2),
+            kappa_perp_i / np.sqrt(2),
+            kappa_cross_i / np.sqrt(2),
         )
 
 
@@ -2286,12 +2337,10 @@ def _nondim_visc_i_ji_held(hall, Z, mu, theta: float, K: int = 3):  # noqa: ANN2
         eta_4_i = f_eta_4(r, zeta, Delta_perp_i2_24)
         eta_3_i = f_eta_4(r13, zeta, Delta_perp_i2_13)
 
-    return np.array(
-        (
-            eta_0_i / np.sqrt(2),
-            eta_1_i / np.sqrt(2),
-            eta_2_i / np.sqrt(2),
-            eta_3_i / np.sqrt(2),
-            eta_4_i / np.sqrt(2),
-        ),
+    return _stack(
+        eta_0_i / np.sqrt(2),
+        eta_1_i / np.sqrt(2),
+        eta_2_i / np.sqrt(2),
+        eta_3_i / np.sqrt(2),
+        eta_4_i / np.sqrt(2),
     )

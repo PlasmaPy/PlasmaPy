@@ -1,0 +1,4 @@
+Added support for arrays of temperatures, number densities, and magnetic fields
+to `~plasmapy.formulary.braginskii.ClassicalTransport` and the functions in
+`plasmapy.formulary.braginskii`. The arguments are broadcast together, and
+coefficients with multiple components have the components along the first axis.

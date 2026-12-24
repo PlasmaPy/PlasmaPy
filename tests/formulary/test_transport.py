@@ -1362,3 +1362,154 @@ def test_ClassicalTransport_uses_velocities_in_Coulomb_logarithms() -> None:
 
     assert not np.isclose(transport.coulomb_log_ei, default_transport.coulomb_log_ei)
     assert not np.isclose(transport.coulomb_log_ii, default_transport.coulomb_log_ii)
+
+
+_coefficients = [
+    "resistivity",
+    "thermoelectric_conductivity",
+    "electron_thermal_conductivity",
+    "ion_thermal_conductivity",
+    "electron_viscosity",
+    "ion_viscosity",
+]
+
+
+@pytest.mark.parametrize("field_orientation", ["par", "perp", "cross", "all"])
+@pytest.mark.parametrize("model", ["Braginskii", "Ji-Held"])
+@pytest.mark.parametrize(
+    ("T_e", "n_e", "T_i", "n_i", "B"),
+    [
+        # The Hall parameter is zero for only one element.
+        (100, 1e18, 150, 1e18, [0, 0.02, 3]),
+        # Three and five elements match the numbers of components.
+        ([50, 100, 200], [1e17, 1e18, 1e19], [60, 90, 150], [2e17, 2e18, 2e19], 0.02),
+        ([50, 100, 200, 300, 400], 1e18, 100, 1e18, 0.02),
+        (100, 1e18, [50, 100], 1e18, 0.02),
+        ([[50], [200]], [1e17, 1e18, 1e19], 100, 1e18, 0.02),
+        (100, 1e18, 150, [[1e17], [1e18]], [0, 0.02, 3]),
+    ],
+    ids=["B", "paired", "T_e", "T_i", "T_e and n_e", "n_i and B"],
+)
+def test_classical_transport_arrays(  # noqa: PLR0917
+    T_e, n_e, T_i, n_i, B, model, field_orientation
+) -> None:
+    """Test each element of the coefficients against the result for scalars."""
+    arguments = (T_e * u.eV, n_e / u.m**3, T_i * u.eV, n_i / u.m**3, B * u.T)
+    kwargs = {
+        "ion": "p+",
+        "model": model,
+        "field_orientation": field_orientation,
+        "mu": m_e / m_p,
+    }
+
+    result = ClassicalTransport(*arguments[:4], B=arguments[4], **kwargs)
+    arrays = np.broadcast_arrays(*arguments, subok=True)
+    shape = arrays[0].shape
+    scalars = {}
+    for index in np.ndindex(shape):
+        *plasma, B_element = (array[index] for array in arrays)
+        scalars[index] = ClassicalTransport(*plasma, B=B_element, **kwargs)
+
+    for name in _coefficients:
+        coefficient = getattr(result, name)
+        if name.endswith("viscosity"):
+            components = (5,)
+        else:
+            components = (3,) if field_orientation == "all" else ()
+        assert coefficient.shape == components + shape
+
+        for index, scalar in scalars.items():
+            assert_quantity_allclose(
+                coefficient[(..., *index)], getattr(scalar, name), rtol=1e-12
+            )
+
+
+@pytest.mark.parametrize(
+    ("coefficient", "field_orientation", "components"),
+    [
+        ("resistivity", "par", ()),
+        ("resistivity", "all", (2,)),
+        ("thermoelectric_conductivity", "all", ()),
+        ("electron_thermal_conductivity", "all", ()),
+    ],
+)
+def test_classical_transport_arrays_spitzer(
+    coefficient, field_orientation, components
+) -> None:
+    """
+    Test the Spitzer model with as many temperatures as components of the
+    resistivity.
+    """
+    T = [50, 200] * u.eV
+    n = 1e18 / u.m**3
+    kwargs = {"model": "Spitzer", "field_orientation": field_orientation}
+    result = getattr(ClassicalTransport(T, n, T, n, "p+", **kwargs), coefficient)
+    assert result.shape == (*components, 2)
+    for index in range(2):
+        transport = ClassicalTransport(T[index], n, T[index], n, "p+", **kwargs)
+        expected = getattr(transport, coefficient)
+        assert_quantity_allclose(result[..., index], expected, rtol=1e-12)
+
+
+def test_classical_transport_array_overrides() -> None:
+    """Test arrays for arguments that override calculated parameters."""
+    T = 100 * u.eV
+    n = 1e18 / u.m**3
+    overrides = {
+        "coulomb_log_ei": np.array([10, 12, 15]),
+        "coulomb_log_ii": np.array([11, 14, 18]),
+        "hall_e": np.array([0, 2, 30]),
+        "hall_i": np.array([0.5, 0, 7]),
+        "theta": np.array([0.5, 1.5, 3]),
+    }
+    kwargs = {"model": "Ji-Held", "field_orientation": "all", "mu": 0.01}
+    result = ClassicalTransport(T, n, T, n, "p+", **overrides, **kwargs)
+    for index in range(3):
+        scalars = {key: value[index] for key, value in overrides.items()}
+        expected = ClassicalTransport(T, n, T, n, "p+", **scalars, **kwargs)
+        for name in _coefficients:
+            assert_quantity_allclose(
+                getattr(result, name)[:, index], getattr(expected, name), rtol=1e-12
+            )
+
+
+@pytest.mark.parametrize(
+    "function",
+    [
+        resistivity,
+        thermoelectric_conductivity,
+        electron_thermal_conductivity,
+        ion_thermal_conductivity,
+        electron_viscosity,
+        ion_viscosity,
+    ],
+)
+def test_transport_function_arrays(function) -> None:
+    """Test arrays of temperatures and magnetic fields in the functions."""
+    T = [[50], [200]] * u.eV
+    B = [0, 0.02, 3] * u.T
+    n = 1e18 / u.m**3
+    result = function(T, n, T, n, "p+", B=B, field_orientation="perp")
+    for i, j in np.ndindex(2, 3):
+        expected = function(
+            T[i, 0], n, T[i, 0], n, "p+", B=B[j], field_orientation="perp"
+        )
+        assert_quantity_allclose(result[..., i, j], expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize("name", ["coulomb_log_ei", "coulomb_log_ii"])
+def test_coulomb_log_one_invalid_element(name) -> None:
+    """Test Coulomb logarithms for which only one element is too small."""
+    args = (100 * u.eV, 1e18 / u.m**3, 100 * u.eV, 1e18 / u.m**3, "p+")
+    with pytest.raises(PhysicsError, match=r"Coulomb logarithm is 0\.3"):
+        ClassicalTransport(*args, **{name: np.array([15, 0.3])})
+    with pytest.warns(CouplingWarning, match=r"Coulomb logarithm is 1\.3"):
+        ClassicalTransport(*args, **{name: np.array([15, 1.3])})
+
+
+def test_classical_transport_incompatible_shapes() -> None:
+    """Test that arguments that cannot be broadcast raise an exception."""
+    T = [50, 100] * u.eV
+    n = 1e18 / u.m**3
+    with pytest.raises(ValueError, match="broadcast"):
+        ClassicalTransport(T, n, T, n, "p+", B=[0, 0.02, 3] * u.T)
