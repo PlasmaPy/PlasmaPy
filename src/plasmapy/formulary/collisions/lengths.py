@@ -108,7 +108,7 @@ def impact_parameter_perp(
     n_e={"can_be_negative": False},
     V={"none_shall_pass": True},
 )
-def impact_parameter(  # noqa: ANN201, C901, PLR0917
+def impact_parameter(  # noqa: ANN201, PLR0917
     T: u.Quantity[u.K],
     n_e: u.Quantity[u.m**-3],
     species,
@@ -161,9 +161,10 @@ def impact_parameter(  # noqa: ANN201, C901, PLR0917
 
     Returns
     -------
-    bmin, bmax : `tuple` of floats
+    bmin, bmax : `tuple` of `~astropy.units.Quantity`
         The minimum and maximum impact parameters (distances) for a
-        Coulomb collision.
+        Coulomb collision in meters. Both have the shape that results
+        from broadcasting ``T``, ``n_e``, ``z_mean``, and ``V``.
 
     Raises
     ------
@@ -317,14 +318,10 @@ def impact_parameter(  # noqa: ANN201, C901, PLR0917
     else:
         raise ValueError(f"Method {method} not found!")
 
-    # ARRAY NOTES
-    # it could be that bmin and bmax have different sizes. If Te is a scalar,
-    # T and V will be scalar from _process_inputs, so bmin will scalar. However
-    # if n_e is an array, then bmax will be an array. if this is the case,
-    # we want to extend the scalar bmin to match the dimensions of bmax.
-    if bmin.size == 1 and bmax.size != 1:
-        bmin = bmin * np.ones(bmax.shape)
-
+    # bmin and bmax can have different shapes because bmin does not depend
+    # on n_e, and bmax does not depend on V. The conversions to meters copy
+    # the read-only views returned by numpy.broadcast_arrays.
+    bmin, bmax = np.broadcast_arrays(bmin, bmax, subok=True)
     return bmin.to(u.m), bmax.to(u.m)
 
 

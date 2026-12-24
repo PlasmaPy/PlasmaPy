@@ -1,6 +1,7 @@
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.collisions import coulomb, lengths
 from plasmapy.utils.exceptions import CouplingWarning, PhysicsWarning
@@ -268,4 +269,53 @@ class Test_mean_free_path:
             insert_some_nans,
             insert_all_nans,
             {},
+        )
+
+
+@pytest.mark.parametrize("method", ["classical", "ls_full_interp", "hls_max_interp"])
+@pytest.mark.parametrize(
+    ("T", "n_e", "V"),
+    [
+        (1e5 * u.K, 1e20 / u.m**3, 2e6 * u.m / u.s),
+        ([1e5, 1e6, 1e7] * u.K, 1e20 / u.m**3, np.nan * u.m / u.s),
+        (1e5 * u.K, [1e20, 1e22, 1e24] / u.m**3, np.nan * u.m / u.s),
+        (1e5 * u.K, 1e20 / u.m**3, [1e5, 1e6, 1e7] * u.m / u.s),
+        ([[1e5], [1e7]] * u.K, [1e20, 1e22, 1e24] / u.m**3, np.nan * u.m / u.s),
+    ],
+    ids=["scalars", "T", "n_e", "V", "T and n_e"],
+)
+@pytest.mark.filterwarnings("ignore::plasmapy.utils.exceptions.RelativityWarning")
+def test_impact_parameter_shapes(T, n_e, V, method) -> None:
+    """Test that ``bmin`` and ``bmax`` have the same shape and correct elements."""
+    species = ("e-", "p+")
+    bmin, bmax = lengths.impact_parameter(T, n_e, species, z_mean=2, V=V, method=method)
+
+    T, n_e, V = np.broadcast_arrays(T, n_e, V, subok=True)
+    assert bmin.shape == bmax.shape == T.shape
+    for index in np.ndindex(T.shape):
+        expected = lengths.impact_parameter(
+            T[index], n_e[index], species, z_mean=2, V=V[index], method=method
+        )
+        assert_quantity_allclose(bmin[index], expected[0], rtol=1e-12)
+        assert_quantity_allclose(bmax[index], expected[1], rtol=1e-12)
+
+
+def test_impact_parameter_writable() -> None:
+    """Test that changing an element does not change any other elements."""
+    _bmin, bmax = lengths.impact_parameter(1e5 * u.K, 1e20 / u.m**3, ("e-", "p+"))
+    result = lengths.impact_parameter(
+        1e5 * u.K, 1e20 / u.m**3, ("e-", "p+"), V=[1e5, 1e6, 1e7] * u.m / u.s
+    )[1]
+    result[0] = 5 * u.m
+    assert_quantity_allclose(result[1:], bmax, rtol=1e-12)
+
+
+def test_impact_parameter_incompatible_shapes() -> None:
+    """Test that arguments that cannot be broadcast raise an exception."""
+    with pytest.raises(ValueError, match="broadcast"):
+        lengths.impact_parameter(
+            1e5 * u.K,
+            [1e20, 1e22, 1e24] / u.m**3,
+            ("e-", "p+"),
+            V=[1e5, 1e6] * u.m / u.s,
         )
