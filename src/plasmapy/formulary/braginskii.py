@@ -218,11 +218,12 @@ class ClassicalTransport:
         be used.  Useful for comparing calculations.
 
     V_ei : `~astropy.units.Quantity`, optional
-       The relative velocity between particles.  Supplied to
-       `~plasmapy.formulary.collisions.coulomb.Coulomb_logarithm`
-       function, not otherwise used.  If not provided, thermal velocity
-       is assumed: :math:`μ V^2 \sim 2 k_B T` where :math:`μ` is the
-       reduced mass.
+       The typical relative speed between electrons and ions, which
+       should not be confused with a drift speed. Used to calculate the
+       Coulomb logarithm, the collision frequency, and the Hall
+       parameter, except for quantities that are provided as arguments.
+       If not provided, the thermal speed is assumed for each
+       calculation.
 
     coulomb_log_ii : `float` or dimensionless `~astropy.units.Quantity`, optional
         Force a particular value to be used for the ion-ion Coulomb
@@ -232,11 +233,11 @@ class ClassicalTransport:
         be used.  Useful for comparing calculations.
 
     V_ii : `~astropy.units.Quantity`, optional
-       The relative velocity between particles.  Supplied to
-       `~plasmapy.formulary.collisions.coulomb.Coulomb_logarithm`
-       function, not otherwise used. If not provided, thermal velocity
-       is assumed: :math:`μ V^2 \sim 2 k_B T` where :math`μ` is the
-       reduced mass.
+       The typical relative speed between ions, which should not be
+       confused with a drift speed. Used to calculate the Coulomb
+       logarithm, the collision frequency, and the Hall parameter,
+       except for quantities that are provided as arguments. If not
+       provided, the thermal speed is assumed for each calculation.
 
     hall_e : `float` or dimensionless `~astropy.units.Quantity`, optional
         Force a particular value to be used for the electron Hall
@@ -383,7 +384,7 @@ class ClassicalTransport:
                 T_e,
                 n_e,
                 (self.e_particle, self.ion),
-                V_ei,
+                V=V_ei,
                 method=coulomb_log_method,
             )
 
@@ -408,7 +409,7 @@ class ClassicalTransport:
                 T_i,
                 n_e,  # this is not a typo!
                 (self.ion, self.ion),
-                V_ii,
+                V=V_ii,
                 method=coulomb_log_method,
             )
 

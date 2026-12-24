@@ -1,0 +1,5 @@
+Changed `~plasmapy.formulary.dielectric.cold_plasma_permittivity_SDP` and
+`~plasmapy.formulary.dielectric.cold_plasma_permittivity_LRP` to raise a
+`ValueError` when ``species`` and ``n`` have different lengths. Previously,
+the extra species or densities were ignored. In
+addition, ``species`` can now be a single particle, such as ``"He+"``.
