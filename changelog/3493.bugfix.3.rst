@@ -1,0 +1,7 @@
+Fixed a bug where
+`~plasmapy.formulary.collisions.frequencies.fundamental_electron_collision_freq`
+and
+`~plasmapy.formulary.collisions.frequencies.fundamental_ion_collision_freq`
+replaced |nan| values in the array provided to ``V`` with thermal speeds,
+which changed the original array. When ``V`` contains |nan| values, it can
+now also be broadcast against the temperature.
