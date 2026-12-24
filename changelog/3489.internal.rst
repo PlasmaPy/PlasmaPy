@@ -1,2 +1,0 @@
-Enabled the ``RUF071`` (``os-path-commonprefix``) and ``PT019``
-(``pytest-fixture-parameter-without-value``) rules for ``ruff``.
