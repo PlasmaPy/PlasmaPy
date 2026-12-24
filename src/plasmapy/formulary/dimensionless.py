@@ -262,7 +262,9 @@ def beta(
     Parameters
     ----------
     T : `~astropy.units.Quantity`
-        The temperature of the plasma.
+        The temperature of the species described by ``n``, or the
+        shared temperature if ``n`` is the total number density, in
+        units convertible to kelvin or electron-volts.
 
     n : `~astropy.units.Quantity`
         The particle number density of the plasma. This may be
