@@ -276,6 +276,7 @@ lint.extend-select = [
   "RUF063",
   "RUF064",
   "RUF068",
+  "RUF071",
   "RUF100",
   "RUF101",
   "RUF102",
@@ -323,7 +324,6 @@ lint.ignore = [
   "PLR2004", # would need case-by-case evaluations
   "PT011",   # would require using match keyword argument
   "PT012",   # enable later?
-  "PT019",   # enable later?
   "PYI024",  # enable later?
   "Q001",    # handled by ruff format
   "Q002",    # handled by ruff format
