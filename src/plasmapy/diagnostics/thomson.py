@@ -364,13 +364,13 @@ def spectral_density(  # noqa: C901, PLR0912, PLR0915
         detector. The default, along with the default for ``probe_vec``,
         corresponds to a 90° scattering angle geometry.
 
-    instr_func : function
-
+    instr_func : function, |keyword-only|, optional
         A function representing the instrument function that takes a
         `~astropy.units.Quantity` of wavelengths (centered on zero)
         and returns the instrument point spread function. The
         resulting array will be convolved with the spectral density
-        function before it is returned.
+        function before it is returned. Defaults to no instrument
+        function.
 
     notch : (2,) or (N, 2) `~astropy.units.Quantity`, |keyword-only|, optional
         A pair of wavelengths in units convertible to meters which are the

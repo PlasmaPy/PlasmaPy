@@ -429,6 +429,8 @@ class _ParticleInput:
         Parameters
         ----------
         particle : Particle | CustomParticle
+            The particle to be checked against the categorization
+            criteria.
 
         Raises
         ------

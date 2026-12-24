@@ -348,7 +348,7 @@ class RelativisticBody:
     @property
     def particle(self) -> CustomParticle | Particle | ParticleList:
         """
-        Representation of the particle(s).
+        Representation of the particle or particles.
 
         Returns
         -------

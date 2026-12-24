@@ -197,6 +197,8 @@ lint.extend-select = [
   "C90",
   "COM",
   "D",
+  "D402",
+  "D417",
   # enable DOC rule set when it is no longer in preview
   "DTZ",
   "E",

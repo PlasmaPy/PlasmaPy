@@ -237,6 +237,11 @@ def swept_probe_analysis(  # noqa: ANN201, PLR0915, PLR0917
         integer representing the atomic number of an element; or a
         |Particle| instance.
 
+    bimaxwellian : `bool`, optional
+        If `True`, the exponential section will be fit assuming
+        bi-Maxwellian electron populations, as opposed to Maxwellian.
+        Default is `False`.
+
     visualize : `bool`, optional
         Can be used to plot the characteristic and the obtained parameters.
         Default is `False`.
