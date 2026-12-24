@@ -144,7 +144,19 @@ class Test_force_drift:
         assert drifts.vfd_ is drifts.force_drift
 
 
-@pytest.mark.parametrize("shape", [(3, 3), (4, 3), (2, 4, 3)])
+@pytest.mark.parametrize(
+    ("vector_shape", "B_shape"),
+    [
+        ((3, 3), (3, 3)),
+        ((4, 3), (4, 3)),
+        ((2, 4, 3), (2, 4, 3)),
+        ((3,), (3, 3)),
+        ((3, 3), (3,)),
+        ((3,), (4, 3)),
+        ((4, 3), (3,)),
+        ((2, 1, 3), (4, 3)),
+    ],
+)
 @pytest.mark.parametrize(
     ("drift", "vector_unit", "args"),
     [
@@ -153,18 +165,19 @@ class Test_force_drift:
         (drifts.diamagnetic_drift, u.Pa / u.m, (3.5 / u.m**3, 2.5 * u.C)),
     ],
 )
-def test_drift_with_different_magnetic_field_for_each_vector(
-    drift, vector_unit, args, shape
+def test_drift_of_multiple_vectors_matches_single_vectors(
+    drift, vector_unit, args, vector_shape, B_shape
 ) -> None:
-    """Test that each vector is divided by the square of its own magnetic field."""
+    """Test that results for multiple vectors match results for each pair of vectors."""
     rng = np.random.default_rng(42)
-    vectors = rng.uniform(1, 2, shape) * vector_unit
-    B = rng.uniform(1, 2, shape) * u.T
+    vectors = rng.uniform(1, 2, vector_shape) * vector_unit
+    B = rng.uniform(1, 2, B_shape) * u.T
 
     result = drift(vectors, B, *args)
 
-    assert result.shape == shape
-    for index in np.ndindex(shape[:-1]):
+    vectors, B = np.broadcast_arrays(vectors, B, subok=True)
+    assert result.shape == vectors.shape
+    for index in np.ndindex(vectors.shape[:-1]):
         expected = drift(vectors[index], B[index], *args)
         assert_quantity_allclose(result[index], expected, rtol=1e-12)
 
