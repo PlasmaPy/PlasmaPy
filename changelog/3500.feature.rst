@@ -1,0 +1,3 @@
+Enabled `~plasmapy.formulary.drifts.diamagnetic_drift` and
+`~plasmapy.formulary.drifts.force_drift` to accept arrays of number densities
+and charges with one value per vector.
