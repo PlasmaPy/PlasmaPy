@@ -1,0 +1,1 @@
+Fixed ``num`` type validation and the ``TypeError`` message in :meth:`~plasmapy.plasma.grids.AbstractGrid._make_grid`.
