@@ -1142,3 +1142,18 @@ def test_fast_nearest_neighbor_interpolate() -> None:
     result = grids._fast_nearest_neighbor_interpolate(pos, ax)
 
     np.testing.assert_allclose(expected, result, rtol=1e-5, atol=1e-8)
+
+
+@pytest.mark.parametrize(
+    ("bad_num", "expected_type"),
+    [
+        ("invalid", "str"),
+        (True, "bool"),
+        ([10, 10, 10.5], "list"),
+        ([10, True, 10], "list"),
+    ],
+)
+def test_grid_invalid_num_raises_type_error_with_num_type(bad_num, expected_type):
+    """Invalid `num` arguments should raise TypeError reporting the type of `num`."""
+    with pytest.raises(TypeError, match=f"argument `num`.*{expected_type}"):
+        grids.CartesianGrid(-1 * u.m, 1 * u.m, num=bad_num)
