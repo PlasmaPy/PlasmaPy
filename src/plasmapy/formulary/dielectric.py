@@ -18,6 +18,7 @@ import numpy as np
 from plasmapy.dispersion.dispersion_functions import plasma_dispersion_func_deriv
 from plasmapy.formulary.frequencies import gyrofrequency, plasma_frequency
 from plasmapy.formulary.speeds import thermal_speed
+from plasmapy.particles.decorators import particle_input
 from plasmapy.particles.particle_class import ParticleLike
 from plasmapy.particles.particle_collections import ParticleListLike
 from plasmapy.utils.decorators import (
@@ -43,6 +44,7 @@ RotatingTensorElements = namedtuple(
 """Output type for `~plasmapy.formulary.dielectric.cold_plasma_permittivity_LRP`."""
 
 
+@particle_input
 @validate_quantities(B={"can_be_negative": False}, omega={"can_be_negative": False})
 def cold_plasma_permittivity_SDP(
     B: u.Quantity[u.T],
@@ -84,6 +86,11 @@ def cold_plasma_permittivity_SDP(
 
     plasma : `~astropy.units.Quantity`
         The "plasma" dielectric tensor element, :math:`P`.
+
+    Raises
+    ------
+    `ValueError`
+        If ``species`` and ``n`` have different lengths.
 
     Notes
     -----
@@ -131,7 +138,7 @@ def cold_plasma_permittivity_SDP(
     """
     S, D, P = 1, 0, 1
 
-    for s, n_s in zip(species, n, strict=False):
+    for s, n_s in zip(species, n, strict=True):
         omega_c = gyrofrequency(B=B, particle=s, signed=True)
         omega_p = plasma_frequency(n=n_s, particle=s)
 
@@ -141,6 +148,7 @@ def cold_plasma_permittivity_SDP(
     return StixTensorElements(S, D, P)
 
 
+@particle_input
 @validate_quantities(B={"can_be_negative": False}, omega={"can_be_negative": False})
 def cold_plasma_permittivity_LRP(
     B: u.Quantity[u.T],
@@ -184,6 +192,11 @@ def cold_plasma_permittivity_LRP(
     plasma : `~astropy.units.Quantity`
         P ("Plasma") dielectric tensor element.
 
+    Raises
+    ------
+    `ValueError`
+        If ``species`` and ``n`` have different lengths.
+
     Notes
     -----
     In the rotating frame defined by
@@ -224,7 +237,7 @@ def cold_plasma_permittivity_LRP(
     """
     L, R, P = 1, 1, 1
 
-    for s, n_s in zip(species, n, strict=False):
+    for s, n_s in zip(species, n, strict=True):
         omega_c = gyrofrequency(B=B, particle=s, signed=True)
         omega_p = plasma_frequency(n=n_s, particle=s)
 
