@@ -91,6 +91,10 @@ def temp_ratio(  # noqa: ANN201, C901
         temperature. The default value is taken from
         :cite:t:`hellinger:2011`.
 
+    verbose : `bool`, |keyword-only|, default: `False`
+        If `True`, log the percentage of the calculations that have been
+        completed using the `logging` module at the ``INFO`` level.
+
     Returns
     -------
     theta : `float`

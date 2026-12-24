@@ -580,11 +580,8 @@ class AbstractGrid(ABC):
 
         Parameters
         ----------
-        grid{0,1,2} : `~astropy.units.Quantity` array, shape (n0, n1, n2)
-            Grids of coordinate positions.
-
-        **kwargs : `~astropy.units.Quantity` array, shape (n0, n1, n2)
-            Quantities defined on the grid.
+        pts0, pts1, pts2 : `~astropy.units.Quantity` array, shape (n0, n1, n2)
+            Grids of coordinate positions along each axis.
         """
         # Validate input
         if pts0.shape != pts1.shape or pts0.shape != pts2.shape:
@@ -725,6 +722,10 @@ class AbstractGrid(ABC):
             The number of points in each dimension. If a single integer is
             given, the same number of points will be used in each dimension.
             The default is 100.
+
+        units : optional
+            This argument is not used. The units of each dimension are
+            taken from ``start``.
 
         **kwargs : Additional arguments
             Any additional arguments will be passed directly to

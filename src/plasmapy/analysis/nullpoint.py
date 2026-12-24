@@ -582,14 +582,11 @@ def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0
 
     Parameters
     ----------
-    a1: float
-    b1: float
-    c1: float
-    d1: float
-    a2: float
-    b2: float
-    c2: float
-    d2: float
+    a1, b1, c1, d1 : float
+        The coefficients of the first equation.
+
+    a2, b2, c2, d2 : float
+        The coefficients of the second equation.
 
     Returns
     -------
@@ -1376,6 +1373,10 @@ def _classify_null_point(vspace, cell, loc):
         A grid cell, represented by a 1 by 3 array of integers, which
         correspond to a grid cell in the vector space.
 
+    loc: |array_like| of floats
+        The coordinates of the null point, as returned by
+        ``_locate_null_point``.
+
     Returns
     -------
     str
@@ -1598,6 +1599,13 @@ def uniform_null_point_find(  # noqa: ANN201, PLR0917
     precision: |array_like|, default: ``[0.05, 0.05, 0.05]``
         A 1 by 3 array containing the approximate precision values for
         each dimension, in the case where uniform arrays are being used.
+
+    maxiter: int, default: 500
+        The maximum iterations of the Newton-Raphson method.
+
+    err: float, default: ``1e-10``
+        The threshold/error that determines if convergence has occurred
+        using the Newton-Raphson method.
 
     Returns
     -------
