@@ -5,7 +5,7 @@ import warnings
 import astropy.units as u
 import numpy as np
 import pytest
-from astropy.constants import m_p
+from astropy.constants import c, e, m_p
 from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.lengths import (
@@ -18,6 +18,7 @@ from plasmapy.formulary.lengths import (
     rhoc_,
 )
 from plasmapy.formulary.speeds import thermal_speed
+from plasmapy.particles import Particle
 from plasmapy.particles.exceptions import InvalidParticleError
 from tests._helpers import assert_can_handle_nparray
 
@@ -125,12 +126,7 @@ class TestGyroradius:
             ((B_arr, "e-"), {"Vperp": V_arr, "T": T_i}, ValueError),
             ((B_arr, "e-"), {"Vperp": V, "T": T_nanarr}, ValueError),
             ((B_arr, "e-"), {"Vperp": V_nanarr, "T": T_i}, ValueError),
-            ((B_arr, "e-"), {"lorentzfactor": [3.0, 2.0]}, ValueError),
-            (
-                (B_arr, "e-"),
-                {"Vperp": [25, np.nan] * u.m / u.s, "lorentzfactor": [3.0, 2.0]},
-                ValueError,
-            ),
+            ((B_arr, "e-"), {"lorentzfactor": [3.0, 0.5]}, ValueError),
             (
                 (1 * u.T,),
                 {"particle": "e-", "lorentzfactor": 2.0, "relativistic": False},
@@ -459,3 +455,37 @@ def test_gyroradius_lorentzfactor_relativistic_false_broadcast_regression(
             lorentzfactor=lorentzfactor,
             relativistic=False,
         )
+
+
+@pytest.mark.parametrize(
+    ("particle", "lorentzfactor"),
+    [
+        ("e-", np.array([3.0, 2.0])),
+        ("e-", np.array([3, 2])),
+        ("e-", [3.0, 2.0] * u.dimensionless_unscaled),
+        ("e-", np.array([[3.0], [2.0], [1.5]])),
+        (["p+", "e-"], np.array([3.0, 2.0])),
+        (["p+", "e-"], np.array([[3.0], [2.0], [1.5]])),
+    ],
+)
+def test_gyroradius_array_of_lorentz_factors(particle, lorentzfactor) -> None:
+    r"""Test against :math:`m c \sqrt{γ^2 - 1} / |q| B`."""
+    B = [0.1, 0.2] * u.T
+    mass = u.Quantity([Particle(p).mass for p in np.atleast_1d(particle)])
+    expected = mass * c * np.sqrt(lorentzfactor**2 - 1) / (e.si * B)
+    result = gyroradius(B, particle, lorentzfactor=lorentzfactor)
+    assert_quantity_allclose(result, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"Vperp": [2e7, np.nan] * u.m / u.s}, {"T": [1e6, np.nan] * u.K}]
+)
+def test_gyroradius_lorentz_factor_for_missing_elements(kwargs) -> None:
+    """Test that velocities are found from Lorentz factors only where needed."""
+    result = gyroradius(0.2 * u.T, "e-", lorentzfactor=[np.nan, 2.0], **kwargs)
+    given = {name: value[0] for name, value in kwargs.items()}
+    expected = [
+        gyroradius(0.2 * u.T, "e-", **given),
+        gyroradius(0.2 * u.T, "e-", lorentzfactor=2.0),
+    ]
+    assert_quantity_allclose(result, u.Quantity(expected), rtol=1e-12)

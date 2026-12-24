@@ -1,0 +1,2 @@
+Enabled `~plasmapy.formulary.lengths.gyroradius` to accept an array for
+``lorentzfactor`` when neither ``Vperp`` nor ``T`` is provided.

@@ -280,13 +280,6 @@ def gyroradius(
             stacklevel=2,
         )
 
-    # Check if V and T are both missing at any position but lorentzfactor is not scalar
-    if np.any(~isfinite_Vperp & ~isfinite_T) and not np.isscalar(lorentzfactor_in):
-        raise ValueError(
-            "Inferring velocity(s) from more than one Lorentz "
-            "factor is not currently supported",
-        )
-
     # In the positions where Vperp is missing but T is given, calculate the thermal speed
     if np.any(isfinite_T):
         Vperp[isfinite_T] = speeds.thermal_speed(T[isfinite_T], particle=particle)
@@ -296,8 +289,8 @@ def gyroradius(
     if np.any(~isfinite_Vperp):
         Vperp[~isfinite_Vperp] = RelativisticBody(
             particle,
-            lorentz_factor=lorentzfactor_in,
-        ).velocity
+            lorentz_factor=np.where(isfinite_Vperp, np.nan, lorentzfactor),
+        ).velocity[~isfinite_Vperp]
 
     # Calculate the final lorentzfactor
     if relativistic:
