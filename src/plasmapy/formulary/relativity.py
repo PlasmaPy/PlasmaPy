@@ -528,7 +528,14 @@ class RelativisticBody:
                 return False
             self_value = getattr(self, attr)
             other_value = getattr(other, attr)
-            if self_value != other_value:
+
+            if attr == "particle":
+                if self_value != other_value:
+                    return False
+            # Use atleast_1d so that a scalar equals an array with one element.
+            elif not np.array_equal(
+                np.atleast_1d(self_value), np.atleast_1d(other_value)
+            ):
                 return False
         return True
 

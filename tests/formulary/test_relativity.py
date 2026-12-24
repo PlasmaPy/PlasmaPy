@@ -356,3 +356,25 @@ def test_relativistic_body_lorentz_factor_array_with_invalid_element() -> None:
     """Test that each element of the Lorentz factor must be at least one."""
     with pytest.raises(ValueError, match="must be ≥ 1"):
         RelativisticBody("p+", lorentz_factor=np.array([1.5, 0.5]))
+
+
+@pytest.mark.parametrize(
+    ("particle1", "V1", "particle2", "V2", "expected"),
+    [
+        ("p+", [1e7, 2e7], "p+", [1e7, 2e7], True),
+        ("p+", [1e7, 2e7], "p+", [1e7, 3e7], False),
+        ("p+", [1e7, 2e7], "D+", [1e7, 2e7], False),
+        ("p+", [1e7, 2e7], "p+", [1e7, 2e7, 3e7], False),
+        ("p+", [1e7, 1e7], "p+", 1e7, False),
+        ("p+", [1e7], "p+", 1e7, True),
+        (["p+", "e-"], [1e7, 2e7], ["p+", "e-"], [1e7, 2e7], True),
+        (["p+", "e-"], [1e7, 2e7], ["p+", "D+"], [1e7, 2e7], False),
+    ],
+)
+def test_relativistic_body_equality_with_arrays(
+    particle1, V1, particle2, V2, expected
+) -> None:
+    """Test that comparing bodies with arrays of velocities gives one boolean."""
+    body1 = RelativisticBody(particle1, V=V1 * u.m / u.s)
+    body2 = RelativisticBody(particle2, V=V2 * u.m / u.s)
+    assert (body1 == body2) is expected
