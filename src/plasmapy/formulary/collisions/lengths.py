@@ -6,6 +6,7 @@ __all__ = ["impact_parameter", "impact_parameter_perp", "mean_free_path"]
 import astropy.units as u
 import numpy as np
 from astropy.constants.si import eps0, hbar
+from numpy.typing import NDArray
 
 from plasmapy.formulary.collisions import frequencies, misc
 from plasmapy.formulary.lengths import Debye_length
@@ -112,7 +113,7 @@ def impact_parameter(  # noqa: ANN201, C901, PLR0917
     T: u.Quantity[u.K],
     n_e: u.Quantity[u.m**-3],
     species,
-    z_mean: float = np.nan,
+    z_mean: float | NDArray[np.floating] = np.nan,
     V: u.Quantity[u.m / u.s] = np.nan * u.m / u.s,
     method: str = "classical",
 ):
@@ -134,7 +135,7 @@ def impact_parameter(  # noqa: ANN201, C901, PLR0917
         A tuple containing string representations of the test particle
         (listed first) and the target particle (listed second).
 
-    z_mean : `~astropy.units.Quantity`, optional
+    z_mean : `float` or `~numpy.ndarray`, optional
         The average ionization (arithmetic mean) of a plasma for which a
         macroscopic description is valid. This parameter is used to
         compute the average ion density (given the average ionization
@@ -239,7 +240,7 @@ def impact_parameter(  # noqa: ANN201, C901, PLR0917
         "GMS-5",
         "hls_full_interp",
         "GMS-6",
-    } and np.isnan(z_mean):
+    } and np.any(np.isnan(z_mean)):
         raise ValueError(
             'Must provide a z_mean for "ls_full_interp", '
             '"hls_max_interp", and "hls_full_interp" methods.',
@@ -336,7 +337,7 @@ def mean_free_path(  # noqa: PLR0917
     T: u.Quantity[u.K],
     n_e: u.Quantity[u.m**-3],
     species,
-    z_mean: float = np.nan,
+    z_mean: float | NDArray[np.floating] = np.nan,
     V: u.Quantity[u.m / u.s] = np.nan * u.m / u.s,
     method: str = "classical",
 ) -> u.Quantity[u.m]:
@@ -358,7 +359,7 @@ def mean_free_path(  # noqa: PLR0917
         A tuple containing string representations of the test particle
         (listed first) and the target particle (listed second).
 
-    z_mean : `~astropy.units.Quantity`, optional
+    z_mean : `float` or `~numpy.ndarray`, optional
         The average ionization (arithmetic mean) of a plasma for which a
         macroscopic description is valid. This parameter is used to
         compute the average ion density (given the average ionization

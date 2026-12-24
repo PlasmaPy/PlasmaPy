@@ -23,6 +23,7 @@ from typing import Literal
 
 import astropy.units as u
 import numpy as np
+from numpy.typing import NDArray
 
 from plasmapy import particles
 from plasmapy.formulary.collisions import lengths
@@ -39,7 +40,7 @@ def Coulomb_logarithm(  # noqa: ANN201, PLR0917
     T: u.Quantity[u.K],
     n_e: u.Quantity[u.m**-3],
     species: (particles.Particle, particles.Particle),
-    z_mean: float = np.nan,
+    z_mean: float | NDArray[np.floating] = np.nan,
     V: u.Quantity[u.m / u.s] = np.nan * u.m / u.s,
     method: Literal[
         "classical",
@@ -75,7 +76,7 @@ def Coulomb_logarithm(  # noqa: ANN201, PLR0917
         A tuple containing string representations of the test particle
         (listed first) and the target particle (listed second).
 
-    z_mean : float, optional
+    z_mean : `float` or `~numpy.ndarray`, optional
         The average ionization (arithmetic mean) of a plasma for which a
         macroscopic description is valid. This parameter is used to
         compute the average ion density (given the average ionization

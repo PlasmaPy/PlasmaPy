@@ -1,7 +1,15 @@
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.tests.helper import assert_quantity_allclose
 
+from plasmapy.formulary.collisions.coulomb import Coulomb_logarithm
+from plasmapy.formulary.collisions.dimensionless import (
+    Knudsen_number,
+    coupling_parameter,
+)
+from plasmapy.formulary.collisions.frequencies import collision_frequency
+from plasmapy.formulary.collisions.lengths import impact_parameter, mean_free_path
 from plasmapy.formulary.collisions.misc import (
     Bethe_stopping,
     Spitzer_resistivity,
@@ -221,3 +229,68 @@ class Test_mobility:
     def test_handle_nparrays(self, insert_some_nans, insert_all_nans) -> None:
         """Test for ability to handle numpy array quantities"""
         assert_can_handle_nparray(mobility, insert_some_nans, insert_all_nans, {})
+
+
+_T = 1e6 * u.K
+_n = 1e20 * u.m**-3
+_species = ("e-", "He-4 2+")
+
+
+@pytest.mark.parametrize("method", ["classical", "hls_full_interp"])
+@pytest.mark.parametrize(
+    "function",
+    [
+        lambda **kwargs: impact_parameter(_T, _n, _species, **kwargs)[1],
+        lambda **kwargs: Coulomb_logarithm(_T, _n, _species, **kwargs),
+        lambda **kwargs: coupling_parameter(
+            _T, _n, _species, **{**kwargs, "method": "classical"}
+        ),
+        lambda **kwargs: collision_frequency(_T, _n, _species, **kwargs),
+        lambda **kwargs: mean_free_path(_T, _n, _species, **kwargs),
+        lambda **kwargs: Knudsen_number(2 * u.m, _T, _n, _species, **kwargs),
+        lambda **kwargs: mobility(_T, _n, _species, **kwargs),
+        lambda **kwargs: Spitzer_resistivity(_T, _n, _species, **kwargs),
+    ],
+    ids=[
+        "impact_parameter",
+        "Coulomb_logarithm",
+        "coupling_parameter",
+        "collision_frequency",
+        "mean_free_path",
+        "Knudsen_number",
+        "mobility",
+        "Spitzer_resistivity",
+    ],
+)
+def test_array_of_z_mean(function, method) -> None:
+    """Test that results for arrays of ``z_mean`` match results for scalars."""
+    z_mean = np.array([[1.2, 1.7, 1.9], [0.5, 1.5, 2.0]])
+    result = np.broadcast_to(
+        function(z_mean=z_mean, method=method), z_mean.shape, subok=True
+    )
+    for index in np.ndindex(z_mean.shape):
+        expected = function(z_mean=z_mean[index], method=method)
+        assert_quantity_allclose(result[index], expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "function", [coupling_parameter, mobility, Spitzer_resistivity]
+)
+def test_array_of_z_mean_with_missing_elements(function) -> None:
+    """Test that the default is used only for elements of ``z_mean`` that are NaN."""
+    result = function(_T, _n, _species, z_mean=np.array([1.2, np.nan]))
+    assert_quantity_allclose(
+        result[0], function(_T, _n, _species, z_mean=1.2), rtol=1e-12
+    )
+    assert_quantity_allclose(result[1], function(_T, _n, _species), rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "method", ["ls_full_interp", "hls_max_interp", "hls_full_interp"]
+)
+def test_required_z_mean_with_missing_elements(method) -> None:
+    """Test that methods that need ``z_mean`` need every element of it."""
+    with pytest.raises(ValueError, match="Must provide a z_mean"):
+        impact_parameter(
+            _T, _n, _species, z_mean=np.array([1.2, np.nan]), method=method
+        )
