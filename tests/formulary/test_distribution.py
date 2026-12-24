@@ -1565,3 +1565,46 @@ def test_kappa_velocity_3D_large_kappa(kappa: float) -> None:
     )
     actual = kappa_velocity_3D(vx, vy, vz, T=T, kappa=kappa, particle="e-")
     assert_quantity_allclose(actual, expected, rtol=_large_kappa_rtol(kappa))
+
+
+_SPEEDS = [2e5, 5e5] * u.m / u.s
+
+
+@pytest.mark.parametrize("units", ["units", "unitless"])
+@pytest.mark.parametrize(
+    ("distribution", "ndim", "kwargs"),
+    [
+        (Maxwellian_1D, 1, {}),
+        (Maxwellian_velocity_2D, 2, {}),
+        (Maxwellian_velocity_3D, 3, {}),
+        (Maxwellian_speed_1D, 1, {}),
+        (Maxwellian_speed_2D, 1, {}),
+        (Maxwellian_speed_3D, 1, {}),
+        (kappa_velocity_1D, 1, {"kappa": 4}),
+        (kappa_velocity_3D, 3, {"kappa": 4}),
+    ],
+)
+def test_array_of_thermal_speeds(distribution, ndim, kwargs, units) -> None:
+    """Test that providing thermal speeds matches providing temperatures."""
+    T = [2e4, 3e4] * u.K
+    if "kappa" in kwargs:
+        vTh = kappa_thermal_speed(T, kwargs["kappa"], "e-")
+    else:
+        vTh = thermal_speed(T, "e-")
+    v = _SPEEDS
+    if units == "unitless":
+        v, T, vTh = v.value, T.value, vTh.value
+    args = [v] * ndim
+    result = distribution(*args, T=T, particle="e-", vTh=vTh, units=units, **kwargs)
+    expected = distribution(*args, T=T, particle="e-", units=units, **kwargs)
+    assert_quantity_allclose(result, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize("distribution", [Maxwellian_speed_2D, Maxwellian_speed_3D])
+def test_array_of_drift_speeds(distribution) -> None:
+    """Test that drift speeds may be an array only if every element is zero."""
+    kwargs = {"v": _SPEEDS, "T": 3e4 * u.K, "particle": "e-"}
+    result = distribution(**kwargs, v_drift=[0, 0] * u.m / u.s)
+    assert_quantity_allclose(result, distribution(**kwargs), rtol=1e-12)
+    with pytest.raises(NotImplementedError):
+        distribution(**kwargs, v_drift=[0, 10] * u.m / u.s)

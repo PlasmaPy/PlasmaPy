@@ -1,0 +1,2 @@
+Enabled the functions in `plasmapy.formulary.distribution` to accept arrays for
+``vTh``.

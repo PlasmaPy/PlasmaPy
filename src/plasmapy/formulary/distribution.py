@@ -158,11 +158,11 @@ def Maxwellian_1D(  # noqa: ANN201, PLR0917
         v_drift = _v_drift_conversion(v_drift)
         # convert temperature to kelvin
         T = T.to_value(u.K, equivalencies=u.temperature_energy())
-        if not np.isnan(vTh):
+        if not np.all(np.isnan(vTh)):
             # check units of thermal velocity
             vTh = vTh.to_value(SPEED_UNITS)
 
-    if np.isnan(vTh):
+    if np.all(np.isnan(vTh)):
         # get thermal speed
         vTh = thermal_speed(
             T << u.K,
@@ -309,11 +309,11 @@ def Maxwellian_velocity_2D(  # noqa: ANN201, PLR0917
 
         # convert temperature to kelvin
         T = T.to_value(u.K, equivalencies=u.temperature_energy())
-        if not np.isnan(vTh):
+        if not np.all(np.isnan(vTh)):
             # check units of thermal velocity
             vTh = vTh.to_value(SPEED_UNITS)
 
-    if np.isnan(vTh):
+    if np.all(np.isnan(vTh)):
         # get thermal speed
         vTh = thermal_speed(
             T << u.K,
@@ -475,11 +475,11 @@ def Maxwellian_velocity_3D(  # noqa: ANN201, PLR0917
         vz_drift = _v_drift_conversion(vz_drift)
         # convert temperature to kelvin
         T = T.to_value(u.K, equivalencies=u.temperature_energy())
-        if not np.isnan(vTh):
+        if not np.all(np.isnan(vTh)):
             # check units of thermal velocity
             vTh = vTh.to_value(SPEED_UNITS)
 
-    if np.isnan(vTh):
+    if np.all(np.isnan(vTh)):
         # get thermal velocity and thermal velocity squared
         vTh = thermal_speed(
             T << u.K,
@@ -602,11 +602,11 @@ def Maxwellian_speed_1D(  # noqa: ANN201, PLR0917
         v_drift = _v_drift_conversion(v_drift)
         # convert temperature to kelvin
         T = T.to_value(u.K, equivalencies=u.temperature_energy())
-        if not np.isnan(vTh):
+        if not np.all(np.isnan(vTh)):
             # check units of thermal velocity
             vTh = vTh.to_value(SPEED_UNITS)
 
-    if np.isnan(vTh):
+    if np.all(np.isnan(vTh)):
         # get thermal velocity and thermal velocity squared
         vTh = thermal_speed(
             T << u.K,
@@ -725,7 +725,7 @@ def Maxwellian_speed_2D(  # noqa: ANN201, PLR0917
     >>> Maxwellian_speed_2D(v=v, T=30000 * u.K, particle="e-", v_drift=0 * u.m / u.s)
     <Quantity 2.199...e-12 s / m>
     """
-    if v_drift != 0:
+    if np.any(v_drift != 0):
         raise NotImplementedError("Non-zero drift speed is work in progress.")
     if units == "units":
         # unit checks and conversions
@@ -736,11 +736,11 @@ def Maxwellian_speed_2D(  # noqa: ANN201, PLR0917
         v_drift = _v_drift_conversion(v_drift)
         # convert temperature to kelvin
         T = T.to_value(u.K, equivalencies=u.temperature_energy())
-        if not np.isnan(vTh):
+        if not np.all(np.isnan(vTh)):
             # check units of thermal velocity
             vTh = vTh.to_value(SPEED_UNITS)
 
-    if np.isnan(vTh):
+    if np.all(np.isnan(vTh)):
         # get thermal velocity and thermal velocity squared
         vTh = thermal_speed(
             T << u.K,
@@ -860,7 +860,7 @@ def Maxwellian_speed_3D(  # noqa: ANN201, PLR0917
     >>> Maxwellian_speed_3D(v=v, T=30000 * u.K, particle="e-", v_drift=0 * u.m / u.s)
     <Quantity 2.60235...e-18 s / m>
     """
-    if v_drift != 0:
+    if np.any(v_drift != 0):
         raise NotImplementedError("Non-zero drift speed is work in progress.")
     if units == "units":
         # unit checks and conversions
@@ -871,11 +871,11 @@ def Maxwellian_speed_3D(  # noqa: ANN201, PLR0917
         v_drift = _v_drift_conversion(v_drift)
         # convert temperature to kelvin
         T = T.to_value(u.K, equivalencies=u.temperature_energy())
-        if not np.isnan(vTh):
+        if not np.all(np.isnan(vTh)):
             # check units of thermal velocity
             vTh = vTh.to_value(SPEED_UNITS)
 
-    if np.isnan(vTh):
+    if np.all(np.isnan(vTh)):
         # get thermal velocity and thermal velocity squared
         vTh = thermal_speed(
             T << u.K,
@@ -1027,11 +1027,11 @@ def kappa_velocity_1D(  # noqa: ANN201, PLR0917
 
         # convert temperature to kelvin
         T = T.to_value(u.K, equivalencies=u.temperature_energy())
-        if not np.isnan(vTh):
+        if not np.all(np.isnan(vTh)):
             # check units of thermal velocity
             vTh = vTh.to_value(SPEED_UNITS)
 
-    if np.isnan(vTh):
+    if np.all(np.isnan(vTh)):
         # get thermal velocity and thermal velocity squared
         vTh = kappa_thermal_speed(T << u.K, kappa, particle=particle).to_value(
             SPEED_UNITS,
@@ -1212,11 +1212,11 @@ def kappa_velocity_3D(  # noqa: ANN201, PLR0917
         vz_drift = _v_drift_conversion(vz_drift)
         # convert temperature to kelvin
         T = T.to_value(u.K, equivalencies=u.temperature_energy())
-        if not np.isnan(vTh):
+        if not np.all(np.isnan(vTh)):
             # check units of thermal velocity
             vTh = vTh.to_value(SPEED_UNITS)
 
-    if np.isnan(vTh):
+    if np.all(np.isnan(vTh)):
         # get thermal velocity and thermal velocity squared
         vTh = kappa_thermal_speed(T << u.K, kappa, particle=particle).to_value(
             SPEED_UNITS,
