@@ -427,7 +427,10 @@ def test_aliases(alias, parent) -> None:
     assert alias is parent
 
 
-def test_gyroradius_lorentzfactor_relativistic_false_broadcast_regression() -> None:
+@pytest.mark.parametrize("lorentzfactor", [2.0, np.inf])
+def test_gyroradius_lorentzfactor_relativistic_false_broadcast_regression(
+    lorentzfactor,
+) -> None:
     """
     Regression test for a bug where lorentzfactor is broadcast to an array, and
     then checked using `not np.isnan(lorentzfactor)`, which raises NumPy's
@@ -448,6 +451,6 @@ def test_gyroradius_lorentzfactor_relativistic_false_broadcast_regression() -> N
                 "e-",
                 "e-",
             ],  # forces broadcasting -> lorentzfactor becomes an array
-            lorentzfactor=2.0,
+            lorentzfactor=lorentzfactor,
             relativistic=False,
         )
