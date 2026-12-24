@@ -145,8 +145,7 @@ class IonicLevel:
             else:
                 if out_of_range:
                     raise ValueError("The ionic fraction must be between 0 and 1.")
-                else:
-                    self._ionic_fraction = ionfrac
+                self._ionic_fraction = ionfrac
 
     @property
     def number_density(self) -> u.Quantity[u.m**-3]:

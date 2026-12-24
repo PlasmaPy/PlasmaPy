@@ -644,7 +644,7 @@ class CheckUnits(CheckBase):
                     msg += f"argument {param.name} "
                 msg += f"of function {self.f.__name__}()."
                 raise ValueError(msg)
-            elif _units is None:
+            if _units is None:
                 _units = _units_anno
                 _units_are_from_anno = True
                 _units_anno = None
@@ -861,8 +861,7 @@ class CheckUnits(CheckBase):
         if arg is None:
             if arg_checks["none_shall_pass"]:
                 return arg, None, None, None
-            else:
-                return None, None, None, ValueError(f"{valueerror_msg} Nones")
+            return None, None, None, ValueError(f"{valueerror_msg} Nones")
 
         # check units
         in_acceptable_units = []
@@ -1404,12 +1403,12 @@ def _check_relativistic(
 
     if beta == np.inf:
         raise RelativityError(f"{funcname} is yielding an infinite velocity.")
-    elif beta >= 1:
+    if beta >= 1:
         raise RelativityError(
             f"{funcname} is yielding a velocity that is {round(beta, 3)} "
             f"times the speed of light.",
         )
-    elif beta >= betafrac:
+    if beta >= betafrac:
         warnings.warn(
             f"{funcname} is yielding a velocity that is "
             f"{round(beta * 100, 3)}% of the speed of "

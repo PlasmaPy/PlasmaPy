@@ -197,7 +197,7 @@ def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
             "Argument 'k' needs to be a single valued or 1D array "
             f"astropy Quantity, instead got array of shape {k.shape}.",
         )
-    elif np.isscalar(k):
+    if np.isscalar(k):
         k = np.array([k])
     if np.any(k <= 0):
         raise ValueError("Argument 'k' can not be negative a or have negative values.")
@@ -209,7 +209,7 @@ def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
             "Argument 'theta' needs to be a single valued or 1D array "
             f"astropy Quantity, instead got array of shape {theta.shape}.",
         )
-    elif np.isscalar(theta):
+    if np.isscalar(theta):
         theta = np.array([theta])
 
     Z = ion.charge_number

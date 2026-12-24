@@ -201,7 +201,7 @@ class AbstractGrid(ABC):
                     raise KeyError(
                         f"{rq} is not specified for the provided grid but is required.",
                     )
-                elif rq not in self.recognized_quantities():
+                if rq not in self.recognized_quantities():
                     raise KeyError(
                         f"{rq} is not a recognized key, and "
                         "so cannot be automatically assumed "
@@ -391,10 +391,9 @@ class AbstractGrid(ABC):
         """
         if self.units[0] == self.units[1] == self.units[2]:
             return self.units[0]
-        else:
-            raise ValueError(
-                f"Array dimensions do not all have the same units: {self.units}",
-            )
+        raise ValueError(
+            f"Array dimensions do not all have the same units: {self.units}",
+        )
 
     # *************************************************************************
     # 1D axes and step sizes (valid only for uniform grids)

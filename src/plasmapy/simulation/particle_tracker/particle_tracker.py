@@ -261,10 +261,9 @@ class ParticleTracker:
             return [
                 grids,
             ]
-        elif isinstance(grids, collections.abc.Iterable):
+        if isinstance(grids, collections.abc.Iterable):
             return grids
-        else:
-            return None
+        return None
 
     def _set_time_step_attributes(
         self,
@@ -356,7 +355,7 @@ class ParticleTracker:
                 "Please revert to PlasmaPy version 2023.5.1 to use this version of ParticleTracker.",
             )
         # The constructor did not recognize the provided grid object
-        elif self.grids is None:
+        if self.grids is None:
             raise TypeError("Type of argument `grids` not recognized.")
 
         if not isinstance(termination_condition, AbstractTerminationCondition):
@@ -423,8 +422,7 @@ class ParticleTracker:
                 " of particles "
                 f"({x.shape[0]} and {v.shape[0]} respectively).",
             )
-        else:
-            self.num_particles: int = x.shape[0]
+        self.num_particles: int = x.shape[0]
 
         self.x = x.to(u.m).value
         self.v = v.to(u.m / u.s).value

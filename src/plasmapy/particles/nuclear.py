@@ -283,7 +283,7 @@ def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002
 
         if not isinstance(reaction, str):
             raise TypeError(input_err_msg)
-        elif "->" not in reaction:
+        if "->" not in reaction:
             raise ParticleError(
                 f"The reaction '{reaction}' is missing a '->'"
                 " or '-->' between the reactants and products.",

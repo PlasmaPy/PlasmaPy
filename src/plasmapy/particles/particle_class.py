@@ -1094,11 +1094,10 @@ class Particle(AbstractPhysicalParticle):
         """
         if self.symbol in _special_particles.antiparticles:
             return Particle(_special_particles.antiparticles[self.symbol])  # ty:ignore[invalid-explicit-return]
-        else:
-            raise ParticleError(
-                "The unary operator can only be used for elementary "
-                "particles and antiparticles.",
-            )
+        raise ParticleError(
+            "The unary operator can only be used for elementary "
+            "particles and antiparticles.",
+        )
 
     @property
     def element(self) -> str | None:
@@ -1242,12 +1241,12 @@ class Particle(AbstractPhysicalParticle):
         """
         if not self.element:
             raise InvalidElementError(_category_errmsg(self.symbol, "element"))
-        elif not self.isotope:
+        if not self.isotope:
             raise InvalidIsotopeError(_category_errmsg(self, "isotope"))
 
         if self.isotope == "D":
             return "deuterium"
-        elif self.isotope == "T":
+        if self.isotope == "T":
             return "tritium"
 
         return f"{self.element_name}-{self.mass_number}"
@@ -1409,11 +1408,11 @@ class Particle(AbstractPhysicalParticle):
         """
         if self.isotope == "H-1":
             return const.m_p
-        elif self.isotope == "D":
+        if self.isotope == "D":
             return _special_particles.special_ion_masses["D 1+"].copy()
-        elif self.isotope == "T":
+        if self.isotope == "T":
             return _special_particles.special_ion_masses["T 1+"].copy()
-        elif self.symbol == "n":
+        if self.symbol == "n":
             return const.m_n
 
         if not self.isotope:
@@ -1579,10 +1578,9 @@ class Particle(AbstractPhysicalParticle):
         """
         if self.symbol == "n":
             return 1
-        elif self.isotope:
+        if self.isotope:
             return self.mass_number - self.atomic_number
-        else:
-            raise InvalidIsotopeError(_category_errmsg(self, "isotope"))
+        raise InvalidIsotopeError(_category_errmsg(self, "isotope"))
 
     @property
     def electron_number(self) -> int:
@@ -1606,10 +1604,9 @@ class Particle(AbstractPhysicalParticle):
         """
         if self.symbol == "e-":
             return 1
-        elif self.ionic_symbol:
+        if self.ionic_symbol:
             return self.atomic_number - self.charge_number
-        else:
-            raise InvalidIonError(_category_errmsg(self, "ion"))
+        raise InvalidIonError(_category_errmsg(self, "ion"))
 
     @property
     def isotopic_abundance(self) -> float:
@@ -1783,8 +1780,7 @@ class Particle(AbstractPhysicalParticle):
         """
         if self.element:
             return copy.copy(self._attributes["periodic table"])
-        else:
-            raise InvalidElementError(_category_errmsg(self.symbol, "element"))
+        raise InvalidElementError(_category_errmsg(self.symbol, "element"))
 
     @property
     def categories(self) -> set[str]:
@@ -1902,8 +1898,7 @@ class Particle(AbstractPhysicalParticle):
             if inplace:
                 self.__init__(self.nucleus.symbol)
                 return None
-            else:
-                return self.nucleus
+            return self.nucleus
         assumed_charge_number = (
             self.charge_number
             if self.is_category(any_of={"charged", "uncharged"})
@@ -1926,8 +1921,7 @@ class Particle(AbstractPhysicalParticle):
         if inplace:
             self.__init__(base_particle, Z=new_charge_number)
             return None
-        else:
-            return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
+        return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
 
     def recombine(self, n: int = 1, inplace: bool = False) -> Self | None:  # noqa: FBT001, FBT002
         """
@@ -1999,8 +1993,7 @@ class Particle(AbstractPhysicalParticle):
         if inplace:
             self.__init__(base_particle, Z=new_charge_number)
             return None
-        else:
-            return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
+        return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
 
     @property
     def ionization_energy(self) -> u.Quantity:
@@ -2185,12 +2178,12 @@ class DimensionlessParticle(AbstractParticle):
 
         if obj is None or np.isnan(obj):
             return np.nan  # ty:ignore[invalid-explicit-return]
-        elif np.isinf(obj):
+        if np.isinf(obj):
             return obj
-        elif isinstance(obj, bool):
+        if isinstance(obj, bool):
             raise TypeError("Expecting a real number, not a bool.")
-        elif isinstance(obj, u.Quantity) and not isinstance(obj.value, Real):
-            raise ValueError("The value of a Quantity must be a real number.")
+        if isinstance(obj, u.Quantity) and not isinstance(obj.value, Real):
+            raise ValueError("The value of a Quantity must be a real number.")  # noqa: TRY004
 
         try:
             new_obj = np.float64(obj)
