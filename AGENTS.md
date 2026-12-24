@@ -57,6 +57,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - The documentation is built with `uvx nox --session docs`.
 - Use [numpydoc](https://numpydoc.readthedocs.io/en/latest/format.html) style docstrings.
 - Describe a `u.Quantity` parameter as being "in units convertible to <unit>" (e.g., "in units convertible to tesla"). Use a raw string (`r"""`) for a docstring that contains a backslash, such as a LaTeX command (e.g., `\omega`) or an escaped space after a reStructuredText role (e.g., `` :math:`n_e`\ . ``). Otherwise, Python treats the backslash as the start of an escape sequence (e.g., `\t` becomes a tab), and ruff reports rule D301.
+- If a parameter can be an array of vectors, give its shape (e.g., `(..., 3)`), say which parameters are broadcast together, and include an example with multiple vectors.
 - Write documentation and notebooks in plain, precise scientific prose. Avoid dramatic wording, heavy use of bold text, and headings that read like marketing. Don't put author names in notebooks or modules; authors are credited in `CITATION.cff`.
 - For a physics formula, cite its source in the docstring with the reStructuredText role `:cite:t:` (e.g., `` :cite:t:`nrlformulary:2019` ``) and an entry in `docs/bibliography.bib`. Give an equation number only after checking it in the source. Prefer sources with permanent links. State the regime in which the formula is valid (e.g., the energy range or the state of matter), and say whether frequencies are angular frequencies.
 
