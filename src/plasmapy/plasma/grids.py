@@ -774,12 +774,22 @@ class AbstractGrid(ABC):
         if isinstance(event_values["num"], list):
             if len(event_values["num"]) == 1:
                 event_values["num"] = event_values["num"] * 3
-        elif isinstance(event_values["num"], int):
+            if not all(
+                isinstance(v, int) and not isinstance(v, bool)
+                for v in event_values["num"]
+            ):
+                raise TypeError(
+                    "The argument `num` must be an int or list of "
+                    f"same, but a {type(event_values['num'])} was given.",
+                )
+        elif isinstance(event_values["num"], int) and not isinstance(
+            event_values["num"], bool
+        ):
             event_values["num"] = [event_values["num"]] * 3
         else:
             raise TypeError(
-                f"The argument `num` must be an int or list of "
-                f"same, but a {type(event_values[event])} was given.",
+                "The argument `num` must be an int or list of "
+                f"same, but a {type(event_values['num'])} was given.",
             )
 
         # Check to make sure all lists now contain three values
