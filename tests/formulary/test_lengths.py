@@ -440,7 +440,6 @@ def test_gyroradius_lorentzfactor_relativistic_false_broadcast_regression(
     provided (even if it broadcasts), gyroradius should raise a clear ValueError
     with PlasmaPy's own message.
     """
-
     with pytest.raises(
         ValueError,
         match="Lorentz factor is provided but relativistic is set to false",
