@@ -142,3 +142,36 @@ class Test_force_drift:
 
     def test_alias(self) -> None:
         assert drifts.vfd_ is drifts.force_drift
+
+
+@pytest.mark.parametrize("shape", [(3, 3), (4, 3), (2, 4, 3)])
+@pytest.mark.parametrize(
+    ("drift", "vector_unit", "args"),
+    [
+        (drifts.ExB_drift, u.V / u.m, ()),
+        (drifts.force_drift, u.N, (2.5 * u.C,)),
+        (drifts.diamagnetic_drift, u.Pa / u.m, (3.5 / u.m**3, 2.5 * u.C)),
+    ],
+)
+def test_drift_with_different_magnetic_field_for_each_vector(
+    drift, vector_unit, args, shape
+) -> None:
+    """Test that each vector is divided by the square of its own magnetic field."""
+    rng = np.random.default_rng(42)
+    vectors = rng.uniform(1, 2, shape) * vector_unit
+    B = rng.uniform(1, 2, shape) * u.T
+
+    result = drift(vectors, B, *args)
+
+    assert result.shape == shape
+    for index in np.ndindex(shape[:-1]):
+        expected = drift(vectors[index], B[index], *args)
+        assert_quantity_allclose(result[index], expected, rtol=1e-12)
+
+
+def test_ExB_drift_known_values_for_different_magnetic_fields() -> None:
+    """Test against E/B for perpendicular fields of different strengths."""
+    E = u.Quantity([[6, 0, 0], [6, 0, 0], [6, 0, 0]], unit=u.V / u.m)
+    B = u.Quantity([[0, 2, 0], [0, 3, 0], [0, 4, 0]], unit=u.T)
+    expected = u.Quantity([[0, 0, 3], [0, 0, 2], [0, 0, 1.5]], unit=u.m / u.s)
+    assert_quantity_allclose(drifts.ExB_drift(E, B), expected, rtol=1e-12)

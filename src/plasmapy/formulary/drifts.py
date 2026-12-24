@@ -67,7 +67,7 @@ def diamagnetic_drift(
     <Quantity [ 1., -0., -0.] m / s>
     """
     cross = np.cross(dp, B)
-    return -cross / q / n / (B * B).sum(-1)
+    return -cross / q / n / (B * B).sum(-1, keepdims=True)
 
 
 vd_ = diamagnetic_drift
@@ -118,7 +118,7 @@ def ExB_drift(E: u.Quantity[u.V / u.m], B: u.Quantity[u.T]) -> u.Quantity[u.m / 
     # np.cross drops units right now, thus this hack: see
     # https://github.com/PlasmaPy/PlasmaPy/issues/59
     cross = np.cross(E.si.value, B.si.value) * E.unit * B.unit
-    return cross / (B * B).sum(-1)
+    return cross / (B * B).sum(-1, keepdims=True)
 
 
 veb_ = ExB_drift
@@ -175,7 +175,7 @@ def force_drift(
     <Quantity [ 0.0000000e+00, -5.5756984e-11,  0.0000000e+00] m / s>
     """
     cross = np.cross(F.si.value, B.si.value) * F.unit * B.unit
-    return cross / (q * (B * B).sum(-1))
+    return cross / (q * (B * B).sum(-1, keepdims=True))
 
 
 vfd_ = force_drift
