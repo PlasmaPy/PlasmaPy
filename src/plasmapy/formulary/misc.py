@@ -258,6 +258,11 @@ def thermal_pressure(T: u.Quantity[u.K], n: u.Quantity[u.m**-3]) -> u.Quantity[u
 
     n : `~astropy.units.Quantity`
         The particle number density in units convertible to m\ :sup:`-3`\ .
+        This may be the number density of a single species, or the
+        total number density (ions plus electrons) when all species
+        share the same temperature. If species have different
+        temperatures, calculate the thermal pressure for each
+        species separately and sum the results.
 
     Returns
     -------

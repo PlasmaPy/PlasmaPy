@@ -1,0 +1,3 @@
+Clarified what the number density represents in the docstrings
+for `~plasmapy.formulary.dimensionless.beta` and
+`~plasmapy.formulary.misc.thermal_pressure`.
