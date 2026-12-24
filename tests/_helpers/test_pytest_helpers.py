@@ -186,7 +186,7 @@ def test_run_test_atol_failure() -> None:
 def func(x, raise_exception: bool = False, issue_warning: bool = False):  # noqa: ANN202, FBT001, FBT002
     if raise_exception:
         raise ValueError("")
-    elif issue_warning:
+    if issue_warning:
         warnings.warn("", UserWarning, stacklevel=2)
     return x
 

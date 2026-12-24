@@ -498,7 +498,7 @@ class TestMaxwellianCollisionFrequencies:
 
         if species.is_electron:
             return (2.9e-6 * n * Coulomb_log * T_a**-1.5) * u.Hz
-        elif species.is_ion:
+        if species.is_ion:
             mu = (species.mass / m_p).value
 
             return (4.8e-8 * n * Coulomb_log * T_a**-1.5 * mu**-0.5) * u.Hz

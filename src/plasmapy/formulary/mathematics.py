@@ -76,13 +76,12 @@ def Fermi_integral(
     if isinstance(x, numbers.Integral | numbers.Real | numbers.Complex):
         arg = -np.exp(x)
         return -1 * complex(polylog(j + 1, arg))
-    elif isinstance(x, np.ndarray):
+    if isinstance(x, np.ndarray):
         integral_arr = np.zeros_like(x, dtype="complex")
         for idx, val in enumerate(x):
             integral_arr[idx] = -1 * complex(polylog(j + 1, -np.exp(val)))
         return integral_arr
-    else:
-        raise TypeError(f"Improper type {type(x)} given for argument x.")
+    raise TypeError(f"Improper type {type(x)} given for argument x.")
 
 
 def rot_a_to_b(a: np.ndarray, b: np.ndarray) -> np.ndarray:

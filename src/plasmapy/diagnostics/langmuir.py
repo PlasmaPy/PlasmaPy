@@ -192,12 +192,11 @@ class Characteristic:
                 ymin * 10 ** (-padding * np.log10(ymax / ymin)),
                 ymax * 10 ** (padding * np.log10(ymax / ymin)),
             ] * u.A
-        else:
-            ymin = np.min(self.current).to(u.A).value
-            return [
-                ymin - padding * (ymax - ymin),
-                ymax + padding * (ymax - ymin),
-            ] * u.A
+        ymin = np.min(self.current).to(u.A).value
+        return [
+            ymin - padding * (ymax - ymin),
+            ymax + padding * (ymax - ymin),
+        ] * u.A
 
     def plot(self) -> None:
         r"""Plot the characteristic in matplotlib."""

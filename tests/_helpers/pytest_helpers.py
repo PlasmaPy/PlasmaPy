@@ -283,13 +283,12 @@ def run_test(  # noqa: C901
             resulting_exception = exc_result.__reduce__()[0]
             if resulting_exception.__name__ == expected_exception.__name__:
                 return
-            else:
-                raise UnexpectedExceptionFail(
-                    f"The command {call_str} did not specifically raise "
-                    f"{_name_with_article(expected_exception)} as expected, but "
-                    f"instead raised {_name_with_article(resulting_exception)} "
-                    f"which is a subclass of the expected exception.",
-                ) from exc_result
+            raise UnexpectedExceptionFail(
+                f"The command {call_str} did not specifically raise "
+                f"{_name_with_article(expected_exception)} as expected, but "
+                f"instead raised {_name_with_article(resulting_exception)} "
+                f"which is a subclass of the expected exception.",
+            ) from exc_result
         except Exception as exc_unexpected_exception:
             unexpected_exception = exc_unexpected_exception.__reduce__()[0]
             raise UnexpectedExceptionFail(
@@ -703,17 +702,15 @@ def assert_can_handle_nparray(  # noqa: C901
             return (kwargs[param_name],) * 4
 
         # else, if it's a recognized variable name, give it a reasonable unit and magnitude
-        elif param_name in ("particle", "ion_particle", "ion"):
+        if param_name in ("particle", "ion_particle", "ion"):
             if param_default not in (inspect._empty, None):
                 return (param_default,) * 4
-            else:
-                return ("p",) * 4
-        elif param_name in ("particles", "species"):
+            return ("p",) * 4
+        if param_name in ("particles", "species"):
             if param_default is not inspect._empty:
                 return (param_default,) * 4
-            else:
-                return (("e", "p"),) * 4
-        elif param_name in ("T", "T_i", "T_e", "temperature"):
+            return (("e", "p"),) * 4
+        if param_name in ("T", "T_i", "T_e", "temperature"):
             unit = u.eV
             magnitude = 1.0
         elif param_name in ("n", "n_i", "n_e", "density"):

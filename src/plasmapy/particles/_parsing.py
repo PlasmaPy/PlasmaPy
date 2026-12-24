@@ -120,7 +120,7 @@ def dealias_particle_aliases(alias: str | int) -> str:
     """
     if alias in case_sensitive_aliases:
         return case_sensitive_aliases[alias]
-    elif isinstance(alias, str) and alias.lower() in case_insensitive_aliases:
+    if isinstance(alias, str) and alias.lower() in case_insensitive_aliases:
         return case_insensitive_aliases[alias.lower()]
 
     return alias  # ty:ignore[invalid-explicit-return]
@@ -179,7 +179,7 @@ def extract_charge(arg: str):  # noqa: ANN202, C901
     if charge_info is not None and isotope_info.endswith(("-", "+")):
         # charge info is defined on both the charge_info and isotope_into strings
         raise InvalidParticleError(invalid_charge_errmsg) from None
-    elif charge_info is not None:  # Cases like 'H 1-' and 'Fe-56 1+'
+    if charge_info is not None:  # Cases like 'H 1-' and 'Fe-56 1+'
         sign_indicator_only_on_one_end = charge_info.endswith(
             ("-", "+"),
         ) ^ charge_info.startswith(("-", "+"))
@@ -281,8 +281,7 @@ def parse_and_check_atomic_input(  # noqa: ANN202, C901, PLR0912, PLR0915
         """
         if atomic_numb in _elements.atomic_numbers_to_symbols:
             return _elements.atomic_numbers_to_symbols[atomic_numb]
-        else:
-            raise InvalidParticleError(f"{atomic_numb} is not a valid atomic number.")
+        raise InvalidParticleError(f"{atomic_numb} is not a valid atomic number.")
 
     def extract_mass_number(isotope_info: str):  # noqa: ANN202
         """
@@ -393,8 +392,7 @@ def parse_and_check_atomic_input(  # noqa: ANN202, C901, PLR0912, PLR0915
                 f"The keywords mass_numb and Z should not be specified "
                 f"for particle '{argument}', which is a special particle.",
             )
-        else:
-            raise InvalidElementError(f"{argument} is not a valid element.")
+        raise InvalidElementError(f"{argument} is not a valid element.")
 
     if isinstance(arg, str) and arg.isdigit():
         try:
@@ -420,13 +418,12 @@ def parse_and_check_atomic_input(  # noqa: ANN202, C901, PLR0912, PLR0915
                 f"'{argument}' is inconsistent with the keyword mass_numb = "
                 f"{mass_numb}.",
             )
-        else:
-            warnings.warn(
-                "Redundant mass number information for particle "
-                f"'{argument}' with mass_numb = {mass_numb}.",
-                ParticleWarning,
-                stacklevel=2,
-            )
+        warnings.warn(
+            "Redundant mass number information for particle "
+            f"'{argument}' with mass_numb = {mass_numb}.",
+            ParticleWarning,
+            stacklevel=2,
+        )
 
     if mass_numb_from_arg is not None:
         mass_numb = mass_numb_from_arg
@@ -437,12 +434,11 @@ def parse_and_check_atomic_input(  # noqa: ANN202, C901, PLR0912, PLR0915
                 "The charge number extracted from the particle string "
                 f"'{argument}' is inconsistent with the keyword Z = {Z}.",
             )
-        else:
-            warnings.warn(
-                f"Redundant charge information for particle '{argument}' with Z = {Z}.",
-                ParticleWarning,
-                stacklevel=2,
-            )
+        warnings.warn(
+            f"Redundant charge information for particle '{argument}' with Z = {Z}.",
+            ParticleWarning,
+            stacklevel=2,
+        )
 
     if Z_from_arg is not None:
         Z = Z_from_arg
@@ -454,7 +450,7 @@ def parse_and_check_atomic_input(  # noqa: ANN202, C901, PLR0912, PLR0915
                 f"of {element}, which is "
                 f"{_elements.data_about_elements[element]['atomic number']}.",  # ty:ignore[invalid-argument-type, not-subscriptable]
             )
-        elif Z <= -3:
+        if Z <= -3:
             warnings.warn(
                 f"Particle '{argument}' has a charge number "
                 f"of Z = {Z}, which is unlikely to occur in "
@@ -539,12 +535,11 @@ def parse_and_check_molecule_input(argument: str, Z: int | None = None):  # noqa
                 "The charge number extracted from the particle string "
                 f"{argument!r} is inconsistent with the keyword Z = {Z}.",
             )
-        else:
-            warnings.warn(
-                f"Redundant charge information for particle '{argument}' with Z = {Z}.",
-                ParticleWarning,
-                stacklevel=2,
-            )
+        warnings.warn(
+            f"Redundant charge information for particle '{argument}' with Z = {Z}.",
+            ParticleWarning,
+            stacklevel=2,
+        )
 
     if z_from_arg is not None:
         Z = z_from_arg

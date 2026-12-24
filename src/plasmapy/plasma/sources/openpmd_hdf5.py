@@ -87,15 +87,14 @@ class HDF5Reader(GenericPlasma):
             openPMD_version = self.h5.attrs["openPMD"].decode("utf-8")
             if _valid_version(openPMD_version):
                 return True
-            else:
-                raise DataStandardError(
-                    f"We currently only support HDF5 versions"
-                    f"starting from v{_OUTDATED_VERSION} and "
-                    f"lower than v{_NEWER_VERSION}. You can "
-                    f"however convert your HDF5 to a supported "
-                    f"version. For more information; see "
-                    f"https://github.com/openPMD/openPMD-updater",
-                )
+            raise DataStandardError(
+                f"We currently only support HDF5 versions"
+                f"starting from v{_OUTDATED_VERSION} and "
+                f"lower than v{_NEWER_VERSION}. You can "
+                f"however convert your HDF5 to a supported "
+                f"version. For more information; see "
+                f"https://github.com/openPMD/openPMD-updater",
+            )
         except KeyError as ex:
             raise DataStandardError(
                 "Input HDF5 file does not go on with standards defined by OpenPMD",
@@ -115,8 +114,7 @@ class HDF5Reader(GenericPlasma):
             units = _fetch_units(self.h5[path].attrs["unitDimension"])
             axes = [self.h5[path][axis] for axis in self.h5[path]]
             return np.array(axes) * units
-        else:
-            raise AttributeError("No electric field data available in HDF5 file")
+        raise AttributeError("No electric field data available in HDF5 file")
 
     @property
     def charge_density(self):
@@ -131,8 +129,7 @@ class HDF5Reader(GenericPlasma):
         if path in self.h5:
             units = _fetch_units(self.h5[path].attrs["unitDimension"])
             return np.array(self.h5[path]) * units
-        else:
-            raise AttributeError("No charge density data available in HDF5 file")
+        raise AttributeError("No charge density data available in HDF5 file")
 
     @property
     def magnetic_field(self):
@@ -148,8 +145,7 @@ class HDF5Reader(GenericPlasma):
             units = _fetch_units(self.h5[path].attrs["unitDimension"])
             axes = [self.h5[path][axis] for axis in self.h5[path]]
             return np.array(axes) * units
-        else:
-            raise AttributeError("No magnetic field data available in HDF5 file")
+        raise AttributeError("No magnetic field data available in HDF5 file")
 
     @property
     def electric_current(self):
@@ -165,8 +161,7 @@ class HDF5Reader(GenericPlasma):
             units = _fetch_units(self.h5[path].attrs["unitDimension"])
             axes = [self.h5[path][axis] for axis in self.h5[path]]
             return np.array(axes) * units
-        else:
-            raise AttributeError("No electric current data available in HDF5 file")
+        raise AttributeError("No electric current data available in HDF5 file")
 
     @classmethod
     def is_datasource_for(cls, **kwargs):
