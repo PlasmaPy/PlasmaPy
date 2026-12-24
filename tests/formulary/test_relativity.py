@@ -358,6 +358,12 @@ def test_relativistic_body_lorentz_factor_array_with_invalid_element() -> None:
         RelativisticBody("p+", lorentz_factor=np.array([1.5, 0.5]))
 
 
+def test_relativistic_body_lorentz_factor_invalid_type() -> None:
+    """Test that the type is checked when it is not converted to ``dtype``."""
+    with pytest.raises(TypeError, match="Invalid type for Lorentz factor"):
+        RelativisticBody("p+", lorentz_factor="wrong type", dtype=None)
+
+
 @pytest.mark.parametrize(
     ("particle1", "V1", "particle2", "V2", "expected"),
     [
