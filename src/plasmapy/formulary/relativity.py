@@ -7,7 +7,7 @@ from numbers import Real
 import astropy.units as u
 import numpy as np
 from astropy.constants import c
-from numpy.typing import DTypeLike
+from numpy.typing import DTypeLike, NDArray
 
 from plasmapy.particles.decorators import particle_input
 from plasmapy.particles.particle_class import CustomParticle, Particle, ParticleLike
@@ -218,7 +218,7 @@ class RelativisticBody:
        The ratio of the velocity to the speed of light. Must have an
        absolute magnitude :math:`≤ 1`.
 
-    lorentz_factor : real number or |Quantity|, |keyword-only|, optional
+    lorentz_factor : real number, `~numpy.ndarray`, or |Quantity|, |keyword-only|, optional
        The Lorentz factor, :math:`γ` of the relativistic body. Must have
        :math:`γ ≥ 1`.
 
@@ -321,7 +321,7 @@ class RelativisticBody:
         total_energy: u.Quantity[u.J] = None,
         kinetic_energy: u.Quantity[u.J] = None,
         v_over_c: float | None = None,
-        lorentz_factor: float | None = None,
+        lorentz_factor: float | NDArray[np.floating] | None = None,
         Z: int | None = None,
         mass_numb: int | None = None,
         dtype: DTypeLike | None = np.longdouble,
@@ -491,19 +491,19 @@ class RelativisticBody:
         self._momentum = (Lorentz_factor(V) * self.mass * V).to(u.kg * u.m / u.s)
 
     @lorentz_factor.setter
-    def lorentz_factor(self, γ: float | u.Quantity):
-        if not isinstance(γ, Real | u.Quantity):
+    def lorentz_factor(self, γ: float | NDArray[np.floating] | u.Quantity):
+        if not isinstance(γ, Real | np.ndarray):
             raise TypeError("Invalid type for Lorentz factor")
 
-        if isinstance(γ, u.Quantity):
+        if isinstance(γ, np.ndarray):
             try:
-                γ = γ.to(u.dimensionless_unscaled).value
+                γ = u.Quantity(γ).to(u.dimensionless_unscaled).value
             except u.UnitConversionError as exc:
                 raise u.UnitConversionError(
                     "The Lorentz factor must be dimensionless.",
                 ) from exc
 
-        if γ < 1:
+        if np.any(γ < 1):
             raise ValueError("The Lorentz factor must be ≥ 1")
 
         self.velocity = c * np.sqrt(1 - γ**-2)

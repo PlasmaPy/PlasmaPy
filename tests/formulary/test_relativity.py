@@ -326,3 +326,33 @@ def test_relativistic_body_into_string(function) -> None:
     # can differ between platforms (e.g., 5.000000000000002 on Windows).
     speed = float(actual.removeprefix(prefix).removesuffix(suffix))
     assert speed == pytest.approx(5.0, rel=1e-14)
+
+
+@pytest.mark.parametrize("dtype", [np.longdouble, None])
+@pytest.mark.parametrize(
+    "lorentz_factor",
+    [
+        np.array([1.25, 5 / 3]),
+        np.array([[1.25], [5 / 3]]),
+        np.array([1.25, 5 / 3]) * u.dimensionless_unscaled,
+    ],
+)
+def test_relativistic_body_lorentz_factor_array(lorentz_factor, dtype) -> None:
+    """Test that γ = 5/4 and 5/3 correspond to speeds of 3c/5 and 4c/5."""
+    body = RelativisticBody("p+", lorentz_factor=lorentz_factor, dtype=dtype)
+    expected = np.reshape([0.6, 0.8], lorentz_factor.shape) * c
+    assert_quantity_allclose(body.velocity, expected, rtol=1e-12)
+    assert_quantity_allclose(body.lorentz_factor, lorentz_factor, rtol=1e-12)
+
+
+def test_relativistic_body_lorentz_factor_integer_array() -> None:
+    """Test that an array of integers can be provided as the Lorentz factor."""
+    body = RelativisticBody("p+", lorentz_factor=np.array([1, 2]), dtype=None)
+    expected = [0, np.sqrt(3) / 2] * c
+    assert_quantity_allclose(body.velocity, expected, rtol=1e-12)
+
+
+def test_relativistic_body_lorentz_factor_array_with_invalid_element() -> None:
+    """Test that each element of the Lorentz factor must be at least one."""
+    with pytest.raises(ValueError, match="must be ≥ 1"):
+        RelativisticBody("p+", lorentz_factor=np.array([1.5, 0.5]))
