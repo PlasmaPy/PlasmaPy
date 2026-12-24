@@ -230,3 +230,16 @@ class Test_permittivity_1D_Maxwellian_lite:
                 "do not agree."
             ),
         )
+
+
+@pytest.mark.parametrize(
+    "permittivity", [cold_plasma_permittivity_SDP, cold_plasma_permittivity_LRP]
+)
+@pytest.mark.parametrize("number_of_densities", [1, 3])
+def test_cold_plasma_permittivity_mismatched_lengths(
+    permittivity, number_of_densities
+) -> None:
+    """Test that each species must have a corresponding density."""
+    densities = [1e18 / u.m**3] * number_of_densities
+    with pytest.raises(ValueError, match="argument 2 is"):
+        permittivity(B, two_species, densities, omega)
