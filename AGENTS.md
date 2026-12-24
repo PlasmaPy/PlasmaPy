@@ -34,6 +34,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - When opening a pull request, use the sections in `.github/PULL_REQUEST_TEMPLATE.md`. Fill in "AI Usage Disclosure" as required by the AI Contribution Policy in `docs/contributing/index.rst`: which AI tools were used, which parts of the contribution they helped with, and how. Leave the "Contribution Checklist" boxes for the human contributor to check.
 - Keep each pull request focused on one change; large AI-assisted pull requests take longer to review.
 - When fixing a bug, provide a minimum reproducible example of the bug in the PR description.
+- In the pull request description, list any changes to existing behavior: numerical results (and by how much), return types, exceptions, and the results of other functions that call the changed code. Add a `breaking` changelog entry if users would need to change their code.
 
 ## Style
 
