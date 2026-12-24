@@ -4,6 +4,7 @@ dielectric.py"""
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.dielectric import (
     RotatingTensorElements,
@@ -15,6 +16,7 @@ from plasmapy.formulary.dielectric import (
 )
 from plasmapy.formulary.frequencies import gyrofrequency, plasma_frequency
 from plasmapy.formulary.speeds import thermal_speed
+from plasmapy.particles import Particle
 
 B = 1.0 * u.T
 n = [1e18 / u.m**3]
@@ -243,3 +245,14 @@ def test_cold_plasma_permittivity_mismatched_lengths(
     densities = [1e18 / u.m**3] * number_of_densities
     with pytest.raises(ValueError, match="argument 2 is"):
         permittivity(B, two_species, densities, omega)
+
+
+@pytest.mark.parametrize(
+    "permittivity", [cold_plasma_permittivity_SDP, cold_plasma_permittivity_LRP]
+)
+@pytest.mark.parametrize("species", ["e-", "He+", Particle("He+")])
+def test_cold_plasma_permittivity_single_particle(permittivity, species) -> None:
+    """Test that a single particle is equivalent to a list with one particle."""
+    result = permittivity(B, species, n, omega)
+    expected = permittivity(B, [species], n, omega)
+    assert_quantity_allclose(result, expected, rtol=1e-12)

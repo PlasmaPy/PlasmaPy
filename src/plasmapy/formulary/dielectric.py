@@ -18,6 +18,7 @@ import numpy as np
 from plasmapy.dispersion.dispersion_functions import plasma_dispersion_func_deriv
 from plasmapy.formulary.frequencies import gyrofrequency, plasma_frequency
 from plasmapy.formulary.speeds import thermal_speed
+from plasmapy.particles.decorators import particle_input
 from plasmapy.particles.particle_class import ParticleLike
 from plasmapy.particles.particle_collections import ParticleListLike
 from plasmapy.utils.decorators import (
@@ -43,6 +44,7 @@ RotatingTensorElements = namedtuple(
 """Output type for `~plasmapy.formulary.dielectric.cold_plasma_permittivity_LRP`."""
 
 
+@particle_input
 @validate_quantities(B={"can_be_negative": False}, omega={"can_be_negative": False})
 def cold_plasma_permittivity_SDP(
     B: u.Quantity[u.T],
@@ -146,6 +148,7 @@ def cold_plasma_permittivity_SDP(
     return StixTensorElements(S, D, P)
 
 
+@particle_input
 @validate_quantities(B={"can_be_negative": False}, omega={"can_be_negative": False})
 def cold_plasma_permittivity_LRP(
     B: u.Quantity[u.T],
