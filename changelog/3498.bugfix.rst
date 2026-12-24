@@ -1,0 +1,3 @@
+Fixed `~plasmapy.formulary.lengths.gyroradius` to convert ``lorentzfactor`` to
+dimensionless values when it is a `~astropy.units.Quantity`, and to raise an
+exception if it has units that are not dimensionless.

@@ -489,3 +489,26 @@ def test_gyroradius_lorentz_factor_for_missing_elements(kwargs) -> None:
         gyroradius(0.2 * u.T, "e-", lorentzfactor=2.0),
     ]
     assert_quantity_allclose(result, u.Quantity(expected), rtol=1e-12)
+
+
+_gyroradius_velocities = [{}, {"Vperp": 2e7 * u.m / u.s}, {"T": 1e6 * u.K}]
+
+
+@pytest.mark.parametrize("kwargs", _gyroradius_velocities)
+@pytest.mark.parametrize("lorentzfactor", [200 * u.percent, [300, 200] * u.percent])
+@pytest.mark.filterwarnings("ignore:lorentzfactor is given along with:UserWarning")
+def test_gyroradius_lorentz_factor_with_scaled_units(lorentzfactor, kwargs) -> None:
+    """Test that Lorentz factors in scaled dimensionless units are converted."""
+    result = gyroradius(0.2 * u.T, "e-", lorentzfactor=lorentzfactor, **kwargs)
+    expected = gyroradius(
+        0.2 * u.T, "e-", lorentzfactor=lorentzfactor.value / 100, **kwargs
+    )
+    assert_quantity_allclose(result, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize("kwargs", _gyroradius_velocities)
+@pytest.mark.parametrize("lorentzfactor", [2 * u.m, [3, 2] * u.m])
+def test_gyroradius_lorentz_factor_with_invalid_units(lorentzfactor, kwargs) -> None:
+    """Test that the Lorentz factor must be dimensionless."""
+    with pytest.raises(u.UnitConversionError, match="must be dimensionless"):
+        gyroradius(0.2 * u.T, "e-", lorentzfactor=lorentzfactor, **kwargs)
