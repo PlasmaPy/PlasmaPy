@@ -1,0 +1,2 @@
+Corrected the descriptions of ``V_ei`` and ``V_ii`` in the docstring of
+`~plasmapy.formulary.braginskii.ClassicalTransport`.
