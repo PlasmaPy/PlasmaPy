@@ -1,0 +1,2 @@
+Enabled `~plasmapy.formulary.collisions.helio.collisional_analysis.temp_ratio`
+to accept combinations of scalars and arrays that can be broadcast together.

@@ -1,0 +1,4 @@
+Fixed the ``magnetic_field`` methods of the classes in
+`plasmapy.formulary.magnetostatics` for arrays of positions, which must have a
+shape of ``(..., 3)``. Previously, these methods could raise an exception or
+return incorrect magnetic fields.

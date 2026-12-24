@@ -97,9 +97,10 @@ def temp_ratio(  # noqa: ANN201, C901
 
     Returns
     -------
-    theta : `float`
+    theta : `float` or `~numpy.ndarray`
         The dimensionless ion temperature ratio prediction for the
-        distance provided.
+        distance provided. This is an array if any of ``r_0``, ``r_n``,
+        ``n_1``, ``n_2``, ``v_1``, ``T_1``, and ``T_2`` is an array.
 
     Raises
     ------
@@ -113,8 +114,8 @@ def temp_ratio(  # noqa: ANN201, C901
 
     `ValueError`
         If ``n_step`` is less than 1, or if ``r_0``, ``r_n``, ``n_1``,
-        ``n_2``, ``v_1``, ``T_1``, and ``T_2`` are neither all scalars
-        nor all arrays of equal length.
+        ``n_2``, ``v_1``, ``T_1``, and ``T_2`` have shapes that cannot
+        be broadcast together.
 
     Notes
     -----
@@ -203,7 +204,7 @@ def temp_ratio(  # noqa: ANN201, C901
     >>> helio.temp_ratio(
     ...     r_0=r_0, r_n=r_n, n_1=n_1, n_2=n_2, v_1=v_1, T_1=T_1, T_2=T_2, ions=ions
     ... )
-    [np.float64(2.78928645...), np.float64(1.04007...), np.float64(1.06914...)]
+    array([2.78928645..., 1.04007..., 1.06914...])
     """
     # Validate ions argument
     if not isinstance(ions, list | tuple | ParticleList):
@@ -335,32 +336,25 @@ def temp_ratio(  # noqa: ANN201, C901
             temperature_scale,
         )
 
-    if any(are_scalars) or len({len(var) for var in variables}) != 1:
+    try:
+        variables = np.broadcast_arrays(*variables, subok=True)
+    except ValueError as exc:
         raise ValueError(
-            "Argument(s) are of unequal lengths, the following "
-            "arguments should be of equal length: 'r_0', 'r_n', "
-            "'n_1', 'n_2', 'v_1', 'T_1' and 'T_2'.",
-        )
+            "The following arguments must have shapes that can be broadcast "
+            "together: 'r_0', 'r_n', 'n_1', 'n_2', 'v_1', 'T_1' and 'T_2'.",
+        ) from exc
 
-    res = []
-    for i in range(len(variables[0])):
-        res.append(
-            df_eq(
-                r_0[i],
-                r_n[i],
-                n_1[i],
-                n_2[i],
-                v_1[i],
-                T_1[i],
-                T_2[i],
-                ions,
-                n_step,
-                density_scale,
-                velocity_scale,
-                temperature_scale,
-            ),
+    theta = np.empty(variables[0].shape)
+    for i, index in enumerate(np.ndindex(theta.shape)):
+        theta[index] = df_eq(
+            *(variable[index] for variable in variables),
+            ions,
+            n_step,
+            density_scale,
+            velocity_scale,
+            temperature_scale,
         )
         if verbose:
-            logging.info(f"\r {(i / len(variables[0])) * 100:.2f} %")  # noqa: G004, LOG015
+            logging.info(f"\r {(i / theta.size) * 100:.2f} %")  # noqa: G004, LOG015
 
-    return res
+    return theta

@@ -1,6 +1,7 @@
 """Test functionality of `plasmapy.formulary.collisions.helio.collisional_analysis`."""
 
 import astropy.units as u
+import numpy as np
 import pytest
 from astropy.constants.si import c
 
@@ -93,7 +94,6 @@ class Testcollisional_thermalization:
                 },
                 ValueError,
             ),
-            ({**_kwargs_scalar_value, "T_1": [1, 3] * u.K}, ValueError),
             ({**_kwargs_scalar_value, "ions": [Particle("p+"), "He"]}, ValueError),
             (
                 {**_kwargs_scalar_value, "ions": [Particle("p+"), "not a particle"]},
@@ -114,11 +114,11 @@ class Testcollisional_thermalization:
             temp_ratio(**_equal_length_arrays, n_step=n_step)
 
     @pytest.mark.parametrize("name", list(_equal_length_arrays))
-    @pytest.mark.parametrize("index", [0, slice(2), [0, 1, 2, 2]])
+    @pytest.mark.parametrize("index", [slice(2), [0, 1, 2, 2]])
     def test_unequal_lengths(self, name, index) -> None:
-        """Test when one argument is a scalar, too short, or too long."""
+        """Test when one argument is too short or too long."""
         kwargs = {**_equal_length_arrays, name: _equal_length_arrays[name][index]}
-        with pytest.raises(ValueError, match="unequal lengths"):
+        with pytest.raises(ValueError, match="broadcast together"):
             temp_ratio(**kwargs)
 
     def test_scalars_match_arrays(self) -> None:
@@ -128,10 +128,30 @@ class Testcollisional_thermalization:
             for i in range(3)
         ]
         from_arrays = temp_ratio(**_equal_length_arrays)
+        assert isinstance(from_arrays, np.ndarray)
         assert from_scalars == pytest.approx(from_arrays, rel=1e-12)
 
+    @pytest.mark.parametrize("name", list(_equal_length_arrays))
+    def test_scalar_with_arrays(self, name) -> None:
+        """Test that a scalar is equivalent to an array of equal values."""
+        value = _equal_length_arrays[name][0]
+        from_scalar = temp_ratio(**{**_equal_length_arrays, name: value})
+        repeated = u.Quantity([value, value, value])
+        from_array = temp_ratio(**{**_equal_length_arrays, name: repeated})
+        assert from_scalar == pytest.approx(from_array, rel=1e-12)
+
+    def test_multidimensional_arrays(self) -> None:
+        """Test broadcasting a column of positions with rows of the other arguments."""
+        r_n = [0.9, 1.2] * u.au
+        kwargs = {**_equal_length_arrays, "r_n": r_n[:, np.newaxis]}
+        theta = temp_ratio(**kwargs)
+        assert theta.shape == (2, 3)
+        for i in range(2):
+            expected = temp_ratio(**{**kwargs, "r_n": r_n[i]})
+            assert theta[i] == pytest.approx(expected, rel=1e-12)
+
     def test_ion_without_mass_number(self) -> None:
-        """Test that errors in the calculation are not reported as unequal lengths."""
+        """Test that errors in the calculation are not reported as incompatible shapes."""
         with pytest.raises(InvalidIsotopeError):
             temp_ratio(**_equal_length_arrays, ions=["p+", "He 2+"])
 

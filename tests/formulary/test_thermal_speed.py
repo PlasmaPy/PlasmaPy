@@ -14,6 +14,7 @@ import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants.si import k_B
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.speeds import (
     kappa_thermal_speed,
@@ -413,3 +414,19 @@ class Test_kappa_thermal_speed:
         """Test for ability to handle numpy array quantities"""
         kwargs = {"kappa": 2}
         assert_can_handle_nparray(kappa_thermal_speed, kwargs=kwargs)
+
+
+@pytest.mark.parametrize("method", ["most_probable", "rms", "mean_magnitude"])
+def test_kappa_thermal_speed_array_of_kappa(method) -> None:
+    """Test that ``kappa`` can be an array that broadcasts with ``T``."""
+    T = [2e4, 3e4] * u.K
+    kappa = np.array([[2], [4], [2000]])
+    result = kappa_thermal_speed(T, kappa, "p+", method=method)
+    expected = [kappa_thermal_speed(T, k, "p+", method=method) for k in [2, 4, 2000]]
+    assert_quantity_allclose(result, u.Quantity(expected), rtol=1e-12)
+
+
+def test_kappa_thermal_speed_array_with_invalid_kappa() -> None:
+    """Test that every element of ``kappa`` must be greater than 3/2."""
+    with pytest.raises(ValueError, match="kappa > 3/2"):
+        kappa_thermal_speed(3e4 * u.K, np.array([4, 1.5]), "p+")

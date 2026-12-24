@@ -1,0 +1,4 @@
+Enabled `~plasmapy.formulary.speeds.kappa_thermal_speed`,
+`~plasmapy.formulary.distribution.kappa_velocity_1D`, and
+`~plasmapy.formulary.distribution.kappa_velocity_3D` to accept arrays for
+``kappa``.
