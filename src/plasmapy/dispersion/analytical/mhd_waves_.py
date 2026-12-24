@@ -1035,7 +1035,7 @@ class SlowMagnetosonicWave(AbstractMHDWave):
         ]
 
 
-def mhd_waves(*args, **kwargs):
+def mhd_waves(*args, **kwargs):  # noqa: D417
     r"""
     Returns a dictionary containing objects of the three
     magnetohydrodynamic waves with identical parameters.

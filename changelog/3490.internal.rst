@@ -1,0 +1,3 @@
+Enabled the ``RET505`` and ``RET506`` rules for ``ruff``, and removed
+unnecessary ``else`` and ``elif`` branches after ``return`` and ``raise``
+statements.

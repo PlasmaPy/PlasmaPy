@@ -20,7 +20,9 @@ import astropy.units as u
 import numpy as np
 import pytest
 
-from plasmapy.tests._helpers.exceptions import (
+from plasmapy.utils.code_repr import _name_with_article, _object_name, call_string
+from plasmapy.utils.exceptions import PlasmaPyWarning
+from tests._helpers.exceptions import (
     InvalidTestError,
     MissingExceptionFail,
     MissingWarningFail,
@@ -28,8 +30,6 @@ from plasmapy.tests._helpers.exceptions import (
     UnexpectedExceptionFail,
     UnexpectedResultFail,
 )
-from plasmapy.utils.code_repr import _name_with_article, _object_name, call_string
-from plasmapy.utils.exceptions import PlasmaPyWarning
 
 
 def _process_input(wrapped_function: Callable):  # noqa: ANN202
@@ -83,7 +83,7 @@ def run_test(  # noqa: C901
     ----------
     func: callable, list, or tuple
         The callable to be tested.  The first (and sole) argument to
-        `~plasmapy.utils.pytest_helpers.pytest_helpers.run_test`
+        `~tests._helpers.pytest_helpers.run_test`
         may alternatively be a `list` or `tuple` containing these
         arguments (optionally omitting ``kwargs`` if the `len` returns
         3).
@@ -114,22 +114,22 @@ def run_test(  # noqa: C901
 
     Raises
     ------
-    ~plasmapy.tests._helpers.exceptions.UnexpectedResultFail
+    ~tests._helpers.exceptions.UnexpectedResultFail
         If the test returns a result that is different from the expected
         result.
 
-    ~plasmapy.tests._helpers.exceptions.TypeMismatchFail
+    ~tests._helpers.exceptions.TypeMismatchFail
         If the actual result is of a different type than the expected
         result.
 
-    ~plasmapy.tests._helpers.exceptions.UnexpectedExceptionFail
+    ~tests._helpers.exceptions.UnexpectedExceptionFail
         If an exception occurs when no exception or a different
         exception is expected.
 
-    ~plasmapy.tests._helpers.exceptions.MissingExceptionFail
+    ~tests._helpers.exceptions.MissingExceptionFail
         If no exception is raised when an exception is expected.
 
-    ~plasmapy.tests._helpers.exceptions.MissingWarningFail
+    ~tests._helpers.exceptions.MissingWarningFail
         An expected warning is not issued.
 
     ~astropy.units.UnitsError
@@ -141,7 +141,7 @@ def run_test(  # noqa: C901
 
     Examples
     --------
-    The simplest way to use `~plasmapy.utils.pytest_helpers.pytest_helpers.run_test`
+    The simplest way to use `~tests._helpers.pytest_helpers.run_test`
     is with inputs for the function to be tests, the positional arguments
     in a `tuple` or `list`, the keyword arguments in a `dict`, and then
     finally the expected result or outcome.
@@ -151,7 +151,7 @@ def run_test(  # noqa: C901
     >>> run_test(lambda: 0, args, kwargs, 0)
 
     If ``expected`` is an exception or warning, then
-    `~plasmapy.utils.pytest_helpers.pytest_helpers.run_test` will raise
+    `~tests._helpers.pytest_helpers.run_test` will raise
     an exception if the expected exception is not raised or the expected
     warning is not issued.
 
@@ -164,7 +164,7 @@ def run_test(  # noqa: C901
     ...     raise RuntimeError
     >>> run_test(raise_exception, args, kwargs, RuntimeError)
 
-    For warnings, `~plasmapy.utils.pytest_helpers.pytest_helpers.run_test`
+    For warnings, `~tests._helpers.pytest_helpers.run_test`
     can accept a `tuple` of two items where the first item is the
     expected result and the second item is the expected warning.
 
@@ -186,7 +186,7 @@ def run_test(  # noqa: C901
     >>> run_test(inputs)
 
     If the `tuple` or `list` has a length of ``3``, then
-    `~plasmapy.utils.pytest_helpers.pytest_helpers.run_test` assumes
+    `~tests._helpers.pytest_helpers.run_test` assumes
     that ``kwargs`` is missing.
 
     >>> inputs_without_kwargs = [return_arg, 42, 42]
@@ -283,13 +283,12 @@ def run_test(  # noqa: C901
             resulting_exception = exc_result.__reduce__()[0]
             if resulting_exception.__name__ == expected_exception.__name__:
                 return
-            else:
-                raise UnexpectedExceptionFail(
-                    f"The command {call_str} did not specifically raise "
-                    f"{_name_with_article(expected_exception)} as expected, but "
-                    f"instead raised {_name_with_article(resulting_exception)} "
-                    f"which is a subclass of the expected exception.",
-                ) from exc_result
+            raise UnexpectedExceptionFail(
+                f"The command {call_str} did not specifically raise "
+                f"{_name_with_article(expected_exception)} as expected, but "
+                f"instead raised {_name_with_article(resulting_exception)} "
+                f"which is a subclass of the expected exception.",
+            ) from exc_result
         except Exception as exc_unexpected_exception:
             unexpected_exception = exc_unexpected_exception.__reduce__()[0]
             raise UnexpectedExceptionFail(
@@ -437,23 +436,23 @@ def run_test_equivalent_calls(  # noqa: C901
 
     Raises
     ------
-    ~plasmapy.tests._helpers.exceptions.UnexpectedResultFail
+    ~tests._helpers.exceptions.UnexpectedResultFail
         If not all of the results are equivalent, or not all of the
         results are of the same type and ``require_same_type`` evaluates
         to `True`.
 
-    ~plasmapy.tests._helpers.exceptions.UnexpectedExceptionFail
+    ~tests._helpers.exceptions.UnexpectedExceptionFail
         If an exception is raised whilst attempting to run one of the
         test cases.
 
-    ~plasmapy.tests._helpers.exceptions.InvalidTestError
+    ~tests._helpers.exceptions.InvalidTestError
         If there is an error associated with the inputs or the test is
         set up incorrectly.
 
     Examples
     --------
     There are several possible formats that can be accepted by this
-    `~plasmapy.utils.pytest_helpers.pytest_helpers.run_test_equivalent_calls`
+    `~tests._helpers.pytest_helpers.run_test_equivalent_calls`
     to test that different combinations of functions (or other callable
     objects), positional arguments, and keyword arguments return
     equivalent results.
@@ -703,17 +702,15 @@ def assert_can_handle_nparray(  # noqa: C901
             return (kwargs[param_name],) * 4
 
         # else, if it's a recognized variable name, give it a reasonable unit and magnitude
-        elif param_name in ("particle", "ion_particle", "ion"):
+        if param_name in ("particle", "ion_particle", "ion"):
             if param_default not in (inspect._empty, None):
                 return (param_default,) * 4
-            else:
-                return ("p",) * 4
-        elif param_name in ("particles", "species"):
+            return ("p",) * 4
+        if param_name in ("particles", "species"):
             if param_default is not inspect._empty:
                 return (param_default,) * 4
-            else:
-                return (("e", "p"),) * 4
-        elif param_name in ("T", "T_i", "T_e", "temperature"):
+            return (("e", "p"),) * 4
+        if param_name in ("T", "T_i", "T_e", "temperature"):
             unit = u.eV
             magnitude = 1.0
         elif param_name in ("n", "n_i", "n_e", "density"):

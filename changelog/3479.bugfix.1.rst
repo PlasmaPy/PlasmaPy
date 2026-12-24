@@ -1,0 +1,4 @@
+Fixed a security vulnerability in
+`~plasmapy.utils.data.downloader.Downloader` where a GitHub API token
+could be sent to hosts other than GitHub. The token is now sent only to
+``api.github.com`` and ``raw.githubusercontent.com``.

@@ -21,10 +21,18 @@ jobs:
   linkcheck:
     name: Check hyperlinks (allowed failure)
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'perform linkcheck in CI')) ||
       (github.event_name == 'schedule' && github.repository == 'PlasmaPy/PlasmaPy' && github.ref == 'refs/heads/main')
+
+    # Cancel superseded jobs on pull requests, such as when several labels
+    # are added at once. This is set for the job instead of the workflow
+    # so that runs in which the job is skipped do not cancel other runs.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
     steps:
 

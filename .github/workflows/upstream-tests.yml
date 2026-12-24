@@ -24,10 +24,18 @@ jobs:
   weekly:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run upstream tests')) ||
       (github.event_name == 'schedule' && github.repository == 'PlasmaPy/PlasmaPy' && github.ref == 'refs/heads/main')
+
+    # Cancel superseded jobs on pull requests, such as when several labels
+    # are added at once. This is set for the job instead of the workflow
+    # so that runs in which the job is skipped do not cancel other runs.
+    concurrency:
+      group: ${{ github.workflow }}-${{ matrix.name }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
     strategy:
       fail-fast: false
@@ -73,6 +81,11 @@ jobs:
         python-version: ${{ matrix.python }}
         enable-cache: true  # zizmor: ignore[cache-poisoning]
         cache-suffix: ${{ matrix.nox_session }}-${{ matrix.python }}-${{ runner.os }}
+
+    - name: Install HDF5 to build h5py from source
+      # h5py does not yet provide wheels for Python 3.15
+      if: ${{ runner.os == 'Linux' && matrix.python == '3.15' }}
+      run: sudo apt-get update && sudo apt-get install -y libhdf5-dev
 
     - name: Run Nox session ${{ matrix.nox_session }}
       shell: bash -el {0}

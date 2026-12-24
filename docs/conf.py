@@ -254,6 +254,7 @@ intersphinx_mapping = {
     "pytest": ("https://docs.pytest.org/en/stable/", None),
     "python": ("https://docs.python.org/3/", None),
     "readthedocs": ("https://docs.readthedocs.io/en/stable/", None),
+    "requests": ("https://requests.readthedocs.io/en/latest/", None),
     "scipy": ("https://docs.scipy.org/doc/scipy/", None),
     "sphinx": ("https://www.sphinx-doc.org/en/master/", None),
     "sphinx_automodapi": (
@@ -261,6 +262,14 @@ intersphinx_mapping = {
         None,
     ),
 }
+
+# Number of days before cached inventories are downloaded again. The cache is
+# kept between runs of the documentation job in .github/workflows/ci.yml.
+intersphinx_cache_limit = 10
+
+# Number of seconds to wait for a response when downloading an inventory. By
+# default, there is no limit.
+intersphinx_timeout = 30
 
 # sphinx-issues
 
@@ -469,6 +478,10 @@ linkcheck_ignore = [
 ]
 
 # nbsphinx
+
+# Hide the warning that kernels use unencrypted TCP, since notebooks are
+# executed on the same machine that builds the documentation.
+nbsphinx_execute_arguments = ["--IPKernelApp.log_level=ERROR"]
 
 nbsphinx_thumbnails = {
     "notebooks/*": "_static/graphic-circular.png",

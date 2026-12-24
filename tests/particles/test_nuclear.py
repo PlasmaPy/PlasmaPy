@@ -2,13 +2,15 @@ import astropy.constants as const
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.tests.helper import assert_quantity_allclose
 
+from plasmapy.particles.exceptions import ParticleError
 from plasmapy.particles.nuclear import (
     mass_energy,
     nuclear_binding_energy,
     nuclear_reaction_energy,
 )
-from plasmapy.utils._pytest_helpers import run_test, run_test_equivalent_calls
+from tests._helpers import run_test, run_test_equivalent_calls
 
 test_nuclear_equivalent_calls_table = [
     [nuclear_binding_energy, ["He-4", {}], ["alpha", {}], ["He", {"mass_numb": 4}]],
@@ -75,6 +77,29 @@ def test_nuclear_reaction_energy_triple_alpha_r() -> None:
     )
 
 
+def test_nuclear_reaction_energy_large_multiplier() -> None:
+    """Test that the energy is proportional to a large multiplier."""
+    n = 10**12
+    energy = nuclear_reaction_energy(f"{n}*D + {n}*T --> {n}*alpha + {n}*n")
+    expected = n * nuclear_reaction_energy("D + T --> alpha + n")
+    assert_quantity_allclose(energy, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("reaction", "message"),
+    [
+        ("1000000000000*D --> n", "baryon number is not conserved"),
+        ("1000000000000*n --> 1000000000000*p+", "charge is not conserved"),
+    ],
+)
+def test_nuclear_reaction_energy_large_multiplier_not_conserved(
+    reaction: str, message: str
+) -> None:
+    """Test conservation checks for reactions with large multipliers."""
+    with pytest.raises(ParticleError, match=message):
+        nuclear_reaction_energy(reaction)
+
+
 def test_nuclear_reaction_energy_beta() -> None:
     energy1 = nuclear_reaction_energy(reactants=["n"], products=["p", "e-"])
     np.testing.assert_allclose(energy1.to(u.MeV).value, 0.78, atol=0.01, rtol=1e-5)
@@ -109,6 +134,20 @@ def test_nuclear_reaction_energy_kwargs(
     energy = nuclear_reaction_energy(reactants=reactants, products=products).si
     expected = (expectedMeV * u.MeV).si
     np.testing.assert_allclose(expected.value, energy.value, atol=tol, rtol=1e-5)
+
+
+@pytest.mark.parametrize(
+    ("args", "kwargs"),
+    [
+        (["D + T -> n -> alpha"], {}),
+        (["2x*D --> n"], {}),
+        ([], {"reactants": ["2x*D"], "products": ["alpha"]}),
+    ],
+)
+def test_nuclear_reaction_energy_invalid_reaction(args, kwargs) -> None:
+    """Test that malformed reactions raise a `ParticleError`."""
+    with pytest.raises(ParticleError):
+        nuclear_reaction_energy(*args, **kwargs)
 
 
 def test_nuclear_reaction_energy2() -> None:

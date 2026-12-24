@@ -1,0 +1,3 @@
+Fixed `~plasmapy.formulary.collisions.helio.collisional_analysis.temp_ratio`
+so that it raises a `ValueError` when ``n_step`` is less than 1. Previously,
+it returned the initial temperature ratio.

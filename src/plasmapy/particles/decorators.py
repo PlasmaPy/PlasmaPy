@@ -429,6 +429,8 @@ class _ParticleInput:
         Parameters
         ----------
         particle : Particle | CustomParticle
+            The particle to be checked against the categorization
+            criteria.
 
         Raises
         ------
@@ -601,7 +603,7 @@ class _ParticleInput:
             if not hasattr(argument, "__len__") or len(argument) != 2:
                 raise ValueError(f"The length of {argument} must be 2.")
             return Particle(argument[0]), Particle(argument[1])
-        elif (
+        if (
             annotation in [ParticleList, ParticleListLike]
             and not isinstance(argument, ParticleList)
             and (not isinstance(argument, Iterable) or isinstance(argument, str))

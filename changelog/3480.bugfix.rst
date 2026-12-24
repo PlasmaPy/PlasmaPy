@@ -1,0 +1,4 @@
+Changed `~plasmapy.utils.data.downloader.Downloader` to use the
+``GH_TOKEN`` environment variable automatically only in GitHub Actions.
+Previously, it was used whenever it was set. To use a GitHub token
+elsewhere, provide it with the ``api_token`` argument.

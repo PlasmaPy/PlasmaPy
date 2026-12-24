@@ -15,6 +15,8 @@ jobs:
     name: Upgrade uv.lock
     runs-on: ubuntu-latest
     if: github.repository == 'PlasmaPy/PlasmaPy'
+    permissions:
+      contents: read
 
     steps:
 
@@ -30,6 +32,11 @@ jobs:
 
     - name: Run Nox session to upgrade uv.lock
       run: uvx nox --session lock
+
+    - name: Install HDF5 to build h5py from source
+      # The ty session uses Python 3.15, and h5py does not yet provide
+      # wheels for Python 3.15
+      run: sudo apt-get update && sudo apt-get install -y libhdf5-dev
 
     - name: Perform static type checking autofixes with ty (continue on failure)
       run: uvx nox --session ty -- --fix
@@ -51,14 +58,16 @@ jobs:
     # peter-evans/create-pull-request action.
 
     - name: Generate token
-      uses: tibdex/github-app-token@3beb63f4bd073e61482598c45c71c1019b59b73a # v2.1.0
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
       id: generate_token
       with:
-        app_id: ${{ secrets.APP_ID }}
-        private_key: ${{ secrets.APP_PRIVATE_KEY }}
+        app-id: ${{ secrets.APP_ID }}
+        private-key: ${{ secrets.APP_PRIVATE_KEY }}
+        permission-contents: write
+        permission-pull-requests: write
 
     - name: Create pull request
-      uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+      uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
       with:
         title: '[plasmapy-requirements-bot] Upgrade uv lockfile'
         commit-message: Upgrade uv.lock with 'nox --session lock'

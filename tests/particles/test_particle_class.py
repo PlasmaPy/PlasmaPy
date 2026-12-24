@@ -8,6 +8,7 @@ import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants import c, e, m_e, m_n, m_p
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.particles import json_load_particle, json_loads_particle, molecule
 from plasmapy.particles._isotopes import data_about_isotopes
@@ -31,8 +32,8 @@ from plasmapy.particles.particle_class import (
     valid_categories,
 )
 from plasmapy.utils import roman
-from plasmapy.utils._pytest_helpers import run_test_equivalent_calls
 from plasmapy.utils.code_repr import call_string
+from tests._helpers import run_test_equivalent_calls
 
 # (arg, kwargs, results_dict)
 test_Particle_table = [
@@ -1192,7 +1193,7 @@ custom_particles_from_json_tests = [
         "date_created": "...", "__init__": { \
             "args": [], \
             "kwargs": {"mass": 5.2, "charge": 6.3}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
     (
         CustomParticle,
@@ -1202,7 +1203,7 @@ custom_particles_from_json_tests = [
         "date_created": "...", "__init__": { \
             "args": [], \
             "kwargs": {"mass": "5.12 kg", "charge": "nan C"}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
     (
         DimensionlessParticle,
@@ -1212,7 +1213,7 @@ custom_particles_from_json_tests = [
         "date_created": "...", "fake__init__": { \
             "args": [], \
             "kwargs": {"mass": 5.2, "charge": 6.3}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
     (
         CustomParticle,
@@ -1222,7 +1223,7 @@ custom_particles_from_json_tests = [
         "date_created": "...", "fake__init__": { \
             "args": [], \
             "kwargs": {"mass": "5.12 kg", "charge": "nan C"}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
 ]
 
@@ -1301,6 +1302,28 @@ def test_custom_particles_from_json_file(
             )
 
 
+@pytest.mark.parametrize(
+    "json_string",
+    [
+        '{"plasmapy_particle": ["Pb"]}',
+        '{"plasmapy_particle": null}',
+        '{"plasmapy_particle": {"type": "NotAParticle", \
+        "__init__": {"args": ["Pb"], "kwargs": {}}}}',
+        '{"plasmapy_particle": {"type": ["Particle"], \
+        "__init__": {"args": ["Pb"], "kwargs": {}}}}',
+        '{"plasmapy_particle": {"type": "Particle", "__init__": ["Pb"]}}',
+        '{"plasmapy_particle": {"type": "Particle", \
+        "__init__": {"args": "Pb", "kwargs": {}}}}',
+        '{"plasmapy_particle": {"type": "Particle", \
+        "__init__": {"args": ["Pb"], "kwargs": null}}}',
+    ],
+)
+def test_malformed_particle_json(json_string: str) -> None:
+    """Test that JSON with an invalid structure raises the right exception."""
+    with pytest.raises(InvalidParticleError):
+        json_loads_particle(json_string)
+
+
 particles_from_json_tests = [
     (
         Particle,
@@ -1324,7 +1347,7 @@ particles_from_json_tests = [
         '{"plasmapy_particle": {"notatype": "Particle", \
         "module": "plasmapy.particles.particle_class", \
         "date_created": "...", "__init__": {"args": ["e-"], "kwargs": {}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
     (
         Particle,
@@ -1332,7 +1355,7 @@ particles_from_json_tests = [
         '{"plasmapy_particle": {"type": "Particle", \
         "module": "plasmapy.particles.particle_class", \
         "date_created": "...", "fake__init__": {"args": ["e-"], "kwargs": {}}}}',
-        InvalidElementError,
+        InvalidParticleError,
     ),
 ]
 
@@ -1695,6 +1718,21 @@ def test_undefined_electron_binding_energy() -> None:
         pass
 
 
+@pytest.mark.parametrize(
+    "symbol",
+    [
+        "Fe 26+",  # no bound electrons
+        "Rf 2+",  # ionization energies are missing for some higher charge states
+        "Og",  # no ionization energies are available
+    ],
+)
+def test_unavailable_electron_binding_energy(symbol: str) -> None:
+    """Test that an exception is raised if any needed data are unavailable."""
+    particle = Particle(symbol)
+    with pytest.raises(MissingParticleDataError):
+        particle.electron_binding_energy  # noqa: B018
+
+
 def test_deuterium_electron_binding_energy() -> None:
     D = Particle("D")
     H_2 = Particle("H-2")
@@ -1719,6 +1757,185 @@ def test_isotope_ion_electron_binding_energy() -> None:
     assert C_12.electron_binding_energy == C_13.electron_binding_energy
     assert C_12.electron_binding_energy == C_14.electron_binding_energy
     assert C_13.electron_binding_energy == C_14.electron_binding_energy
+
+
+@pytest.mark.parametrize("symbol", ["H", "H-1", "D", "T"])
+def test_neutral_hydrogen_electron_binding_energy(symbol: str) -> None:
+    """
+    Test that the electron binding energy of neutral hydrogen equals its
+    ionization energy, since it has only one electron.
+    """
+    hydrogen = Particle(symbol)
+    # Energies in eV from ionization_energy.json, which contains data from the
+    # NIST Atomic Spectra Database
+    expected = {
+        "H": 13.598434599702,
+        "H-1": 13.598434599702,
+        "D": 13.602134636569,
+        "T": 13.603365719,
+    }[symbol] * u.eV
+    assert_quantity_allclose(hydrogen.ionization_energy, expected, rtol=1e-12)
+    assert_quantity_allclose(hydrogen.electron_binding_energy, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize("symbol", ["p+", "H 1+", "H-1 1+", "D 1+", "T 1+"])
+@pytest.mark.parametrize("attribute", ["ionization_energy", "electron_binding_energy"])
+def test_hydrogen_nucleus_has_no_electrons_to_remove(
+    symbol: str, attribute: str
+) -> None:
+    """Test that ionized hydrogen does not have energies related to electrons."""
+    nucleus = Particle(symbol)
+    with pytest.raises(MissingParticleDataError):
+        getattr(nucleus, attribute)
+
+
+def test_ionization_changes_energies_in_place() -> None:
+    """Test that energies are updated when a particle is ionized in place."""
+    particle = Particle("He")
+    neutral_binding_energy = particle.electron_binding_energy
+    first_ionization_energy = particle.ionization_energy
+
+    particle.ionize(inplace=True)
+
+    expected = Particle("He 1+").ionization_energy
+    assert_quantity_allclose(particle.ionization_energy, expected, rtol=1e-14)
+    assert_quantity_allclose(particle.electron_binding_energy, expected, rtol=1e-14)
+    assert_quantity_allclose(
+        neutral_binding_energy, first_ionization_energy + expected, rtol=1e-14
+    )
+
+
+@pytest.mark.parametrize(
+    ("symbol", "attribute"),
+    [
+        ("Fe 6+", "charge"),
+        ("e-", "charge"),
+        ("D 1+", "nuclide_mass"),
+        ("T 1+", "nuclide_mass"),
+        ("n", "half_life"),
+        ("C-14", "half_life"),
+        ("Fe", "ionization_energy"),
+        ("D", "ionization_energy"),
+        ("Li", "electron_binding_energy"),
+        ("D", "electron_binding_energy"),
+        ("Fe", "standard_atomic_weight"),
+        ("Fe-56 6+", "mass"),
+        ("Fe-56 6+", "nuclide_mass"),
+        ("Fe-56 6+", "mass_energy"),
+        ("Fe-56 6+", "nuclear_binding_energy"),
+    ],
+)
+def test_changing_returned_quantity_in_place(symbol: str, attribute: str) -> None:
+    """Test that changing a returned value does not change later values."""
+    particle = Particle(symbol)
+    quantity = getattr(particle, attribute)
+    original = quantity.copy()
+
+    quantity *= 2
+    same_particle = getattr(particle, attribute).copy()
+    new_particle = getattr(Particle(symbol), attribute).copy()
+
+    # Restore the value so that a failure does not affect other tests.
+    quantity[...] = original
+
+    assert_quantity_allclose(same_particle, original, rtol=1e-14)
+    assert_quantity_allclose(new_particle, original, rtol=1e-14)
+
+
+def test_ionization_changes_mass_in_place() -> None:
+    """Test that the mass is updated when a particle is ionized in place."""
+    particle = Particle("He", Z=0)
+    neutral_mass = particle.mass
+    neutral_mass_energy = particle.mass_energy
+
+    particle.ionize(inplace=True)
+
+    # Compare the differences because the mass of an electron is small
+    # compared to the mass of the atom. Subtracting similar numbers loses
+    # about four digits of precision.
+    assert_quantity_allclose(neutral_mass - particle.mass, m_e, rtol=1e-10)
+    assert_quantity_allclose(
+        neutral_mass_energy - particle.mass_energy, m_e * c**2, rtol=1e-10
+    )
+
+
+def test_comparing_particles_does_not_change_them() -> None:
+    """Test that comparing particles does not add attributes to them."""
+    electron = Particle("e-")
+    iron = Particle("Fe-56 6+")
+    electron_attributes = dict(electron._attributes)
+    iron_attributes = dict(iron._attributes)
+
+    assert electron != iron
+
+    assert electron._attributes.keys() == electron_attributes.keys()
+    assert iron._attributes.keys() == iron_attributes.keys()
+
+
+@pytest.mark.parametrize(
+    ("other", "expected"),
+    [
+        ("D 1+", True),
+        ("deuteron", True),
+        ("H-2 1+", True),
+        ("D", False),
+        ("T 1+", False),
+        ("not a particle", False),
+        (1, False),
+        (None, False),
+    ],
+)
+def test_comparing_particle_with_other_types(other, expected: bool) -> None:  # noqa: FBT001
+    """Test comparing a particle with strings and unrelated types."""
+    assert (Particle("D 1+") == other) is expected
+
+
+def test_changing_particle_does_not_affect_new_particles() -> None:
+    """Test that particles created from the same arguments are independent."""
+    particle = Particle("He", Z=0)
+    particle.categories.add("custom")
+    particle.periodic_table.group = -1
+    particle.ionize(inplace=True)
+
+    new_particle = Particle("He", Z=0)
+
+    assert particle.symbol == "He 1+"
+    assert new_particle.symbol == "He 0+"
+    assert new_particle.charge_number == 0
+    assert not new_particle.is_category(any_of=["custom", "charged"])
+    assert new_particle.periodic_table.group == 18
+
+
+@pytest.mark.parametrize(
+    ("argument", "kwargs"),
+    [
+        ("Fe 6+", {"Z": 6}),
+        ("Fe-56", {"mass_numb": 56}),
+        ("D", {"mass_numb": 2, "Z": 1}),
+        ("H", {"Z": -3}),
+        ("H 3-", {"mass_numb": 1}),
+    ],
+)
+def test_warnings_when_creating_same_particle_again(argument: str, kwargs) -> None:
+    """Test that warnings are issued each time that a particle is created."""
+    for _ in range(3):
+        with pytest.warns(ParticleWarning):
+            Particle(argument, **kwargs)
+
+
+def test_errors_when_creating_same_particle_again() -> None:
+    """Test that errors are raised each time for an invalid particle."""
+    for _ in range(2):
+        with pytest.raises(InvalidParticleError):
+            Particle("H", Z=2)
+
+
+def test_getting_energies_preserves_equality() -> None:
+    """Test that getting energies does not affect whether particles are equal."""
+    particle = Particle("Fe 5+")
+    particle.ionization_energy  # noqa: B018
+    particle.electron_binding_energy  # noqa: B018
+    assert particle == Particle("Fe 5+")
 
 
 def test_infinite_ionization() -> None:

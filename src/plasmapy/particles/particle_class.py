@@ -15,6 +15,11 @@ __all__ = [
     "valid_categories",
 ]
 
+# Defer loading the ionization energy data until it is needed
+__lazy_modules__ = ["plasmapy.particles"]
+
+import copy
+import functools
 import json
 import warnings
 from abc import ABC, abstractmethod
@@ -49,7 +54,7 @@ from plasmapy.utils import roman
 from plasmapy.utils._units_helpers import _get_physical_type_dict
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Callable, Iterable, Sequence
 
     from plasmapy.particles.particle_collections import ParticleList
 
@@ -116,6 +121,91 @@ def _category_errmsg(particle: str | Particle, category: str) -> str:
         f"The particle {particle} is not {article} {category}, so this "
         f"attribute is not available."
     )
+
+
+def _ionization_energy_key(element: str | None, charge_number: int | None) -> str:
+    """Return the key for an element or ion in the ionization energy data."""
+    return f"{element} {charge_number}+" if charge_number else f"{element}"
+
+
+@functools.cache
+def _electron_binding_energy_in_joules(
+    element: str, charge_number: int
+) -> float | None:
+    """
+    Return the sum of the ionization energies of an element or ion and
+    each of its higher charge states, or `None` if any are unavailable.
+
+    This returns a `float` because a cached `~astropy.units.Quantity`
+    could be changed in place.
+    """
+    data = _ionization_energy.data_about_ionization_energy
+
+    if _ionization_energy_key(element, charge_number) not in data:
+        return None
+
+    max_charge = max(
+        (
+            int(key.split()[-1].replace("+", ""))
+            for key in data
+            if key.startswith(f"{element} ")
+        ),
+        default=charge_number,
+    )
+    keys = [
+        _ionization_energy_key(element, charge)
+        for charge in range(charge_number, max_charge + 1)
+    ]
+
+    if any(key not in data for key in keys):
+        return None
+
+    return float(sum(data[key] for key in keys).to_value(u.J))
+
+
+@functools.cache
+def _charge_from_charge_number(charge_number: int) -> u.Quantity[u.C]:
+    """
+    Return the electric charge corresponding to a charge number.
+
+    The returned `~astropy.units.Quantity` is shared between particles,
+    so copy it before returning it to a user.
+    """
+    return const.e.si if charge_number == 1 else charge_number * const.e.si
+
+
+def _cache_quantity(
+    method: Callable[[Particle], u.Quantity],
+) -> Callable[[Particle], u.Quantity]:
+    """
+    Store the quantity calculated by a |Particle| property on the instance.
+
+    A copy is returned each time so that changing a returned value in
+    place does not change the stored value.
+    """
+    name = method.__name__
+
+    @functools.wraps(method)
+    def wrapper(self: Particle) -> u.Quantity:
+        # Particles pickled with older versions do not have _quantities
+        quantities = self.__dict__.setdefault("_quantities", {})
+        if name not in quantities:
+            quantities[name] = method(self)
+        return quantities[name].copy()
+
+    return wrapper
+
+
+_MAX_CACHED_PARTICLE_STATES = 4096
+
+# The attributes and categories of particles that have been created, with the
+# arguments provided to Particle as keys. Each Particle gets its own copy of
+# these collections. The values in them are shared between particles, so
+# properties must return copies of values that can be changed in place.
+_particle_state_cache: dict[
+    tuple[object, int | None, int | None],
+    tuple[dict[str, Any], frozenset[str]],
+] = {}
 
 
 class AbstractParticle(ABC):
@@ -615,12 +705,35 @@ class Particle(AbstractPhysicalParticle):
         self.__inputs = argument, mass_numb, Z
 
         self._initialize_attributes_and_categories()
-        self._store_particle_identity()
-        self._assign_particle_attributes()
-        self._add_charge_information()
-        self._add_half_life_information()
-        if not self.is_category("isotope"):
-            self._add_electron_binding_energy()
+
+        # Only use the cache for exact types because, for example, True and
+        # 1 are the same dictionary key.
+
+        cache_key = (argument, mass_numb, Z)
+        can_use_cache = (
+            type(self) is Particle
+            and type(argument) in (str, int)
+            and type(mass_numb) in (int, type(None))
+            and type(Z) in (int, type(None))
+        )
+
+        if can_use_cache and (state := _particle_state_cache.get(cache_key)):
+            attributes, categories = state
+            self._attributes.update(attributes)
+            self._categories.update(categories)
+        else:
+            self._store_particle_identity()
+            self._assign_particle_attributes()
+            self._add_charge_information()
+            self._add_half_life_information()
+
+            if can_use_cache and not self._warns_when_created():
+                if len(_particle_state_cache) >= _MAX_CACHED_PARTICLE_STATES:
+                    _particle_state_cache.clear()
+                _particle_state_cache[cache_key] = (
+                    dict(self._attributes),
+                    frozenset(self._categories),
+                )
 
         # If __name__ is not defined here, then problems with the doc
         # build arise related to the Particle instances that are
@@ -629,9 +742,36 @@ class Particle(AbstractPhysicalParticle):
         self.__name__ = self.__repr__()
 
     def _initialize_attributes_and_categories(self) -> None:
-        """Create empty collections for attributes and categories."""
+        """
+        Create empty collections for attributes, categories, and
+        quantities that are calculated when requested.
+        """
         self._attributes = defaultdict(type(None))
         self._categories = set()
+        self._quantities: dict[str, u.Quantity] = {}
+
+    def _warns_when_created(self) -> bool:
+        """
+        Return `True` if creating the particle may issue a warning.
+
+        These particles are not cached so that the warning is issued
+        each time that the particle is created.
+        """
+        argument, mass_numb, Z = self.__inputs
+
+        charge_number = self._attributes["charge number"]
+        if charge_number is not None and charge_number <= -3:
+            return True
+
+        if mass_numb is None and Z is None:
+            return False
+
+        # A warning is issued if a keyword repeats information that is
+        # already in the first argument.
+        from_argument = Particle(argument)._attributes  # noqa: SLF001
+        return (mass_numb is not None and from_argument["mass number"] is not None) or (
+            Z is not None and from_argument["charge number"] is not None
+        )
 
     def _validate_inputs(self) -> None:
         """Raise appropriate exceptions when inputs are invalid."""
@@ -796,94 +936,27 @@ class Particle(AbstractPhysicalParticle):
 
         categories.add(this_element["category"])  # ty:ignore[invalid-argument-type, not-subscriptable]
 
-        self._add_ionization_energy_information(attributes, element, isotope, ion)
-
-    def _add_ionization_energy_information(
-        self,
-        attributes,
-        element,
-        isotope,
-        ion,
-    ) -> None:
-        """Assign ionization energy to elements, isotopes, and ions."""
-        try:
-            symbol = element
-            if ion and " 0+" not in ion:
-                # If the ion is not neutral, then extract the charge number and add it to the element symbol
-                symbol = element + " " + ion.split()[-1]
-
-            # Attempt to get the isotope's ionization energy before defaulting to the element's ionization energy
-            if isotope in _ionization_energy.data_about_ionization_energy:
-                attributes["ionization energy"] = (
-                    _ionization_energy.data_about_ionization_energy[isotope]
-                )
-            else:
-                attributes["ionization energy"] = (
-                    _ionization_energy.data_about_ionization_energy[symbol]
-                )
-        except KeyError:
-            attributes["ionization energy"] = None
-
-    def _add_electron_binding_energy(self) -> None:
-        """Assign electron binding energy to elements, isotopes, and ions."""
-        # If there is no ionization energy data, then the electron binding energy is not available
-        if self._attributes["ionization energy"] is None:
-            self._attributes["electron binding energy"] = None
-            return
-
-        try:
-            attributes = self._attributes
-
-            element = attributes["element"]
-
-            charge_number = attributes["charge number"]
-
-            if charge_number is None:
-                charge_number = 0
-
-            max_charge = charge_number
-
-            element_key = element
-
-            # Find the maximum charge for the element
-            for key in _ionization_energy.data_about_ionization_energy:
-                if key.startswith(element_key + " "):
-                    charge = int(key.split()[-1].replace("+", ""))
-                    max_charge = max(charge, max_charge)
-
-            if charge_number <= max_charge:
-                ions = [
-                    f"{element_key}" if charge == 0 else f"{element_key} {charge}+"
-                    for charge in range(charge_number, max_charge + 1)
-                ]
-                attributes["electron binding energy"] = sum(
-                    _ionization_energy.data_about_ionization_energy[p] for p in ions
-                )
-        except KeyError:
-            attributes["electron binding energy"] = None
-            return
-
     def _add_charge_information(self) -> None:
         """Assign attributes and categories related to charge information."""
-        if self._attributes["charge number"] == 1:
-            self._attributes["charge"] = const.e.si
-        elif self._attributes["charge number"] is not None:
-            self._attributes["charge"] = self._attributes["charge number"] * const.e.si
+        charge_number = self._attributes["charge number"]
 
-        if self._attributes["charge number"]:  # ty: ignore[redundant-condition]
-            self._categories.add("charged")
-        elif self._attributes["charge number"] == 0:
-            self._categories.add("uncharged")
+        if charge_number is None:
+            return
+
+        self._attributes["charge"] = _charge_from_charge_number(charge_number)
+        self._categories.add("charged" if charge_number else "uncharged")
 
     def _add_half_life_information(self) -> None:
         """Assign categories related to stability."""
-        if self._attributes["half-life"] is not None:
-            if isinstance(self._attributes["half-life"], str):
-                self._categories.add("unstable")
-            elif self._attributes["half-life"] == np.inf * u.s:
-                self._categories.add("stable")
-            else:
-                self._categories.add("unstable")
+        half_life = self._attributes["half-life"]
+
+        if half_life is None:
+            return
+
+        # Checking the value avoids the overhead of comparing quantities,
+        # and works because infinity is the same in all units of time.
+        is_stable = not isinstance(half_life, str) and half_life.value == np.inf
+        self._categories.add("stable" if is_stable else "unstable")
 
     def __repr__(self) -> str:
         """
@@ -920,51 +993,17 @@ class Particle(AbstractPhysicalParticle):
         True
         """
         if isinstance(other, str):
+            if other == self.symbol:
+                return True
             try:
-                other_particle = Particle(other)
+                return self.symbol == Particle(other).symbol
             except InvalidParticleError:
                 return False
-            else:
-                return self.symbol == other_particle.symbol
 
         if not isinstance(other, self.__class__):
             return NotImplemented
 
-        no_symbol_attr = "symbol" not in dir(self) or "symbol" not in dir(other)
-        no_attributes_attr = "_attributes" not in dir(self) or "_attributes" not in dir(
-            other,
-        )
-
-        if no_symbol_attr or no_attributes_attr:
-            return False
-
-        same_particle = self.symbol == other.symbol
-
-        # The following two loops are a hack to enable comparisons
-        # between defaultdicts.  By accessing all of the defined keys in
-        # each of the defaultdicts, this makes sure that
-        # self._attributes and other._attributes have the same keys.
-
-        # TODO: create function in utils to account for equality between  # noqa: FIX002
-        # defaultdicts, and implement it here
-
-        for attribute in self._attributes:
-            other._attributes[attribute]
-
-        for attribute in other._attributes:
-            self._attributes[attribute]
-
-        same_attributes = self._attributes == other._attributes
-
-        if same_particle and not same_attributes:
-            raise ParticleError(
-                f"{self} and {other} should be the same Particle, but "
-                f"have differing attributes.\n\n"
-                f"The attributes of {self} are:\n\n{self._attributes}\n\n"
-                f"The attributes of {other} are:\n\n{other._attributes}\n",
-            )
-
-        return same_particle
+        return self.symbol == other.symbol
 
     def __hash__(self) -> int:
         """
@@ -1055,11 +1094,10 @@ class Particle(AbstractPhysicalParticle):
         """
         if self.symbol in _special_particles.antiparticles:
             return Particle(_special_particles.antiparticles[self.symbol])  # ty:ignore[invalid-explicit-return]
-        else:
-            raise ParticleError(
-                "The unary operator can only be used for elementary "
-                "particles and antiparticles.",
-            )
+        raise ParticleError(
+            "The unary operator can only be used for elementary "
+            "particles and antiparticles.",
+        )
 
     @property
     def element(self) -> str | None:
@@ -1203,12 +1241,12 @@ class Particle(AbstractPhysicalParticle):
         """
         if not self.element:
             raise InvalidElementError(_category_errmsg(self.symbol, "element"))
-        elif not self.isotope:
+        if not self.isotope:
             raise InvalidIsotopeError(_category_errmsg(self, "isotope"))
 
         if self.isotope == "D":
             return "deuterium"
-        elif self.isotope == "T":
+        if self.isotope == "T":
             return "tritium"
 
         return f"{self.element_name}-{self.mass_number}"
@@ -1253,9 +1291,13 @@ class Particle(AbstractPhysicalParticle):
         if self._attributes["charge number"] == 1:
             return const.e.si
 
-        return self._attributes["charge"]
+        # Return copies of stored quantities so that changing a returned
+        # value in place does not change the stored value.
+
+        return self._attributes["charge"].copy()
 
     @property
+    @_cache_quantity
     def standard_atomic_weight(self) -> u.Quantity[u.kg]:
         """
         The element's standard atomic weight in kg.
@@ -1282,6 +1324,7 @@ class Particle(AbstractPhysicalParticle):
         return self._attributes["standard atomic weight"].to(u.kg)
 
     @property
+    @_cache_quantity
     def mass(self) -> u.Quantity[u.kg]:
         """
         The mass of the particle in kilograms.
@@ -1343,6 +1386,7 @@ class Particle(AbstractPhysicalParticle):
         return np.nan * u.kg
 
     @property
+    @_cache_quantity
     def nuclide_mass(self) -> u.Quantity[u.kg]:
         """
         The mass of the bare nucleus of an isotope or a neutron.
@@ -1364,11 +1408,11 @@ class Particle(AbstractPhysicalParticle):
         """
         if self.isotope == "H-1":
             return const.m_p
-        elif self.isotope == "D":
-            return _special_particles.special_ion_masses["D 1+"]
-        elif self.isotope == "T":
-            return _special_particles.special_ion_masses["T 1+"]
-        elif self.symbol == "n":
+        if self.isotope == "D":
+            return _special_particles.special_ion_masses["D 1+"].copy()
+        if self.isotope == "T":
+            return _special_particles.special_ion_masses["T 1+"].copy()
+        if self.symbol == "n":
             return const.m_n
 
         if not self.isotope:
@@ -1386,6 +1430,7 @@ class Particle(AbstractPhysicalParticle):
         return _nuclide_mass.to(u.kg)
 
     @property
+    @_cache_quantity
     def mass_energy(self) -> u.Quantity[u.J]:
         """
         The mass energy of the particle in joules.
@@ -1419,6 +1464,7 @@ class Particle(AbstractPhysicalParticle):
             return energy.to(u.J)
 
     @property
+    @_cache_quantity
     def nuclear_binding_energy(self) -> u.Quantity[u.J]:
         """
         The particle's nuclear binding energy.
@@ -1532,10 +1578,9 @@ class Particle(AbstractPhysicalParticle):
         """
         if self.symbol == "n":
             return 1
-        elif self.isotope:
+        if self.isotope:
             return self.mass_number - self.atomic_number
-        else:
-            raise InvalidIsotopeError(_category_errmsg(self, "isotope"))
+        raise InvalidIsotopeError(_category_errmsg(self, "isotope"))
 
     @property
     def electron_number(self) -> int:
@@ -1559,10 +1604,9 @@ class Particle(AbstractPhysicalParticle):
         """
         if self.symbol == "e-":
             return 1
-        elif self.ionic_symbol:
+        if self.ionic_symbol:
             return self.atomic_number - self.charge_number
-        else:
-            raise InvalidIonError(_category_errmsg(self, "ion"))
+        raise InvalidIonError(_category_errmsg(self, "ion"))
 
     @property
     def isotopic_abundance(self) -> float:
@@ -1583,14 +1627,12 @@ class Particle(AbstractPhysicalParticle):
         >>> D.isotopic_abundance
         0.000115
         """
-        from plasmapy.particles.atomic import common_isotopes  # noqa: PLC0415
-
         if not self.isotope or self.is_ion:
             raise InvalidIsotopeError(_category_errmsg(self.symbol, "isotope"))
 
         abundance = self._attributes.get("isotopic abundance", 0.0)
 
-        if not common_isotopes(self.element):
+        if self.element not in _isotopes.elements_with_isotopic_abundances:
             warnings.warn(
                 f"No isotopes of {self.element} have an isotopic abundance. "
                 f"The isotopic abundance of {self.isotope} is being returned as 0.0",
@@ -1674,19 +1716,22 @@ class Particle(AbstractPhysicalParticle):
         if self.element and not self.isotope:
             raise InvalidIsotopeError(_category_errmsg(self.symbol, "isotope"))
 
-        if isinstance(self._attributes["half-life"], str):
+        half_life = self._attributes["half-life"]
+
+        if isinstance(half_life, str):
             warnings.warn(
                 f"The half-life for {self.symbol} is not known precisely; "
                 "returning string with estimated value.",
                 MissingParticleDataWarning,
                 stacklevel=2,
             )
+            return half_life
 
-        if self._attributes["half-life"] is None:
+        if half_life is None:
             raise MissingParticleDataError(
                 f"The half-life of '{self.symbol}' is not available.",
             )
-        return self._attributes["half-life"]
+        return half_life.copy()
 
     @property
     def spin(self) -> float:
@@ -1734,9 +1779,8 @@ class Particle(AbstractPhysicalParticle):
         'd'
         """
         if self.element:
-            return self._attributes["periodic table"]
-        else:
-            raise InvalidElementError(_category_errmsg(self.symbol, "element"))
+            return copy.copy(self._attributes["periodic table"])
+        raise InvalidElementError(_category_errmsg(self.symbol, "element"))
 
     @property
     def categories(self) -> set[str]:
@@ -1767,7 +1811,7 @@ class Particle(AbstractPhysicalParticle):
         False
 
         """
-        return self == "e-"
+        return self.symbol == "e-"
 
     @property
     def is_ion(self) -> bool:
@@ -1784,7 +1828,7 @@ class Particle(AbstractPhysicalParticle):
         False
 
         """
-        return self.is_category("ion")
+        return "ion" in self._categories
 
     def ionize(
         self,
@@ -1854,8 +1898,7 @@ class Particle(AbstractPhysicalParticle):
             if inplace:
                 self.__init__(self.nucleus.symbol)
                 return None
-            else:
-                return self.nucleus
+            return self.nucleus
         assumed_charge_number = (
             self.charge_number
             if self.is_category(any_of={"charged", "uncharged"})
@@ -1878,8 +1921,7 @@ class Particle(AbstractPhysicalParticle):
         if inplace:
             self.__init__(base_particle, Z=new_charge_number)
             return None
-        else:
-            return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
+        return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
 
     def recombine(self, n: int = 1, inplace: bool = False) -> Self | None:  # noqa: FBT001, FBT002
         """
@@ -1951,8 +1993,7 @@ class Particle(AbstractPhysicalParticle):
         if inplace:
             self.__init__(base_particle, Z=new_charge_number)
             return None
-        else:
-            return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
+        return Particle(base_particle, Z=new_charge_number)  # ty:ignore[invalid-explicit-return]
 
     @property
     def ionization_energy(self) -> u.Quantity:
@@ -1982,12 +2023,28 @@ class Particle(AbstractPhysicalParticle):
         Ionization energy data downloaded from the `NIST Atomic Spectra Database <https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html>`_  on 5/7/2024.
 
         """
-        if self._attributes["ionization energy"] is None:
+        ionization_energy = None
+
+        # Special particles include protons, which have no bound electrons
+        if self.symbol not in _special_particles.data_about_special_particles:
+            data = _ionization_energy.data_about_ionization_energy
+            charge_number = self._attributes["charge number"] or 0
+
+            # The isotope data are for neutral atoms. Use them if they are
+            # available, and otherwise use the data for the element or ion.
+            key = (
+                self.isotope
+                if self.isotope in data and charge_number == 0
+                else _ionization_energy_key(self.element, charge_number)
+            )
+            ionization_energy = data.get(key)
+
+        if ionization_energy is None:
             raise MissingParticleDataError(
                 f"The ionization energy of {self.symbol} is not available.",
             )
 
-        return self._attributes["ionization energy"]
+        return ionization_energy.copy()
 
     @property
     def electron_binding_energy(self) -> u.Quantity:
@@ -2018,32 +2075,29 @@ class Particle(AbstractPhysicalParticle):
         -----
         Relies on ionization energy data downloaded from the `NIST Atomic Spectra Database <https://physics.nist.gov/PhysRefData/ASD/ionEnergy.html>`_  on 5/7/2024.
         """
-        # If the particle is an isotope, return the electron binding energy of the base element in the given ionization, except for hydrogen isotopes
+        data = _ionization_energy.data_about_ionization_energy
+        charge_number = self._attributes["charge number"] or 0
 
-        base_particle = None
+        # The only isotopes with their own ionization energies are deuterium
+        # and tritium. When neutral, they have one electron, so the electron
+        # binding energy equals the ionization energy.
+        if self.isotope in data and charge_number == 0:
+            return data[self.isotope].copy()
 
-        if self.isotope and self.element != "H":
-            base_particle = self.element
+        # For other isotopes, use the electron binding energy of the element
+        # with the same charge number.
+        binding_energy = (
+            _electron_binding_energy_in_joules(self.element, charge_number)
+            if self.element
+            else None
+        )
 
-            # Add the charge number to the base particle if the particle is an ion
-            if self.is_ion:
-                base_particle = f"{self.element} {self.charge_number:+d}"
-            base_particle = Particle(base_particle)  # ty:ignore[invalid-argument-type]
-
-        if self.isotope == "D":
-            return _ionization_energy.data_about_ionization_energy["D"]
-
-        if (
-            self._attributes["electron binding energy"] is None
-            and base_particle is None
-        ):
+        if binding_energy is None:
             raise MissingParticleDataError(
                 f"The electron binding energy of {self.symbol} is not available.",
             )
-        elif base_particle is not None:
-            return base_particle.electron_binding_energy
 
-        return self._attributes["electron binding energy"]
+        return binding_energy * u.J
 
 
 class DimensionlessParticle(AbstractParticle):
@@ -2124,12 +2178,12 @@ class DimensionlessParticle(AbstractParticle):
 
         if obj is None or np.isnan(obj):
             return np.nan  # ty:ignore[invalid-explicit-return]
-        elif np.isinf(obj):
+        if np.isinf(obj):
             return obj
-        elif isinstance(obj, bool):
+        if isinstance(obj, bool):
             raise TypeError("Expecting a real number, not a bool.")
-        elif isinstance(obj, u.Quantity) and not isinstance(obj.value, Real):
-            raise ValueError("The value of a Quantity must be a real number.")
+        if isinstance(obj, u.Quantity) and not isinstance(obj.value, Real):
+            raise ValueError("The value of a Quantity must be a real number.")  # noqa: TRY004
 
         try:
             new_obj = np.float64(obj)

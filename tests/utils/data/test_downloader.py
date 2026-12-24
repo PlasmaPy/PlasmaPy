@@ -1,16 +1,293 @@
+import json
 import os
 import warnings
 from pathlib import Path
 
 import numpy as np
 import pytest
+import requests
 
-from plasmapy.utils.data.downloader import _API_CONNECTION_ESTABLISHED, Downloader
+from plasmapy.utils.data.downloader import Downloader, _api_connection_established
 
 check_database_connection = pytest.mark.skipif(
-    not _API_CONNECTION_ESTABLISHED,
+    not _api_connection_established(),
     reason="failed to connect to data repository",
 )
+
+
+@pytest.mark.parametrize(("status_code", "expected"), [(200, True), (403, False)])
+def test_api_connection_established(
+    status_code: int, *, expected: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that only a successful response counts as a connection."""
+    response = requests.Response()
+    response.status_code = status_code
+    monkeypatch.setattr(requests, "get", lambda *_args, **_kwargs: response)
+
+    # Use __wrapped__ to bypass the cache, which other tests rely on
+    assert _api_connection_established.__wrapped__() is expected
+
+
+@pytest.mark.parametrize(
+    "exception",
+    [requests.exceptions.ConnectionError, requests.exceptions.ReadTimeout],
+)
+def test_api_connection_not_established(
+    exception: type[Exception],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Test that a failure to connect is reported without raising an exception."""
+
+    def get(*_args, **_kwargs) -> None:
+        raise exception("no connection")
+
+    monkeypatch.setattr(requests, "get", get)
+
+    assert _api_connection_established.__wrapped__() is False
+    assert "Failed to connect to GitHub API" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("url", "token_sent"),
+    [
+        ("https://api.github.com/rate_limit", True),
+        ("https://raw.githubusercontent.com/PlasmaPy/PlasmaPy-data/main/a.txt", True),
+        ("http://api.github.com/rate_limit", False),
+        ("https://github.com/PlasmaPy/PlasmaPy", False),
+        ("https://example.org/api.github.com/", False),
+        ("https://api.github.com.example.org/", False),
+        ("https://api.github.com@example.org/", False),
+        ("https://example.org\\@api.github.com/", False),
+    ],
+)
+def test_token_sent_only_to_github(
+    url: str, *, token_sent: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that the API token is not sent to hosts that do not need it."""
+    sent_headers = {}
+
+    def get(_url: str, *, headers: dict[str, str], **_kwargs) -> requests.Response:
+        sent_headers.update(headers)
+        response = requests.Response()
+        response.status_code = 200
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+
+    downloader = Downloader(directory=tmp_path, api_token="not-a-real-token")  # noqa: S106
+    downloader._http_request(url)
+
+    expected = "Bearer not-a-real-token" if token_sent else None
+    assert sent_headers.get("authorization") == expected
+
+
+@pytest.mark.parametrize(
+    ("github_actions", "api_token", "expected"),
+    [
+        ("true", None, "Bearer from-environment"),
+        ("true", "from-argument", "Bearer from-argument"),
+        (None, None, None),
+        (None, "from-argument", "Bearer from-argument"),
+    ],
+)
+def test_token_from_environment(
+    github_actions: str | None,
+    api_token: str | None,
+    expected: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test that ``GH_TOKEN`` is used only in GitHub Actions."""
+    sent_headers = {}
+
+    def get(_url: str, *, headers: dict[str, str], **_kwargs) -> requests.Response:
+        sent_headers.update(headers)
+        response = requests.Response()
+        response.status_code = 200
+        response._content = b"data"
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setenv("GH_TOKEN", "from-environment")
+    if github_actions is None:
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    else:
+        monkeypatch.setenv("GITHUB_ACTIONS", github_actions)
+
+    downloader = Downloader(directory=tmp_path, validate=False, api_token=api_token)
+    downloader.get_file("data.txt")
+
+    assert sent_headers.get("authorization") == expected
+
+
+@pytest.mark.parametrize("validate", [True, False])
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "",
+        ".",
+        "..",
+        "../outside.txt",
+        "..\\outside.txt",
+        "subdirectory/file.txt",
+        "/etc/hostname",
+        "C:file.txt",
+        "//example.org/file.txt",
+        "https://example.org/file.txt",
+        "RESOURCE_BLOB_SHA.json",
+        "resource_blob_sha.json",
+    ],
+)
+def test_get_file_invalid_filename(
+    filename: str, *, validate: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that paths and URLs are rejected before accessing files or the network."""
+
+    def get(*_args, **_kwargs) -> None:
+        pytest.fail("A request was sent for an invalid filename.")
+
+    monkeypatch.setattr(requests, "get", get)
+
+    # This file exists, so it would be returned if the path were allowed
+    (tmp_path / "outside.txt").write_text("outside of the download directory")
+    downloader = Downloader(directory=tmp_path / "downloads", validate=validate)
+
+    with pytest.raises(ValueError, match="Invalid filename"):
+        downloader.get_file(filename)
+
+
+DATA_CONTENTS = b"data from the repository\n"
+# Found with `git hash-object`
+DATA_SHA = "979d11af166486f4955942cd84e06c79a498475d"
+DATA_URL = "https://raw.githubusercontent.com/PlasmaPy/PlasmaPy-data/main/data.txt"
+
+
+@pytest.fixture
+def mock_repository(monkeypatch: pytest.MonkeyPatch) -> dict[str, tuple[int, bytes]]:
+    """
+    Replace requests to GitHub with responses for a repository with one file.
+
+    Returns the status code and content of the response for each URL, which
+    tests can change.
+    """
+    rate_limit = {"resources": {"core": {"limit": 60, "used": 0}}}
+    contents = [{"name": "data.txt", "sha": DATA_SHA, "download_url": DATA_URL}]
+    responses = {
+        "https://api.github.com/rate_limit": (200, json.dumps(rate_limit).encode()),
+        Downloader._API_BASE_URL: (200, json.dumps(contents).encode()),
+        DATA_URL: (200, DATA_CONTENTS),
+    }
+
+    def get(url: str, **_kwargs) -> requests.Response:
+        response = requests.Response()
+        response.url = url
+        response.status_code, response._content = responses[url]
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+    return responses
+
+
+def test_validated_download(
+    tmp_path: Path, mock_repository: dict[str, tuple[int, bytes]]
+) -> None:
+    """Test that a valid file is downloaded once and then reused."""
+    path = Downloader(directory=tmp_path).get_file("data.txt")
+    assert path == tmp_path / "data.txt"
+    assert path.read_bytes() == DATA_CONTENTS
+
+    # The file would not match if it were downloaded again
+    mock_repository[DATA_URL] = (200, b"different")
+    assert Downloader(directory=tmp_path).get_file("data.txt") == path
+    assert path.read_bytes() == DATA_CONTENTS
+
+
+def test_download_with_wrong_contents(
+    tmp_path: Path, mock_repository: dict[str, tuple[int, bytes]]
+) -> None:
+    """Test that a download that does not match the repository is not saved."""
+    mock_repository[DATA_URL] = (200, b"tampered")
+
+    with pytest.raises(ValueError, match="do not match"):
+        Downloader(directory=tmp_path).get_file("data.txt")
+
+    assert [path.name for path in tmp_path.iterdir()] == ["RESOURCE_BLOB_SHA.json"]
+
+
+@pytest.mark.usefixtures("mock_repository")
+@pytest.mark.parametrize("local_contents", [b"changed", None])
+def test_changed_or_deleted_file_is_replaced(
+    local_contents: bytes | None, tmp_path: Path
+) -> None:
+    """Test that a file is downloaded again if it was changed or deleted."""
+    downloader = Downloader(directory=tmp_path)
+    path = downloader.get_file("data.txt")
+
+    if local_contents is None:
+        path.unlink()
+    else:
+        path.write_bytes(local_contents)
+
+    assert downloader.get_file("data.txt") == path
+    assert path.read_bytes() == DATA_CONTENTS
+
+
+@pytest.mark.usefixtures("mock_repository")
+@pytest.mark.parametrize("same_contents", [True, False])
+def test_download_while_file_in_use(
+    *, same_contents: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    Test downloading a file that cannot be replaced because another process
+    has it open on Windows, which is an error only if its contents differ.
+    """
+    downloader = Downloader(directory=tmp_path)
+    path = tmp_path / "data.txt"
+    path.write_bytes(b"outdated")
+
+    def replace(_self: Path, target: Path) -> None:
+        if same_contents and target == path:
+            # Imitate another process downloading the file at the same time
+            path.write_bytes(DATA_CONTENTS)
+        raise PermissionError
+
+    monkeypatch.setattr(Path, "replace", replace)
+
+    if same_contents:
+        assert downloader.get_file("data.txt").read_bytes() == DATA_CONTENTS
+    else:
+        with pytest.raises(PermissionError):
+            downloader.get_file("data.txt")
+
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+@pytest.mark.parametrize("validate", [True, False])
+@pytest.mark.parametrize(
+    ("status_code", "exception"),
+    [
+        (403, requests.HTTPError),
+        (404, ValueError),
+        (429, requests.HTTPError),
+        (500, requests.HTTPError),
+    ],
+)
+def test_error_page_is_not_saved(
+    status_code: int,
+    exception: type[Exception],
+    *,
+    validate: bool,
+    tmp_path: Path,
+    mock_repository: dict[str, tuple[int, bytes]],
+) -> None:
+    """Test that the contents of an error page are not saved as data."""
+    mock_repository[DATA_URL] = (status_code, b"error page")
+
+    with pytest.raises(exception):
+        Downloader(directory=tmp_path, validate=validate).get_file("data.txt")
+
+    assert not (tmp_path / "data.txt").exists()
 
 
 def in_ci() -> bool:
@@ -102,6 +379,38 @@ def test_blob_file(downloader_validated: Downloader) -> None:
     # Read from file and confirm value was restored
     downloader_validated._read_blobfile()
     assert downloader_validated._blob_dict["test_key"] == test_str
+
+
+def test_failed_write_preserves_blob_file(tmp_path: Path) -> None:
+    """Test that a write that fails does not corrupt the blob file."""
+    downloader = Downloader(directory=tmp_path, validate=False)
+    downloader._update_blob_entry("f1", local_sha="1")
+    downloader._write_blobfile()
+
+    downloader._blob_dict["f2"] = object()  # cannot be converted to JSON
+    with pytest.raises(TypeError):
+        downloader._write_blobfile()
+
+    expected = {"f1": {"local_sha": "1", "repo_sha": None, "download_url": None}}
+    assert Downloader(directory=tmp_path, validate=False)._blob_dict == expected
+
+
+def test_blob_file_in_use(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    Test that the blob file is kept, and the temporary file is removed,
+    if the blob file cannot be replaced because it is open on Windows.
+    """
+    downloader = Downloader(directory=tmp_path, validate=False)
+
+    def replace(_self: Path, _target: Path) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr(Path, "replace", replace)
+    downloader._update_blob_entry("f1", local_sha="1")
+    downloader._write_blobfile()
+
+    assert list(tmp_path.iterdir()) == [downloader._blob_file]
+    assert Downloader(directory=tmp_path, validate=False)._blob_dict == {}
 
 
 @check_database_connection
@@ -280,6 +589,9 @@ def test_ensure_update_blob_dict_runs(downloader_validated: Downloader) -> None:
     # It seems that sometimes this can happen, in which case this test
     # is necessary to cover that method
     if not downloader_validated._updated_blob_file_from_repo:
+        if downloader_validated._api_is_rate_limited:
+            pytest.skip("The rate limit of the GitHub API has been exceeded.")
+
         # Reset timer so it doesn't prevent a dict update
         downloader_validated._blob_dict["_timestamp"] = 0
 

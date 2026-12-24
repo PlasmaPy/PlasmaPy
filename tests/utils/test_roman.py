@@ -4,8 +4,8 @@ from typing import Any
 import pytest
 
 from plasmapy.utils import roman
-from plasmapy.utils._pytest_helpers.pytest_helpers import run_test
 from plasmapy.utils.exceptions import InvalidRomanNumeralError, OutOfRangeError
+from tests._helpers import run_test
 
 ints_and_roman_numerals: list[tuple[int, str]] = [
     (1, "I"),
@@ -191,3 +191,11 @@ test_is_roman_numeral_table: list[tuple[str, bool]] = [
 @pytest.mark.parametrize(("argument", "expected"), test_is_roman_numeral_table)
 def test_is_roman_numeral(argument: str, expected: bool) -> None:  # noqa: FBT001
     run_test(func=roman.is_roman_numeral, args=argument, expected_outcome=expected)
+
+
+@pytest.mark.parametrize("argument", ["V\n", "\nV", "V ", "V\n\n"])
+def test_surrounding_whitespace_is_invalid(argument: str) -> None:
+    """Test that whitespace around a Roman numeral, such as a newline, is invalid."""
+    assert not roman.is_roman_numeral(argument)
+    with pytest.raises(InvalidRomanNumeralError):
+        roman.from_roman(argument)

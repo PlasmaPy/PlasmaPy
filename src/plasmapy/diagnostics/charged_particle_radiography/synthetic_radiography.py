@@ -7,6 +7,8 @@ original fields (under some set of assumptions).
 
 __all__ = ["Tracker", "synthetic_radiograph"]
 
+__lazy_modules__ = ["h5py"]
+
 import warnings
 from collections.abc import Iterable
 from pathlib import Path

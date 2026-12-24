@@ -20,7 +20,13 @@ keywords = [
   "solar physics",
   "space plasmas",
 ]
-license-files = [ "LICENSE.md" ]
+# Include licenses for code in src/ that was adapted from other projects
+license-files = [
+  "LICENSE.md",
+  "PATENT.md",
+  "licenses/SunPy_license.rst",
+  "licenses/roman_license.rst",
+]
 # SPEC 0 recommends that projects drop support for Python versions 3
 # years after their initial release. See:
 # https://scientific-python.org/specs/spec-0000
@@ -56,7 +62,6 @@ dependencies = [
   "numpy>=2.2",
   "packaging>=24.2",
   "pandas>=2.2.3",
-  "pytest>=8.4",
   "requests>=2.32.2",
   "scipy>=1.15",
   "tqdm>=4.67",
@@ -87,7 +92,7 @@ dev = [
 ]
 test = [
   "hypothesis>=6.173",
-  "pytest==9.0.3",
+  "pytest>=9.1",
   "pytest-cov>=7.1",
   "pytest-filter-subpackage>=0.2",
   "pytest-regressions>=2.11",
@@ -105,7 +110,6 @@ docs = [
   "plasmapy-sphinx>=2026.1",
   "pygments>=2.21",
   "sphinx>=9.1",
-  "sphinx-changelog>=1.6",
   "sphinx-copybutton>=0.5.2",
   "sphinx-gallery>=0.22.1",
   "sphinx-issues>=6",
@@ -125,12 +129,12 @@ autotyping = [
   "typing-extensions>=4.16",
 ]
 changelog = [
-  "towncrier>=24.8",
+  "sphinx-changelog>=1.6",
+  "towncrier>=24.8",       # since sphinx-changelog v1.6 pins towncrier v24.8
 ]
 lint = [
   "pre-commit>=4.7",
-  # Include ruff to make it available for IDEs in virtual environments
-  "ruff>=0.17.7",
+  "ruff>=0.17.7",    # make ruff available to IDEs
 ]
 manifest = [
   "check-manifest>=0.51",
@@ -151,11 +155,10 @@ zizmor = [
 
 [tool.setuptools]
 packages.find.where = [ "src" ]
-packages.find.exclude = [ "docs/automodapi", "src/plasmapy/_dev" ]
+packages.find.exclude = [ "plasmapy._dev" ]
 packages.find.namespaces = false
 include-package-data = true
 package-data."plasmapy.particles.data" = [ "*" ]
-package-data."plasmapy.tests" = [ "coveragerc" ]
 
 [tool.setuptools_scm]
 write_to = "src/plasmapy/_version.py"
@@ -165,7 +168,7 @@ write_to = "src/plasmapy/_version.py"
 no-build-package = [ "astropy", "matplotlib", "numpy", "pandas", "scipy", "wrapt" ]
 # Use a dependency cooldown so that security vulnerabilities in upstream
 # packages can be identified and yanked before we start using them.
-exclude-newer = "1 day"
+exclude-newer = "2 days"
 exclude-newer-package = { plasmapy-sphinx = false }
 
 [tool.ruff]
@@ -194,6 +197,8 @@ lint.extend-select = [
   "C90",
   "COM",
   "D",
+  "D402",
+  "D417",
   # enable DOC rule set when it is no longer in preview
   "DTZ",
   "E",
@@ -273,6 +278,7 @@ lint.extend-select = [
   "RUF063",
   "RUF064",
   "RUF068",
+  "RUF071",
   "RUF100",
   "RUF101",
   "RUF102",
@@ -320,14 +326,11 @@ lint.ignore = [
   "PLR2004", # would need case-by-case evaluations
   "PT011",   # would require using match keyword argument
   "PT012",   # enable later?
-  "PT019",   # enable later?
   "PYI024",  # enable later?
   "Q001",    # handled by ruff format
   "Q002",    # handled by ruff format
   "Q003",    # handled by ruff format
   "Q004",    # handled by ruff format
-  "RET505",  # enable later?
-  "RET506",  # enable later?
   "TD002",   # enable later?
   "TD003",   # enable later?
   "TRY003",  # enable later?
@@ -335,6 +338,7 @@ lint.ignore = [
 ]
 lint.extend-per-file-ignores."**/*.ipynb" = [ "T201", "T203" ]
 lint.extend-per-file-ignores.".github/scripts/*.py" = [ "D103", "INP001" ]
+lint.extend-per-file-ignores.".github/scripts/tests/test_*.py" = [ "S101" ]
 lint.extend-per-file-ignores."__init__.py" = [ "D104", "E402", "F401", "F402", "F403" ]  # ignore import errors
 lint.extend-per-file-ignores."docs/conf.py" = [ "D100", "D103", "E402", "EXE001", "EXE005", "F401" ]
 # Most ruff rule violations in the following files should eventually be fixed
@@ -368,7 +372,6 @@ lint.extend-per-file-ignores."src/plasmapy/analysis/fit_functions.py" = [ "D301"
 lint.extend-per-file-ignores."src/plasmapy/analysis/swept_langmuir/__init__.py" = [ "E402" ]
 lint.extend-per-file-ignores."src/plasmapy/formulary/braginskii.py" = [ "C901", "RET503", "RET504" ]
 lint.extend-per-file-ignores."src/plasmapy/plasma/sources/*.py" = [ "D102" ]
-lint.extend-per-file-ignores."src/plasmapy/utils/_pytest_helpers/pytest_helpers.py" = [ "BLE001", "PLR", "SLF001" ]
 lint.extend-per-file-ignores."tests/**/__init__.py" = [ "D104" ]
 lint.extend-per-file-ignores."tests/**/test_*.py" = [
   "D100",
@@ -390,11 +393,12 @@ lint.extend-per-file-ignores."tests/**/test_*.py" = [
   "S101",
   "SLF001",
 ]
+lint.extend-per-file-ignores."tests/_helpers/pytest_helpers.py" = [ "BLE001", "PLR", "SLF001" ]
+lint.extend-per-file-ignores."tests/_helpers/test_pytest_helpers.py" = [ "BLE001", "TRY002" ]
 lint.extend-per-file-ignores."tests/formulary/collisions/test_coulomb.py" = [ "PT031" ]
 lint.extend-per-file-ignores."tests/formulary/test_distribution.py" = [ "ARG005" ]
 lint.extend-per-file-ignores."tests/formulary/test_transport.py" = [ "PT031" ]
 lint.extend-per-file-ignores."tests/particles/test_decorators.py" = [ "ARG001", "ARG002" ]
-lint.extend-per-file-ignores."tests/utils/_pytest_helpers/test_pytest_helpers.py" = [ "BLE001", "TRY002" ]
 lint.extend-per-file-ignores."tests/utils/decorators/test_converters.py" = [ "ARG001", "ARG005" ]
 # Allow potentially ambiguous Unicode characters with valid uses in plasma science
 lint.allowed-confusables = [
@@ -594,7 +598,6 @@ run.source = [ "src" ]
 run.omit = [
   "*/plasmapy/*version.py",
   "*/plasmapy/_dev/*",
-  "*/plasmapy/tests/*",
 ]
 run.branch = true
 report.exclude_lines = [
@@ -616,7 +619,7 @@ title_format = "{name} v{version} ({project_date})"
 # Despite the name mismatch, we use `issue_format` for linking to PRs
 issue_format = ":pr:`{issue}`"
 wrap = true
-# Changes to changelog tags need to be propagated into .github/workflows/changelog.yml
+# Changes to changelog types need to be propagated into changelog/README.rst
 type = [
   { directory = "feature", name = "New Features", showcontent = true },
   { directory = "doc", name = "Documentation Improvements", showcontent = true },
@@ -633,10 +636,20 @@ source-dir = "docs"
 build-dir = "docs/_build"
 all_files = "1"
 
-[tool.changelog-bot]
-towncrier_changelog.enabled = true
-towncrier_changelog.verify_pr_number = true
-towncrier_changelog.changelog_skip_label = "no changelog entry needed"
-towncrier_changelog.changelog_noop_label = "skip changelog checks"
-towncrier_changelog.whatsnew_label = "needs changelog entry"
-towncrier_changelog.whatsnew_pattern = "changelog\\/\\d+\\.[a-zA-Z]+(\\.\\d+)?\\.rst"
+[tool.bump-minimum-dependencies]
+drop-months = 24
+cooldown-months = 21
+require-wheels = true
+bump-markers = true
+skip-package = [
+  "docutils",  # manually update since Sphinx sometimes places an upper limit
+  "towncrier", # manually update until sphinx-changelog stops pinning towncrier version
+]
+# Since users can't access dependency groups, use a shorter drop window
+groups.drop-months = 6
+groups.cooldown-months = 4
+# use narrow version ranges for tools with rules that change over time
+groups.type_check.drop-months = 1
+groups.type_check.cooldown-months = 1
+groups.zizmor.drop-months = 1
+groups.zizmor.cooldown-months = 1

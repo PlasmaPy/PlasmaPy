@@ -571,7 +571,7 @@ def _reduction(vspace, cell):
     return passX and passY and passZ
 
 
-def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0912, PLR0917
+def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0917
     r"""
     Return the roots of a pair of bilinear equations of the following
     format.
@@ -582,14 +582,11 @@ def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0
 
     Parameters
     ----------
-    a1: float
-    b1: float
-    c1: float
-    d1: float
-    a2: float
-    b2: float
-    c2: float
-    d2: float
+    a1, b1, c1, d1 : float
+        The coefficients of the first equation.
+
+    a2, b2, c2, d2 : float
+        The coefficients of the second equation.
 
     Returns
     -------
@@ -630,16 +627,14 @@ def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0
 
     if y1 is y2 is None:
         return np.array([])
-    elif y1 is None:
+    if y1 is None:
         return np.array([(x2, y2)])
-    elif y2 is None:
+    if y2 is None:
         return np.array([(x1, y1)])
-    else:
-        d = np.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
-        if np.isclose(d, 0, atol=_EQUALITY_ATOL):
-            return np.array([(x1, y1)])
-        else:
-            return np.array([(x1, y1), (x2, y2)])
+    d = np.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
+    if np.isclose(d, 0, atol=_EQUALITY_ATOL):
+        return np.array([(x1, y1)])
+    return np.array([(x1, y1), (x2, y2)])
 
 
 def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
@@ -1328,8 +1323,7 @@ def _locate_null_point(vspace, cell, n, err):
                     and np.isclose(locz, 0, atol=_EQUALITY_ATOL)
                 ):
                     return x0
-                else:
-                    break
+                break
             # Adjust position
             x0 = np.subtract(  # noqa: PLW2901
                 x0,
@@ -1378,6 +1372,10 @@ def _classify_null_point(vspace, cell, loc):
     cell: |array_like| of integers
         A grid cell, represented by a 1 by 3 array of integers, which
         correspond to a grid cell in the vector space.
+
+    loc: |array_like| of floats
+        The coordinates of the null point, as returned by
+        ``_locate_null_point``.
 
     Returns
     -------
@@ -1601,6 +1599,13 @@ def uniform_null_point_find(  # noqa: ANN201, PLR0917
     precision: |array_like|, default: ``[0.05, 0.05, 0.05]``
         A 1 by 3 array containing the approximate precision values for
         each dimension, in the case where uniform arrays are being used.
+
+    maxiter: int, default: 500
+        The maximum iterations of the Newton-Raphson method.
+
+    err: float, default: ``1e-10``
+        The threshold/error that determines if convergence has occurred
+        using the Newton-Raphson method.
 
     Returns
     -------

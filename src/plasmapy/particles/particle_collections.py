@@ -359,7 +359,23 @@ class ParticleList(collections.UserList):
 
         Parameters
         ----------
-        particlewise : `bool`, default: `False`
+        *category_tuple
+            Required categories in the form of one or more `str` objects
+            or an iterable.
+
+        require : `str` or iterable of `str`, |keyword-only|, optional
+            One or more particle categories. A particle meets this
+            criterion if it belongs to all of these categories.
+
+        any_of : `str` or iterable of `str`, |keyword-only|, optional
+            One or more particle categories. A particle meets this
+            criterion if it belongs to at least one of these categories.
+
+        exclude : `str` or iterable of `str`, |keyword-only|, optional
+            One or more particle categories. A particle meets this
+            criterion if it does not belong to any of these categories.
+
+        particlewise : `bool`, |keyword-only|, default: `False`
             If `True`, return a `list` of `bool` in which an element will be `True`
             if the corresponding particle is consistent with the categorization
             criteria, and `False` otherwise. If `False`, return a `bool` which

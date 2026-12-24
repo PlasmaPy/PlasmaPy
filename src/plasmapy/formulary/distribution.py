@@ -11,6 +11,8 @@ __all__ = [
     "kappa_velocity_3D",
 ]
 
+__lazy_modules__ = ["scipy.special"]
+
 import astropy.units as u
 import numpy as np
 from scipy.special import gamma, poch
@@ -178,10 +180,9 @@ def Maxwellian_1D(  # noqa: ANN201, PLR0917
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -330,10 +331,9 @@ def Maxwellian_velocity_2D(  # noqa: ANN201, PLR0917
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_2D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -497,10 +497,9 @@ def Maxwellian_velocity_3D(  # noqa: ANN201, PLR0917
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_3D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -625,10 +624,9 @@ def Maxwellian_speed_1D(  # noqa: ANN201, PLR0917
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -761,10 +759,9 @@ def Maxwellian_speed_2D(  # noqa: ANN201, PLR0917
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -897,10 +894,9 @@ def Maxwellian_speed_3D(  # noqa: ANN201, PLR0917
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -1057,10 +1053,9 @@ def kappa_velocity_1D(  # noqa: ANN201, PLR0917
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -1243,7 +1238,6 @@ def kappa_velocity_3D(  # noqa: ANN201, PLR0917
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_3D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")

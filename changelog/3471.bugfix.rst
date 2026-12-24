@@ -1,0 +1,6 @@
+Fixed the ``ionization_energy`` and ``electron_binding_energy`` attributes of
+`~plasmapy.particles.particle_class.Particle` for isotopes of hydrogen. Ions of
+deuterium and tritium no longer have the energies of the neutral atoms, and
+now raise a `~plasmapy.particles.exceptions.MissingParticleDataError`. The
+electron binding energies of neutral hydrogen isotopes other than deuterium
+are now available.

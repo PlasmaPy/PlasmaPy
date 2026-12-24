@@ -99,6 +99,10 @@ def _create_lockfile_pr_message(uv_output: str, session: nox.Session) -> None:
     ----------
     uv_output : str
         The multi-line output of ``session.run(..., silent=True)``.
+
+    session : nox.Session
+        The Nox session, which is used to issue a warning for each line
+        of ``uv_output`` that is not added to the table.
     """
     pr_template = pathlib.Path(
         ROOT_DIR / "./.github/content/upgrade-uv-lock-pr-template.md",

@@ -8,6 +8,8 @@ __all__ = [
     "fundamental_ion_collision_freq",
 ]
 
+__lazy_modules__ = ["scipy"]
+
 from functools import cached_property
 
 import astropy.units as u

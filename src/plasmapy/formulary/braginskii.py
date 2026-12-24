@@ -413,7 +413,7 @@ class ClassicalTransport:
                 f"Coulomb logarithm is {coulomb_log_ei} (below 1),"
                 "this is probably not physical!",
             )
-        elif self.coulomb_log_ei < 4:
+        if self.coulomb_log_ei < 4:
             warnings.warn(
                 f"Coulomb logarithm is {coulomb_log_ei},"
                 f" you might have strong coupling effects",
@@ -438,7 +438,7 @@ class ClassicalTransport:
                 f"Coulomb logarithm is {coulomb_log_ii} (below 1),"
                 "this is probably not physical!",
             )
-        elif self.coulomb_log_ii < 4:
+        if self.coulomb_log_ii < 4:
             warnings.warn(
                 f"Coulomb logarithm is {coulomb_log_ii},"
                 f" you might have strong coupling effects",

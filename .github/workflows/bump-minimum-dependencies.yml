@@ -1,0 +1,49 @@
+name: Bump minimum dependencies
+
+on:
+  schedule:
+  - cron: 0 6 1 * *
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    if: github.repository == 'PlasmaPy/PlasmaPy'
+
+    permissions:
+      contents: read
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      with:
+        persist-credentials: false
+
+    - id: bump
+      uses: heliophysicsPy/bump-minimum-deps-action@18c85fc63d44bc2d264eb823b0bc6456f0b283a4   # v0.1.0b1
+      with:
+        lock: true
+
+    # Pull requests created with the default GITHUB_TOKEN do not trigger
+    # other workflows, so use a GitHub App token to make sure that CI runs.
+    - if: steps.bump.outputs.changed == 'true'
+      id: generate_token
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e   # v3.5.0
+      with:
+        app-id: ${{ secrets.APP_ID }}
+        private-key: ${{ secrets.APP_PRIVATE_KEY }}
+        permission-contents: write
+        permission-pull-requests: write
+
+    - if: steps.bump.outputs.changed == 'true'
+      uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03   # v8.1.4
+      with:
+        token: ${{ steps.generate_token.outputs.token }}
+        branch: bump-minimum-dependencies
+        base: main
+        delete-branch: true
+        title: Bump minimum versions of dependencies
+        commit-message: Bump minimum versions of dependencies
+        labels: no changelog entry needed, requirements, run comprehensive tests
+        body: ${{ steps.bump.outputs.pr-body }}

@@ -1,0 +1,4 @@
+Cached the |intersphinx| inventories used by the documentation build in
+continuous integration for up to 10 days, so that the build is less likely to
+fail when the website of another project is unavailable. Sphinx now stops
+waiting for an unresponsive website after 30 seconds.

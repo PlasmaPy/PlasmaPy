@@ -1,14 +1,17 @@
+from pathlib import Path
+
 import astropy.units as u
 import numpy as np
 import pytest
 
 import plasmapy.plasma
-from plasmapy.particles.data.test import data_dir
+
+_DATA_DIR = Path(__file__).parent / "data"
 
 
 @pytest.fixture(scope="module")
 def h5(request):
-    h5 = plasmapy.plasma.Plasma(hdf5=data_dir / "data00000255.h5")
+    h5 = plasmapy.plasma.Plasma(hdf5=_DATA_DIR / "data00000255.h5")
     yield h5
     h5.close()
 

@@ -1,29 +1,32 @@
+from pathlib import Path
+
 import astropy.units as u
 import pytest
 
 import plasmapy.plasma
-from plasmapy.particles.data.test import data_dir
 from plasmapy.plasma.exceptions import DataStandardError
 from plasmapy.plasma.sources import openpmd_hdf5
+
+_DATA_DIR = Path(__file__).parents[1] / "data"
 
 
 @pytest.fixture(scope="module")
 def h5_2d(request):
-    h5 = openpmd_hdf5.HDF5Reader(hdf5=data_dir / "data00000255.h5")
+    h5 = openpmd_hdf5.HDF5Reader(hdf5=_DATA_DIR / "data00000255.h5")
     yield h5
     h5.close()
 
 
 @pytest.fixture(scope="module")
 def h5_3d(request):
-    h5 = openpmd_hdf5.HDF5Reader(hdf5=data_dir / "data00000100.h5")
+    h5 = openpmd_hdf5.HDF5Reader(hdf5=_DATA_DIR / "data00000100.h5")
     yield h5
     h5.close()
 
 
 @pytest.fixture(scope="module")
 def h5_theta(request):
-    h5 = openpmd_hdf5.HDF5Reader(hdf5=data_dir / "data00000200.h5")
+    h5 = openpmd_hdf5.HDF5Reader(hdf5=_DATA_DIR / "data00000200.h5")
     yield h5
     h5.close()
 
@@ -141,7 +144,7 @@ def test_unavailable_hdf5() -> None:
 
 def test_non_openpmd_hdf5() -> None:
     with pytest.raises(DataStandardError):
-        openpmd_hdf5.HDF5Reader(hdf5=data_dir.joinpath("blank.h5"))
+        openpmd_hdf5.HDF5Reader(hdf5=_DATA_DIR.joinpath("blank.h5"))
 
 
 def test_HDF5Reader(h5_2d) -> None:

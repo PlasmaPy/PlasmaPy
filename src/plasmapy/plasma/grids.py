@@ -2,6 +2,14 @@
 Defines the AbstractGrid class and child classes.
 """
 
+__lazy_modules__ = [
+    "pandas",
+    "scipy.interpolate",
+    "scipy.spatial",
+    "scipy.special",
+    "xarray",
+]
+
 from collections.abc import Sequence
 
 __all__ = [
@@ -193,7 +201,7 @@ class AbstractGrid(ABC):
                     raise KeyError(
                         f"{rq} is not specified for the provided grid but is required.",
                     )
-                elif rq not in self.recognized_quantities():
+                if rq not in self.recognized_quantities():
                     raise KeyError(
                         f"{rq} is not a recognized key, and "
                         "so cannot be automatically assumed "
@@ -383,10 +391,9 @@ class AbstractGrid(ABC):
         """
         if self.units[0] == self.units[1] == self.units[2]:
             return self.units[0]
-        else:
-            raise ValueError(
-                f"Array dimensions do not all have the same units: {self.units}",
-            )
+        raise ValueError(
+            f"Array dimensions do not all have the same units: {self.units}",
+        )
 
     # *************************************************************************
     # 1D axes and step sizes (valid only for uniform grids)
@@ -573,11 +580,8 @@ class AbstractGrid(ABC):
 
         Parameters
         ----------
-        grid{0,1,2} : `~astropy.units.Quantity` array, shape (n0, n1, n2)
-            Grids of coordinate positions.
-
-        **kwargs : `~astropy.units.Quantity` array, shape (n0, n1, n2)
-            Quantities defined on the grid.
+        pts0, pts1, pts2 : `~astropy.units.Quantity` array, shape (n0, n1, n2)
+            Grids of coordinate positions along each axis.
         """
         # Validate input
         if pts0.shape != pts1.shape or pts0.shape != pts2.shape:
@@ -718,6 +722,10 @@ class AbstractGrid(ABC):
             The number of points in each dimension. If a single integer is
             given, the same number of points will be used in each dimension.
             The default is 100.
+
+        units : optional
+            This argument is not used. The units of each dimension are
+            taken from ``start``.
 
         **kwargs : Additional arguments
             Any additional arguments will be passed directly to

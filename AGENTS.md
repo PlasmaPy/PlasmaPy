@@ -11,7 +11,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - The `tests/` directory mirrors `src/plasmapy/`. For example, `plasmapy.formulary.speeds` is in `src/plasmapy/formulary/speeds.py` and its tests are in `tests/formulary/test_speeds.py`.
 - In `plasmapy.formulary`, aliases are short names that end with an underscore (e.g., `cwp_`). Modules list them in `__aliases__`, which is appended to `__all__`. Optimized versions of functions, called lite-functions, are listed in `__lite_funcs__`. `src/plasmapy/formulary/__init__.py` collects both lists from each module automatically. See "Aliases" and "Lite Functions" in `docs/contributing/coding_guide.rst`. Don't create aliases or lite-functions unless asked to.
 - `@particle_input` is defined in `src/plasmapy/particles/decorators.py`, and `@validate_quantities` is defined in `src/plasmapy/utils/decorators/validators.py`.
-- Shared test helpers are in `src/plasmapy/utils/_pytest_helpers/` and `src/plasmapy/tests/_helpers/`. Don't use them in new tests; use `pytest.mark.parametrize`, `pytest.raises`, `pytest.warns` and `astropy.tests.helper.assert_quantity_allclose` instead. Existing tests that use them don't need to be rewritten.
+- Shared test helpers are in `tests/_helpers/`. Don't use them in new tests; use `pytest.mark.parametrize`, `pytest.raises`, `pytest.warns` and `astropy.tests.helper.assert_quantity_allclose` instead. Existing tests that use them don't need to be rewritten.
 - Prefix helpers, module-level constants and data paths that aren't meant for users with an underscore, and list every public name in `__all__`.
 - Read data files shipped with the package with `importlib.resources.files`, e.g., `files("plasmapy.utils.data").joinpath(name).read_text(encoding="utf-8")`. Use `importlib.resources.as_file` only when a real filesystem path is needed. If only some functions need the data, load it on first use in a private function decorated with `functools.cache` instead of when the module is imported, and don't modify the cached object. Data needed by most of a subpackage, such as the particle data in `plasmapy.particles`, may be loaded at import.
 
@@ -61,7 +61,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 
 ## Changelog
 
-- Add a changelog entry for each pull request, except very minor changes, following `changelog/README.rst`. The file name needs the pull request number. Link to functions and modules by their full namespace in single backticks, e.g., `` `~plasmapy.formulary.speeds.Alfven_speed` ``.
+- Add a changelog entry for each pull request, except very minor changes and pull requests that only change instructions for AI agents (e.g., `AGENTS.md`), following `changelog/README.rst`. The file name needs the pull request number. Link to functions and modules by their full namespace in single backticks, e.g., `` `~plasmapy.formulary.speeds.Alfven_speed` ``.
 
 - If no pull request exists yet, predict its number with the command below, which adds one to the highest number used so far by an issue, pull request or discussion (they share one sequence). If the prediction fails (for example, if `gh` isn't installed or logged in, or there's no network access), the command prints the placeholder `TBD` instead. The command works in POSIX shells and fish (`env` lets fish print `TBD` when `gh` isn't installed). Tell the user that the number is a prediction or placeholder, and after opening the pull request, rename the changelog file if its name doesn't match the pull request number.
 

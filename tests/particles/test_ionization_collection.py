@@ -43,8 +43,7 @@ def check_abundances_consistency(
 def has_attribute(attribute, tests_dict):
     if cases := [test for test in tests_dict if attribute in tests_dict[test]]:
         return cases
-    else:
-        raise ValueError(f"No cases with attribute {attribute}")
+    raise ValueError(f"No cases with attribute {attribute}")
 
 
 tests = {
@@ -827,9 +826,11 @@ class TestIonizationStateCollectionDensityEqualities:
 
     @pytest.mark.parametrize(
         ("this", "that"),
-        itertools.product(
-            ["ndens1", "ndens2", "no_ndens3", "no_ndens4", "no_ndens5"],
-            repeat=2,
+        list(
+            itertools.product(
+                ["ndens1", "ndens2", "no_ndens3", "no_ndens4", "no_ndens5"],
+                repeat=2,
+            )
         ),
     )
     def test_equality(self, this, that) -> None:

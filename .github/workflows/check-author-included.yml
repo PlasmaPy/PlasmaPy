@@ -28,6 +28,7 @@ jobs:
     - name: Check that author usernames are in CITATION.cff
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         GITHUB_REPOSITORY: ${{ github.repository }}
         GITHUB_HEAD_REF: ${{ github.head_ref }}

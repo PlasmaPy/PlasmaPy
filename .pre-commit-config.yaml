@@ -41,7 +41,7 @@ repos:
   - id: check-illegal-windows-names
   - id: name-tests-test
     args: [--pytest-test-first]
-    exclude: src/plasmapy/tests/_helpers/.*
+    exclude: tests/_helpers/.*
   - id: detect-private-key
   - id: fix-byte-order-marker
   - id: mixed-line-ending
@@ -52,7 +52,7 @@ repos:
   - id: check-yaml
 
 - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-  rev: v2.16.0
+  rev: v2.17.0
   hooks:
   - id: pretty-format-yaml
     args: [--autofix]
@@ -91,7 +91,7 @@ repos:
     exclude: CITATION.cff|docs/notebooks/dispersion/stix_dispersion.ipynb
 
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.17.7
+  rev: v0.17.8
   hooks:
   - id: ruff-check
     name: ruff-check (see https://docs.astral.sh/ruff/rules)
@@ -129,7 +129,7 @@ repos:
     name: validate CITATION.cff
 
 - repo: https://github.com/astral-sh/uv-pre-commit
-  rev: 0.13.15
+  rev: 0.14.0
   hooks:
     # running uv lock requires network access or a warm cache, so it
     # cannot be run via pre-commit.ci, even with the `--offline`,
@@ -153,7 +153,7 @@ repos:
     - mdformat-ruff
 
 - repo: https://github.com/tox-dev/pyproject-fmt
-  rev: v2.31.4
+  rev: v2.31.6
   hooks:
   - id: pyproject-fmt
     name: format pyproject.toml

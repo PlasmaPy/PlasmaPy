@@ -108,7 +108,7 @@ def mass_energy(particle: Particle, mass_numb: int | None = None) -> u.Quantity[
     return particle.mass_energy
 
 
-def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002, ANN003, C901, PLR0915
+def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002, ANN003, C901, D417, PLR0915
     """
     Return the released energy from a nuclear reaction.
 
@@ -182,13 +182,14 @@ def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002
 
     def process_particles_list(
         unformatted_particles_list: list[str | Particle],
-    ) -> list[Particle]:
+    ) -> list[tuple[int, Particle]]:
         """
-        Take an unformatted list of particles and puts each
-        particle into standard form, while allowing an integer and
-        asterisk immediately preceding a particle to act as a
-        multiplier.  A string argument will be treated as a list
-        containing that string as its sole item.
+        Take an unformatted list of particles and return a list of
+        tuples that each contain a multiplier and a particle in
+        standard form.  An integer and asterisk immediately preceding
+        a particle act as the multiplier, which is otherwise 1.  A
+        string argument will be treated as a list containing that
+        string as its sole item.
         """
         if isinstance(unformatted_particles_list, str):
             unformatted_particles_list = [unformatted_particles_list]
@@ -219,9 +220,9 @@ def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002
                 if particle.element and not particle.isotope:
                     raise ParticleError(errmsg)  # noqa: TRY301
 
-                particles += [particle] * multiplier
+                particles.append((multiplier, particle))
 
-            except ParticleError:
+            except (ParticleError, ValueError):
                 raise ParticleError(
                     f"{original_item} is not a valid reactant or "
                     "product in a nuclear reaction.",
@@ -229,34 +230,36 @@ def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002
 
         return particles
 
-    def total_baryon_number(particles: list[Particle]) -> int:
+    def total_baryon_number(particles: list[tuple[int, Particle]]) -> int:
         """
         Find the total number of baryons minus the number of
         antibaryons in a list of particles.
         """
-        return sum(particle.baryon_number for particle in particles)
+        return sum(
+            multiplier * particle.baryon_number for multiplier, particle in particles
+        )
 
-    def total_charge(particles: list[Particle]) -> int:
+    def total_charge(particles: list[tuple[int, Particle]]) -> int:
         """
         Find the total charge number in a list of nuclides
         (excluding bound electrons) and other particles.
         """
         total_charge = 0
-        for particle in particles:
+        for multiplier, particle in particles:
             if particle.isotope:
-                total_charge += particle.atomic_number
+                total_charge += multiplier * particle.atomic_number
             elif not particle.element:
-                total_charge += particle.charge_number
+                total_charge += multiplier * particle.charge_number
         return total_charge
 
-    def add_mass_energy(particles: list[Particle]) -> u.Quantity[u.J]:
+    def add_mass_energy(particles: list[tuple[int, Particle]]) -> u.Quantity[u.J]:
         """
         Find the total mass energy from a list of particles, while
         taking the masses of the fully ionized isotopes.
         """
         total_mass_energy = 0.0 * u.J
-        for particle in particles:
-            total_mass_energy += particle.mass_energy
+        for multiplier, particle in particles:
+            total_mass_energy += multiplier * particle.mass_energy
         return total_mass_energy.to(u.J)
 
     input_err_msg = (
@@ -280,7 +283,7 @@ def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002
 
         if not isinstance(reaction, str):
             raise TypeError(input_err_msg)
-        elif "->" not in reaction:
+        if "->" not in reaction:
             raise ParticleError(
                 f"The reaction '{reaction}' is missing a '->'"
                 " or '-->' between the reactants and products.",
@@ -292,7 +295,7 @@ def nuclear_reaction_energy(*args, **kwargs) -> u.Quantity[u.J]:  # noqa: ANN002
             RHS_list = re.split(r" \+ ", RHS_string)
             reactants = process_particles_list(LHS_list)
             products = process_particles_list(RHS_list)
-        except ParticleError as ex:
+        except (ParticleError, ValueError) as ex:
             raise ParticleError(f"{reaction} is not a valid nuclear reaction.") from ex
 
     elif reactants_products_are_inputs:

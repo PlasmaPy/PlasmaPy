@@ -54,10 +54,10 @@ pull request to PlasmaPy's ``main`` branch.
    * ``feature``: For new user-facing features and any new behavior.
    * ``internal``: For refactoring of the internal mechanics of the code
      and tests in ways that do not change the application user interface.
+   * ``misc``: For minor changes that do not change the application
+     programming interface.
    * ``removal``: For feature deprecation and planned removals.
    * ``test``: For changes related to software testing.
-   * ``trivial``: For minor changes that do not change the application
-     programming interface.
 
    Pull request `#1198 <https://github.com/PlasmaPy/PlasmaPy/pull/1198>`__
    includes an update to the documentation, so the file should be named
@@ -81,7 +81,7 @@ pull request to PlasmaPy's ``main`` branch.
       both :file:`1208.breaking.rst` and :file:`1208.feature.rst`.
 
       For multiple changes in a single category, use filenames like
-      :file:`1208.trivial.1.rst` and :file:`1208.trivial.2.rst`.
+      :file:`1208.misc.1.rst` and :file:`1208.misc.2.rst`.
 
 #. Open that file and write a short description of the changes that were
    made. As an example, :file:`1198.doc.rst` might include:
@@ -104,7 +104,12 @@ Changelog guidelines
 * Changelog entries are not required for changes that are sufficiently
   minor, such as typo fixes or fixed hyperlinks. When this is the case,
   a package maintainer will add the :guilabel:`no changelog entry needed`
-  label to the pull request.
+  label to the pull request. The label is not needed for some pull request
+  titles, such as those that contain "fix typo".
+
+* Changelog entries are not required for pull requests that only change
+  files with instructions for AI agents, such as :file:`AGENTS.md` and
+  :file:`CLAUDE.md`.
 
 * Use the past tense to describe the change, and the present tense to
   describe how the functionality currently works.

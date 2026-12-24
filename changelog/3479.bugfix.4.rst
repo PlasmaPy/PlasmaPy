@@ -1,0 +1,5 @@
+Fixed a bug where `~plasmapy.utils.data.downloader.Downloader` could
+save the contents of an error page as a data file, such as when a rate
+limit had been exceeded. It now raises a `requests.HTTPError` for
+unsuccessful requests, except that a `ValueError` is still raised for
+files that are not found.

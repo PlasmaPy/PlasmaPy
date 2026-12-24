@@ -6,16 +6,17 @@ import astropy.units as u
 import pytest
 
 from plasmapy.particles import Particle
-from plasmapy.tests._helpers import (
+from plasmapy.utils.code_repr import call_string
+from plasmapy.utils.exceptions import PlasmaPyError, PlasmaPyWarning
+from tests._helpers import (
     MissingExceptionFail,
     MissingWarningFail,
     TypeMismatchFail,
     UnexpectedExceptionFail,
     UnexpectedResultFail,
+    run_test,
+    run_test_equivalent_calls,
 )
-from plasmapy.utils._pytest_helpers import run_test, run_test_equivalent_calls
-from plasmapy.utils.code_repr import call_string
-from plasmapy.utils.exceptions import PlasmaPyError, PlasmaPyWarning
 
 
 def generic_function(*args, **kwargs):
@@ -95,6 +96,7 @@ f_args_kwargs_expected_whaterror = [
 ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(
     ("f", "args", "kwargs", "expected", "whaterror"),
     f_args_kwargs_expected_whaterror,
@@ -105,7 +107,7 @@ def test_run_test(f, args, kwargs, expected, whaterror):
     Test the behavior of the test helper function.
 
     The arguments `f`, `args`, `kwargs`, and `expected` are to be
-    passed directly to `~plasmapy.utils.run_test`.  If the test is
+    passed directly to `~tests._helpers.pytest_helpers.run_test`.  If the test is
     expected to pass, then `whaterror` should be set to `None`.  If the
     test is expected to fail, then `whaterror` should be set to the
     exception that should be raised during the test failure.
@@ -157,20 +159,24 @@ def test_run_test(f, args, kwargs, expected, whaterror):
         ) from spectacular_exception
 
 
+@pytest.mark.slow
 def test_run_test_rtol() -> None:
     run_test(return_arg, 1.0, {}, 0.999999, rtol=1.1e-6)
 
 
+@pytest.mark.slow
 def test_run_test_rtol_failure() -> None:
     with pytest.raises(UnexpectedResultFail):
         run_test(return_arg, 1.0, {}, 0.999999, rtol=1e-7)
         pytest.fail("No exception raised for rtol test.")
 
 
+@pytest.mark.slow
 def test_run_test_atol() -> None:
     run_test(return_arg, 1.0, {}, 0.999999, atol=1.1e-6, rtol=0.0)
 
 
+@pytest.mark.slow
 def test_run_test_atol_failure() -> None:
     with pytest.raises(UnexpectedResultFail):
         run_test(return_arg, (1.0,), {}, 0.999999, atol=1e-7)
@@ -180,7 +186,7 @@ def test_run_test_atol_failure() -> None:
 def func(x, raise_exception: bool = False, issue_warning: bool = False):  # noqa: ANN202, FBT001, FBT002
     if raise_exception:
         raise ValueError("")
-    elif issue_warning:
+    if issue_warning:
         warnings.warn("", UserWarning, stacklevel=2)
     return x
 
@@ -194,6 +200,7 @@ inputs_table = [
 ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("inputs", inputs_table)
 def test_func(inputs) -> None:
     """Test cases originally put in the docstring."""
@@ -243,6 +250,7 @@ run_test_equivalent_calls_table = [
 ]
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize(("inputs", "error"), run_test_equivalent_calls_table)
 def test_run_test_equivalent_calls(inputs, error):
     if error is None:
@@ -258,6 +266,7 @@ def test_run_test_equivalent_calls(inputs, error):
             run_test_equivalent_calls(inputs)
 
 
+@pytest.mark.slow
 def test_run_test_equivalent_calls_types() -> None:
     run_test_equivalent_calls(return_arg, 1, 1.0, require_same_type=False)
     with pytest.raises(UnexpectedResultFail):

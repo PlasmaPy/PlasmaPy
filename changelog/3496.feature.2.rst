@@ -1,0 +1,2 @@
+Enabled `~plasmapy.formulary.densities.mass_density` to accept arrays for
+``z_ratio``.

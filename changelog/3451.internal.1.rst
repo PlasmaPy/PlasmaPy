@@ -1,0 +1,1 @@
+Moved the private pytest helpers in ``plasmapy.tests._helpers`` and ``plasmapy.utils._pytest_helpers`` to :file:`tests/_helpers`, so that they are no longer installed with PlasmaPy.
