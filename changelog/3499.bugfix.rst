@@ -1,0 +1,2 @@
+Fixed ``add_magnetostatic`` of `~plasmapy.plasma.sources.plasma3d.Plasma3D`,
+which ignored every magnetic field after the first when given more than one.

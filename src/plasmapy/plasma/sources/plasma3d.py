@@ -185,10 +185,9 @@ class Plasma3D(GenericPlasma):
 
     def add_magnetostatic(self, *mstats: MagnetoStatics) -> None:
         # for each MagnetoStatic argument
-        prod = itertools.product(*[list(range(n)) for n in self.domain_shape])
         for mstat in mstats:
             # loop over 3D-index (ix,iy,is)
-            for point_index in prod:
+            for point_index in itertools.product(*map(range, self.domain_shape)):
                 # get coordinate
                 p = self.grid[(slice(None), *point_index)]  # function as [:, *index]
                 # calculate magnetic field at this point and add back
