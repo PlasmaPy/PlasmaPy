@@ -22,6 +22,15 @@ import scipy.special
 from plasmapy.utils.decorators import validate_quantities
 
 
+def _position_in_meters(p) -> np.ndarray:
+    """
+    Convert a position to an array in meters.
+
+    Values without units are assumed to be in meters.
+    """
+    return u.Quantity(p, u.m).value
+
+
 class MagnetoStatics(abc.ABC):
     """Abstract class for magnetostatic fields."""
 
@@ -33,7 +42,8 @@ class MagnetoStatics(abc.ABC):
         Parameters
         ----------
         p : `~astropy.units.Quantity`
-            Three-dimensional position vector.
+            Three-dimensional position vector in units convertible to
+            meters. Values without units are assumed to be in meters.
 
         Returns
         -------
@@ -77,7 +87,8 @@ class MagneticDipole(MagnetoStatics):
         Parameters
         ----------
         p : `~astropy.units.Quantity`
-            Three-dimensional position vector.
+            Three-dimensional position vector in units convertible to
+            meters. Values without units are assumed to be in meters.
 
         Returns
         -------
@@ -110,7 +121,7 @@ class MagneticDipole(MagnetoStatics):
 
         where :math:`μ_0` is vacuum permeability.
         """
-        r = p - self.p0
+        r = _position_in_meters(p) - self.p0
         m = self.moment
         B = (
             const.mu0.value
@@ -180,7 +191,8 @@ class GeneralWire(Wire):
         Parameters
         ----------
         p : `~astropy.units.Quantity`
-            Three-dimensional position vector.
+            Three-dimensional position vector in units convertible to
+            meters. Values without units are assumed to be in meters.
 
         n : `int`, optional
             Number of segments for Wire calculation (defaults to 1000).
@@ -230,6 +242,7 @@ class GeneralWire(Wire):
             \sum_{i=1}^{n}\frac{\vec{Δ l}_i ×
             \vec{r}_i}{\left| \vec{r}_i \right|^3}.
         """
+        p = _position_in_meters(p)
         p1 = self.parametric_eq(self.t1)
         step = (self.t2 - self.t1) / n
         t = self.t1
@@ -296,7 +309,8 @@ class FiniteStraightWire(Wire):
         Parameters
         ----------
         p : `astropy.units.Quantity`
-            Three-dimensional position vector
+            Three-dimensional position vector in units convertible to
+            meters. Values without units are assumed to be in meters.
 
         Returns
         -------
@@ -357,6 +371,8 @@ class FiniteStraightWire(Wire):
         is the unit vector in the direction of the magnetic field
         at the point :math:`p_0`.
         """
+        p = _position_in_meters(p)
+
         # foot of perpendicular
         p1, p2 = self.p1, self.p2
         p2_p1 = p2 - p1
@@ -441,7 +457,8 @@ class InfiniteStraightWire(Wire):
         Parameters
         ----------
         p : `astropy.units.Quantity`
-            Three-dimensional position vector.
+            Three-dimensional position vector in units convertible to
+            meters. Values without units are assumed to be in meters.
 
         Returns
         -------
@@ -476,7 +493,7 @@ class InfiniteStraightWire(Wire):
         is the unit vector in the direction of the magnetic field
         at point :math:`p`.
         """
-        r = np.cross(self.direction, p - self.p0)
+        r = np.cross(self.direction, _position_in_meters(p) - self.p0)
         B_unit = r / np.linalg.norm(r)
         r = np.linalg.norm(r)
 
@@ -577,7 +594,8 @@ class CircularWire(Wire):
         Parameters
         ----------
         p : `~astropy.units.Quantity`
-            Three-dimensional position vector.
+            Three-dimensional position vector in units convertible to
+            meters. Values without units are assumed to be in meters.
 
         Returns
         -------
@@ -633,7 +651,7 @@ class CircularWire(Wire):
             + np.matmul(np.expand_dims(self.axis_y, 1), np.expand_dims(np.cos(t), 0))
         )  # (3, n)
 
-        r = np.expand_dims(p, 1) - pt  # (3, n)
+        r = np.expand_dims(_position_in_meters(p), 1) - pt  # (3, n)
         r_norm_3 = np.linalg.norm(r, axis=0) ** 3
         ft = np.cross(dl, r, axisa=0, axisb=0) / np.expand_dims(r_norm_3, 1)  # (n, 3)
 
