@@ -227,3 +227,44 @@ def test_infinite_wire_field_with_position_units() -> None:
     B = wire.magnetic_field([70, 0, 0] * u.cm)
     expected = [0, 1, 0] * (const.mu0 * _current / (2 * np.pi * 0.5 * u.m))
     assert_quantity_allclose(B, expected, rtol=1e-12, atol=1e-20 * u.T)
+
+
+@pytest.mark.parametrize("magnetostatic", _magnetostatics)
+@pytest.mark.parametrize("shape", [(1, 3), (3, 3), (4, 3), (2, 2, 3)])
+def test_array_of_positions(magnetostatic, shape) -> None:
+    """Test that arrays of positions match calculations for each position."""
+    rng = np.random.default_rng(42)
+    p = rng.uniform(-5, 5, size=shape) * u.m
+    B = magnetostatic.magnetic_field(p)
+    assert B.shape == shape
+    for index in np.ndindex(shape[:-1]):
+        expected = magnetostatic.magnetic_field(p[index])
+        assert_quantity_allclose(B[index], expected, rtol=1e-12)
+
+
+def test_dipole_field_at_array_of_positions() -> None:
+    """Test against analytic solutions on the axis and equator of a dipole."""
+    dipole = MagneticDipole([0, 0, 2] * u.A * u.m**2, [0, 0, 0] * u.m)
+    B = dipole.magnetic_field([[0, 0, 2], [2, 0, 0], [0, -4, 0]] * u.m)
+    expected_Bz = [5e-8, -2.5e-8, -3.125e-9] * u.T
+    # The analytic solution uses μ0 / 4π = 1e-7, which is not exact in the SI.
+    assert_quantity_allclose(B[:, 2], expected_Bz, rtol=1e-8)
+    assert_quantity_allclose(B[:, :2], 0 * u.T, atol=1e-20 * u.T)
+
+
+def test_circular_wire_field_at_array_of_positions() -> None:
+    """Test against the analytic solution on the axis of a circular wire."""
+    R = 0.5 * u.m
+    z = [0, 0.5, -2, 3] * u.m
+    wire = CircularWire([0, 0, 1], [0, 0, 0] * u.m, R, _current)
+    p = np.stack([0 * z, 0 * z, z], axis=-1)
+    expected_Bz = const.mu0 * _current * R**2 / (2 * (R**2 + z**2) ** 1.5)
+    assert_quantity_allclose(wire.magnetic_field(p)[:, 2], expected_Bz, rtol=1e-12)
+
+
+@pytest.mark.parametrize("magnetostatic", _magnetostatics)
+@pytest.mark.parametrize("shape", [(), (2,), (3, 2)])
+def test_position_with_invalid_shape(magnetostatic, shape) -> None:
+    """Test that the last axis of the position must have a length of three."""
+    with pytest.raises(ValueError, match="must have a length of 3"):
+        magnetostatic.magnetic_field(np.ones(shape) * u.m)

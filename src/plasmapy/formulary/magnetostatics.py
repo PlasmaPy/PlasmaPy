@@ -26,9 +26,26 @@ def _position_in_meters(p) -> np.ndarray:
     """
     Convert a position to an array in meters.
 
-    Values without units are assumed to be in meters.
+    Values without units are assumed to be in meters. The last axis must
+    contain the three components of each position.
     """
-    return u.Quantity(p, u.m).value
+    position = u.Quantity(p, u.m).value
+    if position.shape[-1:] != (3,):
+        raise ValueError(
+            "The last axis of the position must have a length of 3, but the "
+            f"position has a shape of {position.shape}."
+        )
+    return position
+
+
+def _norm(vectors: np.ndarray) -> np.ndarray:
+    """Return the magnitude of each vector, keeping the last axis."""
+    return np.linalg.norm(vectors, axis=-1, keepdims=True)
+
+
+def _dot(vectors: np.ndarray, vector: np.ndarray) -> np.ndarray:
+    """Return the dot product of each vector with ``vector``, keeping the last axis."""
+    return np.dot(vectors, vector)[..., np.newaxis]
 
 
 class MagnetoStatics(abc.ABC):
@@ -42,13 +59,20 @@ class MagnetoStatics(abc.ABC):
         Parameters
         ----------
         p : `~astropy.units.Quantity`
-            Three-dimensional position vector in units convertible to
-            meters. Values without units are assumed to be in meters.
+            Three-dimensional position vector, or an array of position
+            vectors of shape ``(..., 3)``, in units convertible to meters.
+            Values without units are assumed to be in meters.
 
         Returns
         -------
         B : `~astropy.units.Quantity`
-            Magnetic field at the specified position.
+            Magnetic field at each specified position, with the same shape
+            as ``p``.
+
+        Raises
+        ------
+        `ValueError`
+            If the last axis of ``p`` does not have a length of 3.
         """
 
 
@@ -87,13 +111,20 @@ class MagneticDipole(MagnetoStatics):
         Parameters
         ----------
         p : `~astropy.units.Quantity`
-            Three-dimensional position vector in units convertible to
-            meters. Values without units are assumed to be in meters.
+            Three-dimensional position vector, or an array of position
+            vectors of shape ``(..., 3)``, in units convertible to meters.
+            Values without units are assumed to be in meters.
 
         Returns
         -------
         B : `~astropy.units.Quantity`
-            Magnetic field at the specified position.
+            Magnetic field at each specified position, with the same shape
+            as ``p``.
+
+        Raises
+        ------
+        `ValueError`
+            If the last axis of ``p`` does not have a length of 3.
 
         Notes
         -----
@@ -127,10 +158,7 @@ class MagneticDipole(MagnetoStatics):
             const.mu0.value
             / 4
             / np.pi
-            * (
-                3 * r * np.dot(m, r) / np.linalg.norm(r) ** 5
-                - m / np.linalg.norm(r) ** 3
-            )
+            * (3 * r * _dot(r, m) / _norm(r) ** 5 - m / _norm(r) ** 3)
         )
         return B * u.T
 
@@ -191,8 +219,9 @@ class GeneralWire(Wire):
         Parameters
         ----------
         p : `~astropy.units.Quantity`
-            Three-dimensional position vector in units convertible to
-            meters. Values without units are assumed to be in meters.
+            Three-dimensional position vector, or an array of position
+            vectors of shape ``(..., 3)``, in units convertible to meters.
+            Values without units are assumed to be in meters.
 
         n : `int`, optional
             Number of segments for Wire calculation (defaults to 1000).
@@ -200,7 +229,13 @@ class GeneralWire(Wire):
         Returns
         -------
         B : `astropy.units.Quantity`
-            Magnetic field at the specified position.
+            Magnetic field at each specified position, with the same shape
+            as ``p``.
+
+        Raises
+        ------
+        `ValueError`
+            If the last axis of ``p`` does not have a length of 3.
 
         Notes
         -----
@@ -253,7 +288,7 @@ class GeneralWire(Wire):
             dl = p2 - p1
             p1 = p2
             R = p - (p2 + p1) / 2
-            B += np.cross(dl, R) / np.linalg.norm(R) ** 3
+            B += np.cross(dl, R) / _norm(R) ** 3
         B = B * const.mu0.value / 4 / np.pi * self.current
         return B * u.T
 
@@ -309,13 +344,20 @@ class FiniteStraightWire(Wire):
         Parameters
         ----------
         p : `astropy.units.Quantity`
-            Three-dimensional position vector in units convertible to
-            meters. Values without units are assumed to be in meters.
+            Three-dimensional position vector, or an array of position
+            vectors of shape ``(..., 3)``, in units convertible to meters.
+            Values without units are assumed to be in meters.
 
         Returns
         -------
         B : `astropy.units.Quantity`
-            Magnetic field at the specified position
+            Magnetic field at each specified position, with the same shape
+            as ``p``.
+
+        Raises
+        ------
+        `ValueError`
+            If the last axis of ``p`` does not have a length of 3.
 
         Notes
         -----
@@ -376,23 +418,19 @@ class FiniteStraightWire(Wire):
         # foot of perpendicular
         p1, p2 = self.p1, self.p2
         p2_p1 = p2 - p1
-        ratio = np.dot(p - p1, p2_p1) / np.dot(p2_p1, p2_p1)
+        ratio = _dot(p - p1, p2_p1) / np.dot(p2_p1, p2_p1)
         pf = p1 + p2_p1 * ratio
 
         # angles: theta_1 = <p - p1, p2 - p1>, theta_2 = <p - p2, p2 - p1>
-        cos_theta_1 = (
-            np.dot(p - p1, p2_p1) / np.linalg.norm(p - p1) / np.linalg.norm(p2_p1)
-        )
-        cos_theta_2 = (
-            np.dot(p - p2, p2_p1) / np.linalg.norm(p - p2) / np.linalg.norm(p2_p1)
-        )
+        cos_theta_1 = _dot(p - p1, p2_p1) / _norm(p - p1) / np.linalg.norm(p2_p1)
+        cos_theta_2 = _dot(p - p2, p2_p1) / _norm(p - p2) / np.linalg.norm(p2_p1)
 
         B_unit = np.cross(p2_p1, p - pf)
-        B_unit = B_unit / np.linalg.norm(B_unit)
+        B_unit = B_unit / _norm(B_unit)
 
         B = (
             B_unit
-            / np.linalg.norm(p - pf)
+            / _norm(p - pf)
             * (cos_theta_1 - cos_theta_2)
             * const.mu0.value
             / 4
@@ -457,13 +495,20 @@ class InfiniteStraightWire(Wire):
         Parameters
         ----------
         p : `astropy.units.Quantity`
-            Three-dimensional position vector in units convertible to
-            meters. Values without units are assumed to be in meters.
+            Three-dimensional position vector, or an array of position
+            vectors of shape ``(..., 3)``, in units convertible to meters.
+            Values without units are assumed to be in meters.
 
         Returns
         -------
         B : `astropy.units.Quantity`
-            Magnetic field at the specified position.
+            Magnetic field at each specified position, with the same shape
+            as ``p``.
+
+        Raises
+        ------
+        `ValueError`
+            If the last axis of ``p`` does not have a length of 3.
 
         Notes
         -----
@@ -494,10 +539,10 @@ class InfiniteStraightWire(Wire):
         at point :math:`p`.
         """
         r = np.cross(self.direction, _position_in_meters(p) - self.p0)
-        B_unit = r / np.linalg.norm(r)
-        r = np.linalg.norm(r)
+        r_norm = _norm(r)
+        B_unit = r / r_norm
 
-        return B_unit / r * const.mu0.value / 2 / np.pi * self.current * u.T
+        return B_unit / r_norm * const.mu0.value / 2 / np.pi * self.current * u.T
 
 
 class CircularWire(Wire):
@@ -594,13 +639,20 @@ class CircularWire(Wire):
         Parameters
         ----------
         p : `~astropy.units.Quantity`
-            Three-dimensional position vector in units convertible to
-            meters. Values without units are assumed to be in meters.
+            Three-dimensional position vector, or an array of position
+            vectors of shape ``(..., 3)``, in units convertible to meters.
+            Values without units are assumed to be in meters.
 
         Returns
         -------
         B : `~astropy.units.Quantity`
-            Magnetic field at the specified position.
+            Magnetic field at each specified position, with the same shape
+            as ``p``.
+
+        Raises
+        ------
+        `ValueError`
+            If the last axis of ``p`` does not have a length of 3.
 
         Notes
         -----
@@ -651,13 +703,12 @@ class CircularWire(Wire):
             + np.matmul(np.expand_dims(self.axis_y, 1), np.expand_dims(np.cos(t), 0))
         )  # (3, n)
 
-        r = np.expand_dims(_position_in_meters(p), 1) - pt  # (3, n)
-        r_norm_3 = np.linalg.norm(r, axis=0) ** 3
-        ft = np.cross(dl, r, axisa=0, axisb=0) / np.expand_dims(r_norm_3, 1)  # (n, 3)
+        r = np.expand_dims(_position_in_meters(p), -2) - pt.T  # (..., n, 3)
+        ft = np.cross(dl.T, r) / _norm(r) ** 3  # (..., n, 3)
 
         return (
             np.pi
-            * np.matmul(np.expand_dims(w, 0), ft).squeeze(0)
+            * np.matmul(np.expand_dims(w, 0), ft).squeeze(-2)
             * const.mu0.value
             / 4
             / np.pi
