@@ -84,6 +84,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Warnings are treated as errors during tests (see `filterwarnings` in `pyproject.toml`), so a new warning will make a test fail.
 - Add tests for new or changed behavior. In the pull request's AI Usage Disclosure, say which tests were written with AI so that the contributor can review them.
 - Test public functions rather than private helpers. Compare results against expected values, such as analytic solutions or published values, not only `numpy.isfinite` or the shape of the output. Avoid input values of 1, which can hide missing factors. Test each exception a function raises with `pytest.raises`.
+- Test array inputs by comparing each element with the result for scalars, using different values for each element. For functions of vectors, test arrays of three vectors, for which broadcasting mistakes can give incorrect results without an error, and arrays with a different number of vectors. Also test a scalar or single vector combined with an array.
 - Fix test failures caused by your changes. Don't loosen tolerances or change expected values only to make a test pass. Report test failures that existed before your changes rather than fixing them unasked.
 
 ## Static type checking
