@@ -15,6 +15,7 @@ __lazy_modules__ = ["scipy.special"]
 
 import astropy.units as u
 import numpy as np
+from numpy.typing import NDArray
 from scipy.special import gamma, poch
 
 from plasmapy.formulary.speeds import kappa_thermal_speed, thermal_speed
@@ -34,7 +35,9 @@ def _v_drift_conversion(v_drift: float | u.Quantity[u.m / u.s]):  # noqa: ANN202
     return v_drift
 
 
-def _kappa_gamma_ratio(kappa: float) -> float:
+def _kappa_gamma_ratio(
+    kappa: float | NDArray[np.floating],
+) -> float | NDArray[np.floating]:
     r"""
     Return :math:`Γ(κ + 1) / Γ(κ - 1/2)` for the kappa distributions.
 
@@ -46,17 +49,24 @@ def _kappa_gamma_ratio(kappa: float) -> float:
 
     Parameters
     ----------
-    kappa : `float`
+    kappa : `float` or `~numpy.ndarray`
         The spectral index :math:`κ`, which must be greater than 3/2.
 
     Returns
     -------
-    `float`
+    `float` or `~numpy.ndarray`
         The ratio :math:`Γ(κ + 1) / Γ(κ - 1/2)`.
     """
-    if kappa <= 170:
-        return gamma(kappa + 1) / gamma(kappa - 1 / 2)
-    return poch(kappa - 1 / 2, 3 / 2)
+    use_gamma = kappa <= 170
+    # Replace large values of kappa to prevent overflow in elements that
+    # are not used.
+    kappa_for_gamma = np.where(use_gamma, kappa, 2)
+    ratio = np.where(
+        use_gamma,
+        gamma(kappa_for_gamma + 1) / gamma(kappa_for_gamma - 1 / 2),
+        poch(kappa - 1 / 2, 3 / 2),
+    )
+    return ratio[()]  # convert 0-d arrays to scalars
 
 
 @particle_input
@@ -1016,7 +1026,9 @@ def kappa_velocity_1D(  # noqa: ANN201, PLR0917
     <Quantity 6.75549...e-07 s / m>
     """
     # must have kappa > 3/2 for distribution function to be valid
-    if kappa <= 3 / 2:
+    if isinstance(kappa, u.Quantity):
+        kappa = kappa.to_value(u.dimensionless_unscaled)
+    if np.any(kappa <= 3 / 2):
         raise ValueError(f"Must have κ > 3/2, instead of {kappa}.")
     if units == "units":
         # unit checks and conversions
@@ -1044,10 +1056,12 @@ def kappa_velocity_1D(  # noqa: ANN201, PLR0917
     # calculating distribution function
     # For large kappa, log1p avoids the loss of about kappa * eps of
     # relative precision in (1 + x / kappa) ** (-kappa).
-    if kappa > 1000:
-        expTerm = np.exp(-kappa * np.log1p(vSq / (kappa * vThSq)))
-    else:
-        expTerm = (1 + vSq / (kappa * vThSq)) ** (-kappa)
+    x = vSq / (kappa * vThSq)
+    expTerm = np.where(
+        kappa > 1000,
+        np.exp(-kappa * np.log1p(x)),
+        (1 + x) ** (-kappa),
+    )[()]
     coeff1 = 1 / (np.sqrt(np.pi) * kappa ** (3 / 2) * vTh)
     coeff2 = _kappa_gamma_ratio(kappa)
     distFunc = coeff1 * coeff2 * expTerm
@@ -1198,7 +1212,9 @@ def kappa_velocity_3D(  # noqa: ANN201, PLR0917
     # out because it is really slow.
 
     # must have kappa > 3/2 for distribution function to be valid
-    if kappa <= 3 / 2:
+    if isinstance(kappa, u.Quantity):
+        kappa = kappa.to_value(u.dimensionless_unscaled)
+    if np.any(kappa <= 3 / 2):
         raise ValueError(f"Must have kappa > 3/2, instead of {kappa}.")
     if units == "units":
         # unit checks and conversions
@@ -1229,10 +1245,12 @@ def kappa_velocity_3D(  # noqa: ANN201, PLR0917
     # calculating distribution function
     # For large kappa, log1p avoids the loss of about kappa * eps of
     # relative precision in (1 + x / kappa) ** (-(kappa + 1)).
-    if kappa > 1000:
-        expTerm = np.exp(-(kappa + 1) * np.log1p(vSq / (kappa * vThSq)))
-    else:
-        expTerm = (1 + vSq / (kappa * vThSq)) ** (-(kappa + 1))
+    x = vSq / (kappa * vThSq)
+    expTerm = np.where(
+        kappa > 1000,
+        np.exp(-(kappa + 1) * np.log1p(x)),
+        (1 + x) ** (-(kappa + 1)),
+    )[()]
     coeff1 = 1 / (2 * np.pi * (kappa * vThSq) ** (3 / 2))
     coeff2 = _kappa_gamma_ratio(kappa) / gamma(3 / 2)
     distFunc = coeff1 * coeff2 * expTerm

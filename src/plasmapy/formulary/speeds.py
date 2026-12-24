@@ -757,7 +757,7 @@ def kappa_thermal_speed(
     T : `~astropy.units.Quantity`
         The particle temperature in either kelvin or energy per particle
 
-    kappa: `float`
+    kappa : `float` or `~numpy.ndarray`
         The ``kappa`` parameter is a dimensionless number which sets the slope
         of the energy spectrum of suprathermal particles forming the tail
         of the kappa velocity distribution function. ``kappa`` must be greater
@@ -830,7 +830,7 @@ def kappa_thermal_speed(
     <Quantity 34922.98... m / s>
     """
     # Checking thermal units
-    if kappa <= 3 / 2:
+    if np.any(kappa <= 3 / 2):
         raise ValueError(
             f"Must have kappa > 3/2, instead of {kappa}, for "
             "kappa distribution function to be valid.",
@@ -838,7 +838,11 @@ def kappa_thermal_speed(
     # different methods, as per https://en.wikipedia.org/wiki/Thermal_velocity
     vth = thermal_speed(T=T, particle=particle, method=method)
 
-    coeff = np.sqrt((kappa - 3 / 2) / kappa) if method == "most_probable" else 1
+    if method == "most_probable":
+        coeff = np.sqrt((kappa - 3 / 2) / kappa)
+    else:
+        # Use an array so that the result has the same shape for each method.
+        coeff = np.ones(np.shape(kappa))
     return vth * coeff
 
 
