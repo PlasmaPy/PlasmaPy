@@ -1,0 +1,3 @@
+Corrected the equation in the docstring of
+`~plasmapy.formulary.collisions.lengths.impact_parameter_perp`, which was
+missing a factor of :math:`e^2`.
