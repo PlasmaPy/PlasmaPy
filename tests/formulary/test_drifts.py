@@ -188,3 +188,43 @@ def test_ExB_drift_known_values_for_different_magnetic_fields() -> None:
     B = u.Quantity([[0, 2, 0], [0, 3, 0], [0, 4, 0]], unit=u.T)
     expected = u.Quantity([[0, 0, 3], [0, 0, 2], [0, 0, 1.5]], unit=u.m / u.s)
     assert_quantity_allclose(drifts.ExB_drift(E, B), expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("vector_shape", "scalar_shape"),
+    [
+        ((3, 3), (3,)),
+        ((4, 3), (4,)),
+        ((2, 4, 3), (2, 4)),
+        ((2, 4, 3), (4,)),
+        ((3,), (3,)),
+        ((3,), (4,)),
+        ((4, 3), (2, 1)),
+    ],
+)
+@pytest.mark.parametrize(
+    ("drift", "vector_unit", "scalar_units"),
+    [
+        (drifts.force_drift, u.N, [u.C]),
+        (drifts.diamagnetic_drift, u.Pa / u.m, [u.m**-3, u.C]),
+    ],
+)
+def test_drift_with_different_scalars_for_each_vector(
+    drift, vector_unit, scalar_units, vector_shape, scalar_shape
+) -> None:
+    """Test that arrays of number densities and charges have one value per vector."""
+    rng = np.random.default_rng(42)
+    vectors = rng.uniform(1, 2, vector_shape) * vector_unit
+    B = rng.uniform(1, 2, vector_shape) * u.T
+    scalars = [rng.uniform(1, 2, scalar_shape) * unit for unit in scalar_units]
+
+    result = drift(vectors, B, *scalars)
+
+    shape = np.broadcast_shapes(vector_shape[:-1], scalar_shape)
+    assert result.shape == (*shape, 3)
+    vectors = np.broadcast_to(vectors, (*shape, 3), subok=True)
+    B = np.broadcast_to(B, (*shape, 3), subok=True)
+    scalars = [np.broadcast_to(scalar, shape, subok=True) for scalar in scalars]
+    for index in np.ndindex(shape):
+        expected = drift(vectors[index], B[index], *(s[index] for s in scalars))
+        assert_quantity_allclose(result[index], expected, rtol=1e-12)
