@@ -95,7 +95,7 @@ def mobility(  # noqa: PLR0917
     T: u.Quantity[u.K],
     n_e: u.Quantity[u.m**-3],
     species,
-    z_mean: float = np.nan,
+    z_mean: float | npt.NDArray[np.floating] = np.nan,
     V: u.Quantity[u.m / u.s] = np.nan * u.m / u.s,
     method: str = "classical",
 ) -> u.Quantity[u.m**2 / (u.V * u.s)]:
@@ -116,7 +116,7 @@ def mobility(  # noqa: PLR0917
         A tuple containing string representations of the test particle
         (listed first) and the target particle (listed second).
 
-    z_mean : `~astropy.units.Quantity`, optional
+    z_mean : `float` or `~numpy.ndarray`, optional
         The average ionization (arithmetic mean) of a plasma for which a
         macroscopic description is valid. This parameter is used to
         compute the average ion density (given the average ionization
@@ -216,7 +216,7 @@ def mobility(  # noqa: PLR0917
     # already has a _process_inputs check and we are doing this just
     # to recover the charges, mass, etc.
     T, _masses, charges, reduced_mass_, V = _process_inputs(T=T, species=species, V=V)
-    z_val = (charges[0] + charges[1]) / 2 if np.isnan(z_mean) else z_mean * _e
+    z_val = np.where(np.isnan(z_mean), (charges[0] + charges[1]) / 2, z_mean * _e)
     return z_val / (reduced_mass_ * freq)
 
 
@@ -329,7 +329,7 @@ def Spitzer_resistivity(  # noqa: PLR0917
     T: u.Quantity[u.K],
     n: u.Quantity[u.m**-3],
     species,
-    z_mean: float = np.nan,
+    z_mean: float | npt.NDArray[np.floating] = np.nan,
     V: u.Quantity[u.m / u.s] = np.nan * u.m / u.s,
     method: str = "classical",
 ) -> u.Quantity[u.Ohm * u.m]:
@@ -349,7 +349,7 @@ def Spitzer_resistivity(  # noqa: PLR0917
         should be the electron density for electron-electron collisions,
         and the ion density for electron-ion and ion-ion collisions.
 
-    z_mean : `~astropy.units.Quantity`, optional
+    z_mean : `float` or `~numpy.ndarray`, optional
         The average ionization (arithmetic mean) of a plasma for which a
         macroscopic description is valid. This parameter is used to
         compute the average ion density (given the average ionization
@@ -452,8 +452,9 @@ def Spitzer_resistivity(  # noqa: PLR0917
     )
     # fetching additional parameters
     T, _masses, charges, reduced_mass_, V = _process_inputs(T=T, species=species, V=V)
-    return (
-        freq * reduced_mass_ / (n * charges[0] * charges[1])
-        if np.isnan(z_mean)
-        else freq * reduced_mass_ / (n * (z_mean * _e) ** 2)
+    denominator = np.where(
+        np.isnan(z_mean),
+        n * charges[0] * charges[1],
+        n * (z_mean * _e) ** 2,
     )
+    return freq * reduced_mass_ / denominator

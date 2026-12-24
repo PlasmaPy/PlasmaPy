@@ -1,0 +1,2 @@
+Enabled functions in `plasmapy.formulary.collisions` to accept arrays for
+``z_mean``.
