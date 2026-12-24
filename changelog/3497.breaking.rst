@@ -1,0 +1,2 @@
+Changed `~plasmapy.formulary.collisions.helio.collisional_analysis.temp_ratio`
+to return a `~numpy.ndarray` instead of a `list` when given arrays.
