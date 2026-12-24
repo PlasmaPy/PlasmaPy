@@ -338,6 +338,7 @@ lint.ignore = [
 ]
 lint.extend-per-file-ignores."**/*.ipynb" = [ "T201", "T203" ]
 lint.extend-per-file-ignores.".github/scripts/*.py" = [ "D103", "INP001" ]
+lint.extend-per-file-ignores.".github/scripts/tests/test_*.py" = [ "S101" ]
 lint.extend-per-file-ignores."__init__.py" = [ "D104", "E402", "F401", "F402", "F403" ]  # ignore import errors
 lint.extend-per-file-ignores."docs/conf.py" = [ "D100", "D103", "E402", "EXE001", "EXE005", "F401" ]
 # Most ruff rule violations in the following files should eventually be fixed
@@ -618,7 +619,7 @@ title_format = "{name} v{version} ({project_date})"
 # Despite the name mismatch, we use `issue_format` for linking to PRs
 issue_format = ":pr:`{issue}`"
 wrap = true
-# Changes to changelog tags need to be propagated into .github/workflows/changelog.yml
+# Changes to changelog types need to be propagated into changelog/README.rst
 type = [
   { directory = "feature", name = "New Features", showcontent = true },
   { directory = "doc", name = "Documentation Improvements", showcontent = true },
@@ -634,14 +635,6 @@ type = [
 source-dir = "docs"
 build-dir = "docs/_build"
 all_files = "1"
-
-[tool.changelog-bot]
-towncrier_changelog.enabled = true
-towncrier_changelog.verify_pr_number = true
-towncrier_changelog.changelog_skip_label = "no changelog entry needed"
-towncrier_changelog.changelog_noop_label = "skip changelog checks"
-towncrier_changelog.whatsnew_label = "needs changelog entry"
-towncrier_changelog.whatsnew_pattern = "changelog\\/\\d+\\.[a-zA-Z]+(\\.\\d+)?\\.rst"
 
 [tool.bump-minimum-dependencies]
 drop-months = 24
