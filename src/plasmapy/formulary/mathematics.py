@@ -6,24 +6,39 @@ __lazy_modules__ = ["mpmath"]
 
 import numbers
 
+import astropy.units as u
 import numpy as np
 from mpmath import polylog
 
 
+def _convert_to_dimensionless(
+    value: complex | np.ndarray | u.Quantity, name: str
+) -> complex | np.ndarray:
+    """Validate a number or array, and remove the units of a |Quantity|."""
+    if isinstance(value, u.Quantity):
+        return value.to_value(u.dimensionless_unscaled)
+    if isinstance(value, numbers.Number | np.ndarray):
+        return value
+    raise TypeError(f"Improper type {type(value)} given for argument {name}.")
+
+
 def Fermi_integral(
-    x: complex | np.ndarray,
-    j: complex | np.ndarray,
+    x: complex | np.ndarray | u.Quantity,
+    j: complex | np.ndarray | u.Quantity,
 ) -> complex | np.ndarray:
     r"""
     Calculate the complete Fermi-Dirac integral.
 
     Parameters
     ----------
-    x : `float`, `int`, `complex`, or `~numpy.ndarray`
-        Argument of the Fermi-Dirac integral function.
+    x : `float`, `int`, `complex`, `~numpy.ndarray`, or |Quantity|
+        Argument of the Fermi-Dirac integral function. If this is a
+        |Quantity|, then it must be dimensionless.
 
-    j : `float`, `int`, `complex`, or `~numpy.ndarray`
-        Order/index of the Fermi-Dirac integral function.
+    j : `float`, `int`, `complex`, `~numpy.ndarray`, or |Quantity|
+        Order/index of the Fermi-Dirac integral function. If this is a
+        |Quantity|, then it must be dimensionless. Arrays of ``x`` and
+        ``j`` are broadcast together.
 
     Returns
     -------
@@ -73,16 +88,17 @@ def Fermi_integral(
     >>> Fermi_integral(1, 1)
     (1.8062860704447743-0j)
     """
-    if isinstance(x, numbers.Integral | numbers.Real | numbers.Complex):
-        arg = -np.exp(x)
-        return -1 * complex(polylog(j + 1, arg))
-    if isinstance(x, np.ndarray):
-        integral_arr = np.zeros_like(x, dtype="complex")
-        for idx in np.ndindex(x.shape):
-            val = x[idx]
-            integral_arr[idx] = -1 * complex(polylog(j + 1, -np.exp(val)))
-        return integral_arr
-    raise TypeError(f"Improper type {type(x)} given for argument x.")
+    x = _convert_to_dimensionless(x, "x")
+    j = _convert_to_dimensionless(j, "j")
+
+    if not isinstance(x, np.ndarray) and not isinstance(j, np.ndarray):
+        return -1 * complex(polylog(j + 1, -np.exp(x)))
+
+    x, j = np.broadcast_arrays(x, j)
+    integral_arr = np.zeros(x.shape, dtype="complex")
+    for idx in np.ndindex(x.shape):
+        integral_arr[idx] = -1 * complex(polylog(j[idx] + 1, -np.exp(x[idx])))
+    return integral_arr
 
 
 def rot_a_to_b(a: np.ndarray, b: np.ndarray) -> np.ndarray:
