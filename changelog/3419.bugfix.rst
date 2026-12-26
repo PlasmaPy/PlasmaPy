@@ -1,0 +1,1 @@
+Fixed `~plasmapy.analysis.fit_functions.Linear.curve_fit`, which computed the uncertainty of the intercept incorrectly and raised a `TypeError` for list inputs.
