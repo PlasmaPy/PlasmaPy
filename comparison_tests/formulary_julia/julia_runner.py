@@ -81,7 +81,7 @@ def evaluate_cases(
     ensure_julia_env(julia, project_dir)
 
     lines = [
-        f"import Pkg; Pkg.activate(raw\"{project_dir}\")",
+        f'import Pkg; Pkg.activate(raw"{project_dir}")',
         "using PlasmaFormulary",
         "using Unitful",
         "using Unitful: ustrip, upreferred",

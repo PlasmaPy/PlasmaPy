@@ -2,15 +2,10 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from cases import CASES
-from julia_runner import (
+from comparison_tests.formulary_julia.cases import CASES
+from comparison_tests.formulary_julia.julia_runner import (
     JuliaComparisonError,
     evaluate_cases,
     find_julia,

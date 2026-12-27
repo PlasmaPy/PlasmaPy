@@ -2,19 +2,16 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from cases import CASES, KNOWN_DIFFERENCES
+from comparison_tests.formulary_julia.cases import CASES, KNOWN_DIFFERENCES
 
 
 @pytest.mark.parametrize("case", CASES, ids=[case.name for case in CASES])
-def test_formulary_matches_plasmaformulary_jl(case, julia_results: dict[str, float]) -> None:
+def test_formulary_matches_plasmaformulary_jl(
+    case, julia_results: dict[str, float]
+) -> None:
     """A PlasmaPy formulary result should match the corresponding Julia result."""
     assert case.name in julia_results, f"Missing Julia result for {case.name}"
 

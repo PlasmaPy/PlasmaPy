@@ -148,12 +148,10 @@ CASES: list[Case] = [
         category="speeds",
         plasmapy=lambda: Alfven_speed(_B, density=_proton_mass_density()),
         julia_expr=(
-            "PlasmaFormulary.Alfven_speed(0.1u\"T\", "
-            "1e19u\"m^-3\" * (Unitful.mp + Unitful.me))"
+            'PlasmaFormulary.Alfven_speed(0.1u"T", '
+            '1e19u"m^-3" * (Unitful.mp + Unitful.me))'
         ),
-        note=(
-            "Aligned using explicit total mass density (includes electron mass)."
-        ),
+        note=("Aligned using explicit total mass density (includes electron mass)."),
     ),
     Case(
         name="ion_sound_speed_proton",

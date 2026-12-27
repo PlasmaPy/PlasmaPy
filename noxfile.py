@@ -388,11 +388,25 @@ def compare_formulary(session: nox.Session, mode: str) -> None:
         text = project_toml.read_text()
         text = text.replace('PlasmaFormulary = "=0.2.2"', 'PlasmaFormulary = "0.2"')
         project_toml.write_text(text)
-        session.run(julia, f"--project={julia_env}", "-e", "using Pkg; Pkg.resolve(); Pkg.update()", external=True)
+        session.run(
+            julia,
+            f"--project={julia_env}",
+            "-e",
+            "using Pkg; Pkg.resolve(); Pkg.update()",
+            external=True,
+        )
     else:
-        session.run(julia, f"--project={julia_env}", "-e", "using Pkg; Pkg.instantiate()", external=True)
+        session.run(
+            julia,
+            f"--project={julia_env}",
+            "-e",
+            "using Pkg; Pkg.instantiate()",
+            external=True,
+        )
 
-    session.run(julia, f"--project={julia_env}", "-e", "using Pkg; Pkg.status()", external=True)
+    session.run(
+        julia, f"--project={julia_env}", "-e", "using Pkg; Pkg.status()", external=True
+    )
     session.env["PLASMAPY_FORMULARY_JULIA_ENV"] = str(julia_env)
     session.run("pytest", "comparison_tests/formulary_julia", *session.posargs)
 
