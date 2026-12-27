@@ -37,13 +37,13 @@ jobs:
           os: ubuntu-latest
           python: '3.14'
           julia: '1.10'
-          nox_session: "compare_formulary(pinned)"
+          nox_session: compare_formulary(pinned)
 
         - name: Formulary comparison, Python 3.14, Julia latest, Ubuntu
           os: ubuntu-latest
           python: '3.14'
           julia: '1'
-          nox_session: "compare_formulary(latest)"
+          nox_session: compare_formulary(latest)
 
     steps:
 
