@@ -25,8 +25,8 @@ from plasmapy.formulary.speeds import (
 )
 from plasmapy.particles.exceptions import InvalidParticleError
 from plasmapy.particles.particle_class import Particle
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
 from plasmapy.utils.exceptions import RelativityError, RelativityWarning
+from tests._helpers import assert_can_handle_nparray
 
 
 @pytest.mark.parametrize(

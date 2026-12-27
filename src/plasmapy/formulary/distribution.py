@@ -11,9 +11,11 @@ __all__ = [
     "kappa_velocity_3D",
 ]
 
+__lazy_modules__ = ["scipy.special"]
+
 import astropy.units as u
 import numpy as np
-from scipy.special import gamma
+from scipy.special import gamma, poch
 
 from plasmapy.formulary.speeds import kappa_thermal_speed, thermal_speed
 from plasmapy.particles import ParticleLike, particle_input
@@ -30,6 +32,31 @@ def _v_drift_conversion(v_drift: float | u.Quantity[u.m / u.s]):  # noqa: ANN202
     if isinstance(v_drift, u.Quantity):
         v_drift = v_drift.to_value(SPEED_UNITS)
     return v_drift
+
+
+def _kappa_gamma_ratio(kappa: float) -> float:
+    r"""
+    Return :math:`Γ(κ + 1) / Γ(κ - 1/2)` for the kappa distributions.
+
+    The ratio of gamma functions is used for :math:`κ ≤ 170`, where
+    neither gamma function overflows. For larger :math:`κ`, the ratio
+    is computed with the Pochhammer symbol
+    :math:`(κ - 1/2)_{3/2} = Γ(κ + 1) / Γ(κ - 1/2)`, which stays
+    accurate to near machine precision as :math:`κ → ∞`.
+
+    Parameters
+    ----------
+    kappa : `float`
+        The spectral index :math:`κ`, which must be greater than 3/2.
+
+    Returns
+    -------
+    `float`
+        The ratio :math:`Γ(κ + 1) / Γ(κ - 1/2)`.
+    """
+    if kappa <= 170:
+        return gamma(kappa + 1) / gamma(kappa - 1 / 2)
+    return poch(kappa - 1 / 2, 3 / 2)
 
 
 @particle_input
@@ -153,10 +180,9 @@ def Maxwellian_1D(  # noqa: ANN201, PLR0917
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -305,10 +331,9 @@ def Maxwellian_velocity_2D(  # noqa: ANN201, PLR0917
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_2D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -472,10 +497,9 @@ def Maxwellian_velocity_3D(  # noqa: ANN201, PLR0917
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_3D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -600,10 +624,9 @@ def Maxwellian_speed_1D(  # noqa: ANN201, PLR0917
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -736,10 +759,9 @@ def Maxwellian_speed_2D(  # noqa: ANN201, PLR0917
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -872,10 +894,9 @@ def Maxwellian_speed_3D(  # noqa: ANN201, PLR0917
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -1021,16 +1042,20 @@ def kappa_velocity_1D(  # noqa: ANN201, PLR0917
     # Get square of relative particle velocity
     vSq = (v - v_drift) ** 2
     # calculating distribution function
-    expTerm = (1 + vSq / (kappa * vThSq)) ** (-kappa)
+    # For large kappa, log1p avoids the loss of about kappa * eps of
+    # relative precision in (1 + x / kappa) ** (-kappa).
+    if kappa > 1000:
+        expTerm = np.exp(-kappa * np.log1p(vSq / (kappa * vThSq)))
+    else:
+        expTerm = (1 + vSq / (kappa * vThSq)) ** (-kappa)
     coeff1 = 1 / (np.sqrt(np.pi) * kappa ** (3 / 2) * vTh)
-    coeff2 = gamma(kappa + 1) / (gamma(kappa - 1 / 2))
+    coeff2 = _kappa_gamma_ratio(kappa)
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
@@ -1202,13 +1227,17 @@ def kappa_velocity_3D(  # noqa: ANN201, PLR0917
     # Get square of relative particle velocity
     vSq = (vx - vx_drift) ** 2 + (vy - vy_drift) ** 2 + (vz - vz_drift) ** 2
     # calculating distribution function
-    expTerm = (1 + vSq / (kappa * vThSq)) ** (-(kappa + 1))
+    # For large kappa, log1p avoids the loss of about kappa * eps of
+    # relative precision in (1 + x / kappa) ** (-(kappa + 1)).
+    if kappa > 1000:
+        expTerm = np.exp(-(kappa + 1) * np.log1p(vSq / (kappa * vThSq)))
+    else:
+        expTerm = (1 + vSq / (kappa * vThSq)) ** (-(kappa + 1))
     coeff1 = 1 / (2 * np.pi * (kappa * vThSq) ** (3 / 2))
-    coeff2 = gamma(kappa + 1) / (gamma(kappa - 1 / 2) * gamma(3 / 2))
+    coeff2 = _kappa_gamma_ratio(kappa) / gamma(3 / 2)
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_3D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")

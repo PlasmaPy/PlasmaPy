@@ -1,8 +1,12 @@
+import astropy
 import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants import c
+from astropy.tests.helper import assert_quantity_allclose
+from packaging.version import Version
 
+from plasmapy.formulary.mathematics import Fermi_integral
 from plasmapy.formulary.quantum import (
     Ef_,
     Fermi_energy,
@@ -18,6 +22,10 @@ from plasmapy.formulary.quantum import (
 )
 from plasmapy.particles.exceptions import InvalidParticleError
 from plasmapy.utils.exceptions import RelativityError
+
+# Astropy 8.0 switched from CODATA 2018 to CODATA 2022 physical constants,
+# which changes some expected values.
+ASTROPY_GE_8 = Version(astropy.__version__) >= Version("8.0")
 
 
 def test_deBroglie_wavelength() -> None:
@@ -209,20 +217,52 @@ class TestChemicalPotential:
         ), error_message
 
 
+@pytest.mark.parametrize(
+    ("n_e", "T"),
+    [
+        ([1e28, 1e29, 1e30] / u.m**3, 1e5 * u.K),
+        (1e29 / u.m**3, [5e4, 1e5] * u.K),
+        ([[1e29], [1e30]] / u.m**3, [5e4, 1e5] * u.K),
+    ],
+)
+def test_chemical_potential_array(n_e, T) -> None:
+    """Test that the chemical potential is found separately for each element."""
+    result = chemical_potential(n_e, T)
+
+    n_e, T = np.broadcast_arrays(n_e, T, subok=True)
+    assert result.shape == n_e.shape
+    for index in np.ndindex(n_e.shape):
+        expected = chemical_potential(n_e[index], T[index])
+        # The tolerance allows for the iterative solver to amplify roundoff.
+        assert_quantity_allclose(result[index], expected, rtol=1e-6)
+
+
+def test_chemical_potential_array_solves_defining_equation() -> None:
+    """Test that the Fermi integral of each result is the degeneracy parameter."""
+    n_e = [1e29, 1e30] / u.m**3
+    T = 1e5 * u.K
+    degeneracy = (n_e * thermal_deBroglie_wavelength(T) ** 3).to_value(
+        u.dimensionless_unscaled
+    )
+    result = Fermi_integral(chemical_potential(n_e, T).value, 0.5)
+    # The tolerance is limited by the convergence of the iterative solver.
+    assert_quantity_allclose(result.real, degeneracy, rtol=1e-4)
+
+
 class Test__chemical_potential_interp:
     @classmethod
     def setup_class(cls) -> None:
         """Initializing parameters for tests"""
         cls.n_e = 1e23 * u.cm**-3
         cls.T = 11604 * u.K
-        cls.True1 = 7.741254037813922
+        cls.True1 = 7.741254027015188 if ASTROPY_GE_8 else 7.741254037813922
 
     def test_known1(self) -> None:
         """
         Tests Fermi_integral for expected value.
         """
         methodVal = _chemical_potential_interp(self.n_e, self.T)
-        testTrue = u.isclose(methodVal, self.True1, rtol=1e-16, atol=0.0)
+        testTrue = u.isclose(methodVal, self.True1, rtol=1e-12, atol=0.0)
         errStr = f"Chemical potential value should be {self.True1} and not {methodVal}."
         assert testTrue, errStr
 

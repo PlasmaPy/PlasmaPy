@@ -9,7 +9,7 @@
 
 # subpackages
 
-*pytest_helpers/ @namurphy
+tests/_helpers/ @namurphy
 analysis/ @rocco8773
 diagnostics/ @rocco8773
 **/diagnostics/charged_particle_radiography/ @pheuer

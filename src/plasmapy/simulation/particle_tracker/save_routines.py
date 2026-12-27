@@ -9,6 +9,8 @@ __all__ = [
     "SaveOnceOnCompletion",
 ]
 
+__lazy_modules__ = ["h5py"]
+
 from abc import ABC, abstractmethod
 from pathlib import Path
 

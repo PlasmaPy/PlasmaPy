@@ -1,9 +1,11 @@
 """Test functionality of Stix in `plasmapy.dispersion.analytical.stix_`."""
 
+import astropy
 import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants.si import c
+from packaging.version import Version
 
 from plasmapy.dispersion.analytical.stix_ import stix
 from plasmapy.formulary import gyrofrequency, plasma_frequency
@@ -11,6 +13,10 @@ from plasmapy.particles import Particle, ParticleList
 from plasmapy.particles.exceptions import InvalidParticleError
 
 c_si_unitless = c.value
+
+# Astropy 8.0 switched from CODATA 2018 to CODATA 2022 physical constants,
+# which changes some expected values.
+ASTROPY_GE_8 = Version(astropy.__version__) >= Version("8.0")
 
 
 class TestStix:
@@ -172,8 +178,12 @@ class TestStix:
                     "gamma": 1000,
                     "beta": 1.1,
                     "mu": 1836,
-                    "ns": np.array(
-                        [22.39535727, -22.39535727, 6934.82540607, -6934.82540607],
+                    # w is only ~2e-5 below the proton cyclotron frequency,
+                    # so this root is sensitive to small changes in e/m_p.
+                    "ns": np.array([22.395357, -22.395357, 6935.050727, -6935.050727])
+                    if ASTROPY_GE_8
+                    else np.array(
+                        [22.39535727, -22.39535727, 6934.82540607, -6934.82540607]
                     ),
                 },
             ),

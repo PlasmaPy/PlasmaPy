@@ -184,6 +184,9 @@ def generate_rst_file(
 
     rst_file : str, default: ``about/_authors.rst``
         The path to the output :file:`.rst` file.
+
+    verbose : bool, default: `False`
+        If `True`, print the formatted list of authors.
     """
     cff_data = parse_cff(cff_file)
     authors_rst = generate_rst_author_list(cff_data["authors"])  # ty:ignore[invalid-argument-type]

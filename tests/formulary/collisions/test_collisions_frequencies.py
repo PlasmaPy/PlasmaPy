@@ -2,6 +2,7 @@ import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants import k_B, m_p
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.collisions.frequencies import (
     MaxwellianCollisionFrequencies,
@@ -11,8 +12,8 @@ from plasmapy.formulary.collisions.frequencies import (
     fundamental_ion_collision_freq,
 )
 from plasmapy.particles import Particle
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
 from plasmapy.utils.exceptions import CouplingWarning, PhysicsError, PhysicsWarning
+from tests._helpers import assert_can_handle_nparray
 
 
 class TestSingleParticleCollisionFrequencies:
@@ -498,7 +499,7 @@ class TestMaxwellianCollisionFrequencies:
 
         if species.is_electron:
             return (2.9e-6 * n * Coulomb_log * T_a**-1.5) * u.Hz
-        elif species.is_ion:
+        if species.is_ion:
             mu = (species.mass / m_p).value
 
             return (4.8e-8 * n * Coulomb_log * T_a**-1.5 * mu**-0.5) * u.Hz
@@ -907,3 +908,28 @@ class Test_fundamental_ion_collision_freq:
             insert_all_nans,
             {},
         )
+
+
+@pytest.mark.parametrize(
+    "collision_freq",
+    [fundamental_electron_collision_freq, fundamental_ion_collision_freq],
+)
+@pytest.mark.parametrize("T", [1e6 * u.K, [[1e6], [2e6]] * u.K])
+def test_fundamental_collision_freq_with_some_nan_velocities(collision_freq, T) -> None:
+    """
+    Test that NaN velocities are replaced by the thermal speed without
+    changing the original array, including when ``T`` and ``V`` broadcast.
+    """
+    n = 1e19 / u.m**3
+    V = [1.1e6, np.nan, 1.3e6] * u.m / u.s
+    original_V = V.copy()
+
+    result = collision_freq(T, n, "p+", V=V)
+
+    np.testing.assert_array_equal(V.value, original_V.value)
+
+    T, V = np.broadcast_arrays(T, V, subok=True)
+    assert result.shape == V.shape
+    for index in np.ndindex(V.shape):
+        expected = collision_freq(T[index], n, "p+", V=V[index])
+        assert_quantity_allclose(result[index], expected, rtol=1e-12)

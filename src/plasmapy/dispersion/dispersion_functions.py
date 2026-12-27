@@ -6,6 +6,8 @@ derivative :math:`Z′(ζ)`.
 __all__ = ["plasma_dispersion_func", "plasma_dispersion_func_deriv"]
 
 
+__lazy_modules__ = ["scipy.special"]
+
 import astropy.units as u
 import numpy as np
 from scipy.special import wofz as faddeeva_function

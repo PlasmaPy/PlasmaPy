@@ -1,6 +1,6 @@
 # Add labels to pull requests.
 #
-# Labeler rules are defined in: .github/labeler.yaml
+# Labeler rules are defined in: .github/labeler.yml
 #
 # Documentation: https://github.com/actions/labeler#pull-request-labeler
 

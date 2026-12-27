@@ -15,7 +15,7 @@ from plasmapy.formulary.misc import (
     thermal_pressure,
     ub_,
 )
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
+from tests._helpers import assert_can_handle_nparray
 
 B = 1.0 * u.T
 B_arr = np.array([0.001, 0.002]) * u.T

@@ -1,0 +1,3 @@
+Added :file:`.github/workflows/copilot-setup-steps.yml` to set up the
+development environment for GitHub Copilot's cloud agent, including
+|uv|, graphviz, pandoc, and the |pre-commit| hook environments.

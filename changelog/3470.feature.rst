@@ -1,0 +1,4 @@
+Reduced the time needed to create a `~plasmapy.particles.particle_class.Particle`
+that represents an element or ion by calculating its ionization energy and
+electron binding energy only when they are requested. With Python 3.15 and
+newer, this also reduces the time needed to import `plasmapy.particles`.

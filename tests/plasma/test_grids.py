@@ -319,11 +319,11 @@ def test_unit_attribute_error_case() -> None:
     Verify that the unit attribute raises an exception if the units on all
     axes are not the same.
     """
-    grid = grids.AbstractGrid(
+    grid = grids.AbstractGrid(  # ty: ignore[abstract-class-instantiation]
         [-1 * u.cm, 0 * u.rad, -2 * u.cm],
         [1 * u.cm, 2 * np.pi * u.rad, 2 * u.cm],
         num=5,
-    )  # ty: ignore[call-non-callable]
+    )
 
     with pytest.raises(ValueError):
         grid.unit  # noqa: B018

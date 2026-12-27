@@ -1,13 +1,14 @@
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.collisions.dimensionless import (
     Knudsen_number,
     coupling_parameter,
 )
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
 from plasmapy.utils.exceptions import CouplingWarning, PhysicsWarning
+from tests._helpers import assert_can_handle_nparray
 
 
 class Test_coupling_parameter:
@@ -194,3 +195,19 @@ class Test_Knudsen_number:
     def test_handle_nparrays(self, insert_some_nans, insert_all_nans) -> None:
         """Test for ability to handle numpy array quantities"""
         assert_can_handle_nparray(Knudsen_number, insert_some_nans, insert_all_nans, {})
+
+
+@pytest.mark.parametrize("shape", [(3,), (1, 3)])
+def test_quantum_coupling_parameter_array(shape) -> None:
+    """Test that the quantum method gives the scalar result for each element."""
+    n_e = np.reshape([1e28, 1e29, 1e30], shape) / u.m**3
+    T = 1e5 * u.K
+    species = ("e-", "p+")
+
+    result = coupling_parameter(T, n_e, species, method="quantum")
+
+    assert result.shape == shape
+    for index in np.ndindex(shape):
+        expected = coupling_parameter(T, n_e[index], species, method="quantum")
+        # The tolerance allows for the iterative solver to amplify roundoff.
+        assert_quantity_allclose(result[index], expected, rtol=1e-6)

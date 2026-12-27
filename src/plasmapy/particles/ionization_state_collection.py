@@ -215,7 +215,7 @@ class IonizationStateCollection:  # noqa: PLW1641
 
             if not isinstance(int_charge, Integral):
                 raise TypeError(f"{int_charge} is not a valid charge for {particle}.")  # noqa: TRY301
-            elif not 0 <= int_charge <= atomic_number(particle):
+            if not 0 <= int_charge <= atomic_number(particle):
                 raise ChargeError(f"{int_charge} is not a valid charge for {particle}.")  # noqa: TRY301
 
         except (ChargeError, KeyError, TypeError) as exc:
@@ -749,7 +749,7 @@ class IonizationStateCollection:  # noqa: PLW1641
         """
         return {
             atom: np.log10(abundance) for atom, abundance in self.abundances.items()
-        }  # ty:ignore[invalid-return-type]
+        }  # ty:ignore[invalid-explicit-return]
 
     @log_abundances.setter
     def log_abundances(self, value: dict[str, float] | None):
@@ -920,7 +920,7 @@ class IonizationStateCollection:  # noqa: PLW1641
             use_rms_charge=use_rms_charge,
             use_rms_mass=use_rms_mass,
             abundances=all_abundances,
-        )  # ty:ignore[invalid-return-type]
+        )  # ty:ignore[invalid-explicit-return]
 
     def summarize(
         self,

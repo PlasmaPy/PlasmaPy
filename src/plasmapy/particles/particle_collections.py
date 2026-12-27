@@ -246,7 +246,7 @@ class ParticleList(collections.UserList):
             values = u.Quantity(values)  # ty:ignore[invalid-argument-type]
         return values
 
-    def append(self, particle: ParticleLike) -> None:  # ty:ignore[invalid-method-override]
+    def append(self, particle: ParticleLike) -> None:  # ty:ignore[lost-keyword-for-regular-parameter]
         """Append a particle to the end of the |ParticleList|."""
         if isinstance(particle, u.Quantity):
             particle = _turn_quantity_into_custom_particle(particle)
@@ -266,7 +266,7 @@ class ParticleList(collections.UserList):
         return self._get_particle_attribute("charge", unit=u.C, default=np.nan * u.C)
 
     @property
-    def data(self) -> list[Particle | CustomParticle]:  # ty: ignore[invalid-property-type-override]
+    def data(self) -> list[Particle | CustomParticle]:  # ty: ignore[incompatible-property-override]
         """
         A `list` containing the particles contained in the
         |ParticleList| instance.
@@ -281,7 +281,12 @@ class ParticleList(collections.UserList):
         """
         return self._data
 
-    def extend(self, iterable: Iterable[ParticleLike]) -> None:  # ty:ignore[invalid-method-override]
+    def __copy__(self) -> "ParticleList":  # noqa: D105
+        # collections.UserList.__copy__ looks for the list in the instance
+        # attribute ``data``, but here it is stored in ``_data``.
+        return ParticleList(self.data)
+
+    def extend(self, iterable: Iterable[ParticleLike]) -> None:  # ty:ignore[lost-keyword-for-regular-parameter]
         """
         Extend the sequence by appending |particle-like| elements from
         ``iterable``.
@@ -307,7 +312,7 @@ class ParticleList(collections.UserList):
         """
         return self._get_particle_attribute("half_life", unit=u.s, default=np.nan * u.s)
 
-    def insert(self, index, particle: ParticleLike) -> None:  # ty:ignore[invalid-method-override]
+    def insert(self, index, particle: ParticleLike) -> None:  # ty:ignore[lost-keyword-for-regular-parameter]
         """Insert a particle before an index."""
         if isinstance(particle, u.Quantity):
             particle = _turn_quantity_into_custom_particle(particle)
@@ -354,7 +359,23 @@ class ParticleList(collections.UserList):
 
         Parameters
         ----------
-        particlewise : `bool`, default: `False`
+        *category_tuple
+            Required categories in the form of one or more `str` objects
+            or an iterable.
+
+        require : `str` or iterable of `str`, |keyword-only|, optional
+            One or more particle categories. A particle meets this
+            criterion if it belongs to all of these categories.
+
+        any_of : `str` or iterable of `str`, |keyword-only|, optional
+            One or more particle categories. A particle meets this
+            criterion if it belongs to at least one of these categories.
+
+        exclude : `str` or iterable of `str`, |keyword-only|, optional
+            One or more particle categories. A particle meets this
+            criterion if it does not belong to any of these categories.
+
+        particlewise : `bool`, |keyword-only|, default: `False`
             If `True`, return a `list` of `bool` in which an element will be `True`
             if the corresponding particle is consistent with the categorization
             criteria, and `False` otherwise. If `False`, return a `bool` which

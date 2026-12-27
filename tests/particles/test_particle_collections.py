@@ -1,5 +1,7 @@
 """Tests for particle collections."""
 
+import copy
+
 import astropy.units as u
 import numpy as np
 import pytest
@@ -226,6 +228,15 @@ def test_particle_list_sort_without_key(various_particles) -> None:
     """Test that a `ParticleList` cannot be sorted if a key is not provided."""
     with pytest.raises(TypeError):
         various_particles.sort()
+
+
+def test_particle_list_shallow_copy() -> None:
+    """Test that `copy.copy` returns an independent `ParticleList`."""
+    particle_list = ParticleList(["p+", "e-"])
+    particle_list_copy = copy.copy(particle_list)
+    particle_list_copy.append("n")
+    assert particle_list_copy.symbols == ["p+", "e-", "n"]
+    assert particle_list.symbols == ["p+", "e-"]
 
 
 def test_particle_list_dimensionless_particles() -> None:

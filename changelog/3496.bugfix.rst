@@ -1,0 +1,3 @@
+Fixed equality comparisons between instances of
+`~plasmapy.formulary.relativity.RelativisticBody` that contain arrays.
+Previously, these comparisons could raise an exception.

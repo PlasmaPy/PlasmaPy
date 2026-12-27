@@ -65,7 +65,8 @@ def _replace_nan_velocity_with_thermal_velocity(
     """
     Get thermal velocity of system if no velocity is given, for a given
     mass.  Handles vector checks for ``V``, you must already know that
-    ``T`` and ``m`` are okay.
+    ``T`` and ``m`` are okay. The argument provided to ``V`` is not
+    modified.
     """
     if np.any(V == 0):
         raise PhysicsError("Collisions are not possible with a zero velocity.")
@@ -76,17 +77,13 @@ def _replace_nan_velocity_with_thermal_velocity(
     if not np.any(np.isnan(V)):
         return V
 
-    if not (np.isscalar(V.value) or np.isscalar(T.value)):
-        V = V.copy()
-        V[np.isnan(V)] = thermal_speed(T[np.isnan(V)], species, mass=m)
-        return V
-
     if np.isscalar(V.value):
         return thermal_speed(T, species, mass=m)
 
-    if np.isscalar(T.value):
-        V[np.isnan(V)] = thermal_speed(T, species, mass=m)
-
+    V, T = np.broadcast_arrays(V, T, subok=True)
+    V = V.copy()
+    is_missing = np.isnan(V)
+    V[is_missing] = thermal_speed(T[is_missing], species, mass=m)
     return V
 
 

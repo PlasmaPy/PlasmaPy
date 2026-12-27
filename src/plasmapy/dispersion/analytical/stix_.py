@@ -193,7 +193,7 @@ def stix(  # noqa: ANN201, C901, PLR0912, PLR0915
             "Argument 'n_i' must be a single valued or a 1D array of "
             f"size 1 or {len(ions)}, instead got shape of {n_i.shape}",  # ty:ignore[invalid-argument-type]
         )
-    elif n_i.ndim == 1 and n_i.size != len(ions):  # ty:ignore[invalid-argument-type]
+    if n_i.ndim == 1 and n_i.size != len(ions):  # ty:ignore[invalid-argument-type]
         raise ValueError(
             "Argument 'n_i' and 'ions' need to be the same length, got"
             f" value of shape {len(ions)} and {len(n_i.shape)}.",  # ty:ignore[invalid-argument-type]
@@ -224,7 +224,7 @@ def stix(  # noqa: ANN201, C901, PLR0912, PLR0915
             "Argument 'w' needs to be a single value or a 1D array "
             f" astropy Quantity, got a value of shape {w.shape}.",
         )
-    elif np.isscalar(w):
+    if np.isscalar(w):
         w = np.array([w])
 
     # Validate theta value
@@ -234,7 +234,7 @@ def stix(  # noqa: ANN201, C901, PLR0912, PLR0915
             "Argument 'theta' needs to be a single value or 1D array "
             f" astropy Quantity, got array of shape {theta.shape}.",
         )
-    elif np.isscalar(theta):
+    if np.isscalar(theta):
         theta = np.array([theta])
 
     # Generate mesh grid of w x theta

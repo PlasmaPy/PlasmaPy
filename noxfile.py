@@ -37,8 +37,9 @@ import re
 import shutil
 import sys
 
-import nox  # ty:ignore[unresolved-import]
-import nox_uv  # ty:ignore[unresolved-import]
+import nox
+import nox.command
+import nox_uv
 
 # SPEC 0 indicates that scientific Python packages should support
 # versions of Python that have been released in the last 3 years, or
@@ -46,7 +47,7 @@ import nox_uv  # ty:ignore[unresolved-import]
 # The minimum version of Python should be incremented immediately
 # following the first release after October of each year.
 
-SUPPORTED_PYTHON_VERSIONS: tuple[str, ...] = ("3.12", "3.13", "3.14")
+SUPPORTED_PYTHON_VERSIONS: tuple[str, ...] = ("3.12", "3.13", "3.14", "3.15")
 SUPPORTED_OPERATING_SYSTEMS: tuple[str, ...] = ("linux", "macos", "windows")
 
 MAXPYTHON = max(SUPPORTED_PYTHON_VERSIONS)
@@ -58,7 +59,11 @@ CURRENT_PYTHON = f"{sys.version_info.major}.{sys.version_info.minor}"
 
 # Define what sessions get run when running `nox` without a session
 
-nox.options.sessions = [f"tests-{CURRENT_PYTHON}(all)"]
+DEFAULT_TEST_PYTHON = (
+    CURRENT_PYTHON if CURRENT_PYTHON in SUPPORTED_PYTHON_VERSIONS else MAXPYTHON
+)
+
+nox.options.sessions = [f"tests-{DEFAULT_TEST_PYTHON}(all)"]
 
 # The documentation should be build always using the same version of
 # Python, which should be the latest version of Python supported by Read
@@ -94,6 +99,10 @@ def _create_lockfile_pr_message(uv_output: str, session: nox.Session) -> None:
     ----------
     uv_output : str
         The multi-line output of ``session.run(..., silent=True)``.
+
+    session : nox.Session
+        The Nox session, which is used to issue a warning for each line
+        of ``uv_output`` that is not added to the table.
     """
     pr_template = pathlib.Path(
         ROOT_DIR / "./.github/content/upgrade-uv-lock-pr-template.md",
@@ -160,21 +169,20 @@ def lock(session: nox.Session) -> None:
     )
     try:
         # Use session.run() with silent=True to return the command output
-        uv_output: str | bool = session.run(*uv_lock, silent=RUNNING_ON_CI)
+        uv_output: str | bool | None = session.run(*uv_lock, silent=RUNNING_ON_CI)
     except nox.command.CommandFailed:
-        session.warn("⚠️ uv.lock is invalid, likely due to a git merge conflict.")
-        session.log(
-            "📥 Checking out uv.lock from the branch being merged into this one.",
+        session.error(
+            "⚠️ Unable to update uv.lock. If uv.lock has a git merge "
+            "conflict, replace it with the version from the base branch "
+            "and regenerate it by running "
+            "`git checkout upstream/main -- uv.lock` (using the name of "
+            "your remote for PlasmaPy/PlasmaPy) and then `uv lock`. "
+            "Then run this session again"
         )
-        session.log(
-            "🪧 If this next attempt is unsuccessful, delete uv.lock and try again.",
-        )
-        session.run("git", "checkout", "--theirs", "--", "uv.lock", external=True)
-        uv_output: str | bool = session.run(*uv_lock, silent=RUNNING_ON_CI)
 
-    if RUNNING_ON_CI:
+    if RUNNING_ON_CI and isinstance(uv_output, str):
         session.log(uv_output)
-        _create_lockfile_pr_message(uv_output=uv_output, session=session)  # ty:ignore[invalid-argument-type]
+        _create_lockfile_pr_message(uv_output=uv_output, session=session)
 
 
 @nox.session
@@ -185,26 +193,46 @@ def validate_lockfile(session: nox.Session) -> None:
     This check is normally performed locally when running pre-commit or
     prek. Because pre-commit.ci blocks network access, this check is
     instead done in CI via a GitHub workflow that calls this session.
+
+    In CI, this session fails if uv.lock is out of date. When run
+    locally, this session updates uv.lock if it is out of date.
     """
+    uv_lock_check = ("uv", "lock", "--check", "--no-progress")
+
     if RUNNING_ON_CI:
-        errmsg = (
-            "The Python environments in file 'uv.lock' are inconsistent "
-            "with the requirements defined in 'pyproject.toml'. "
-            "After installing Nox, this problem can be fixed by running "
-            "`nox -s validate_lockfile` in the top-level directory of "
-            "your clone of PlasmaPy, and then pushing the updated "
-            "'uv.lock' to GitHub. "
-        )
+        try:
+            session.run(*uv_lock_check)
+        except nox.command.CommandFailed:
+            session.error(
+                "The Python environments in file 'uv.lock' are inconsistent "
+                "with the requirements defined in 'pyproject.toml'. "
+                "After installing Nox, this problem can be fixed by running "
+                "`nox -s validate_lockfile` in the top-level directory of "
+                "your clone of PlasmaPy, and then pushing the updated "
+                "'uv.lock' to GitHub.",
+            )
+        return
+
+    try:
+        session.run(*uv_lock_check, silent=True)
+    except nox.command.CommandFailed:
+        pass
     else:
-        errmsg = (
-            "File 'uv.lock' has been updated for consistency with the "
-            "requirements defined in 'pyproject.toml'."
-        )
+        session.log("✅ File 'uv.lock' is consistent with 'pyproject.toml'.")
+        return
 
     try:
         session.run("uv", "lock", "--no-progress")
     except nox.command.CommandFailed:
-        session.error(errmsg)
+        session.error(
+            "File 'uv.lock' could not be updated because the requirements "
+            "defined in 'pyproject.toml' could not be resolved.",
+        )
+
+    session.log(
+        "🔄 File 'uv.lock' has been updated for consistency with the "
+        "requirements defined in 'pyproject.toml'.",
+    )
 
 
 # Define pytest flags that are only sometimes used. Define flags that
@@ -266,6 +294,9 @@ def tests(session: nox.Session, test_specifier: nox._parametrize.Param) -> None:
             session.install(
                 ".",
                 "--resolution=lowest-direct",
+                # Use the oldest h5py with a wheel for this Python version,
+                # since building h5py from source requires HDF5.
+                "--only-binary=h5py",
                 "--group=test",
             )
         case _:

@@ -1,0 +1,6 @@
+Fixed the parsing of particle strings so that the time needed to reject an
+invalid string no longer grows exponentially with its length. Previously,
+creating a `~plasmapy.particles.particle_class.Particle` from a short invalid
+string could take longer than a minute. Strings with more than one charge
+(e.g., ``"H 1 I"``) or more than one mass number (e.g., ``"H-1-1"``) now
+consistently raise an `~plasmapy.particles.exceptions.InvalidParticleError`.

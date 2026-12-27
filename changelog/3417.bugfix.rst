@@ -1,0 +1,1 @@
+Fixed `~plasmapy.formulary.distribution.kappa_velocity_1D` and `~plasmapy.formulary.distribution.kappa_velocity_3D` returning ``inf`` or ``nan`` for ``kappa`` of about 171 or larger.

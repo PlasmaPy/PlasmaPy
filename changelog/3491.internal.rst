@@ -1,0 +1,2 @@
+Enabled the ``D402`` and ``D417`` rules for ``ruff``, so that parameters missing
+from the parameters section of a docstring are now reported.

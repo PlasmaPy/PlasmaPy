@@ -9,6 +9,7 @@ __aliases__ = ["rho_"]
 import astropy.units as u
 import numpy as np
 from astropy.constants.si import e, eps0, m_e
+from numpy.typing import NDArray
 
 from plasmapy.particles.particle_class import Particle, ParticleLike
 from plasmapy.utils.decorators import validate_quantities
@@ -70,7 +71,7 @@ def critical_density(omega: u.Quantity[u.rad / u.s]) -> u.Quantity[u.m**-3]:
 def mass_density(
     density: (u.m**-3, u.kg / (u.m**3)),
     particle: ParticleLike,
-    z_ratio: float | None = 1,
+    z_ratio: float | NDArray[np.floating] | None = 1,
 ) -> u.Quantity[u.kg / u.m**3]:
     r"""
     Calculate the mass density from a number density.
@@ -101,7 +102,7 @@ def mass_density(
         a `~plasmapy.particles.particle_class.Particle` (e.g., ``'p+'`` for protons,
         ``'D+'`` for deuterium, or ``'He-4 +1'`` for singly ionized helium-4).
 
-    z_ratio : `int` | `float`, default: ``1``
+    z_ratio : `int` | `float` | `~numpy.ndarray`, default: ``1``
         The ratio of the charge numbers corresponding to the plasma species
         represented by ``density`` and the ``particle``.  For example, if the
         given ``density`` is an electron density and ``particle`` is doubly
@@ -157,12 +158,13 @@ def mass_density(
                 f"(not type {type(particle)}) to calculate the mass density!",
             ) from e
 
-    if not isinstance(z_ratio, float | np.floating | int | np.integer):
+    if not isinstance(z_ratio, float | np.floating | int | np.integer | np.ndarray):
         raise TypeError(
-            f"Expected type int or float for keyword z_ratio, got type {type(z_ratio)}.",
+            f"Expected type int, float, or ndarray for keyword z_ratio, got type "
+            f"{type(z_ratio)}.",
         )
 
-    return abs(z_ratio) * density * particle.mass
+    return np.abs(z_ratio) * density * particle.mass
 
 
 rho_ = mass_density

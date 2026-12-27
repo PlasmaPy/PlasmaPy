@@ -102,12 +102,12 @@ def check_sweep(  # noqa: C901, PLR0912
             f"Expected 1D numpy array of floats or integers for voltage, but"
             f" got an array with dtype '{voltage.dtype}'.",
         )
-    elif voltage.ndim != 1:
+    if voltage.ndim != 1:
         raise ValueError(
             f"Expected 1D numpy array for voltage, but got array with "
             f"{voltage.ndim} dimensions.",
         )
-    elif not np.all(np.diff(voltage) >= 0) and not allow_unsorted:
+    if not np.all(np.diff(voltage) >= 0) and not allow_unsorted:
         raise ValueError("The voltage array is not monotonically increasing.")
 
     if isinstance(voltage, u.Quantity) and strip_units:
@@ -133,17 +133,17 @@ def check_sweep(  # noqa: C901, PLR0912
             f"Expected 1D numpy array of floats or integers for current, but"
             f" got an array with dtype '{current.dtype}'.",
         )
-    elif current.ndim != 1:
+    if current.ndim != 1:
         raise ValueError(
             f"Expected 1D numpy array for current, but got array with "
             f"{current.ndim} dimensions.",
         )
-    elif current.min() > 0.0 or current.max() < 0:
+    if current.min() > 0.0 or current.max() < 0:
         raise ValueError(
             "Invalid swept Langmuir trace, the current never crosses zero "
             "'current = 0'.",
         )
-    elif current[0] > 0.0 or current[-1] < 0.0:
+    if current[0] > 0.0 or current[-1] < 0.0:
         raise ValueError(
             "The current array needs to start from a negative ion-saturation "
             "current to a positive electron-saturation current.",
@@ -202,7 +202,7 @@ def sort_sweep_arrays(
             "Expected 'voltage_order' to be a string equal to 'ascending' "
             f"or 'descending', but got type {type(voltage_order)}.",
         )
-    elif voltage_order not in ["ascending", "descending"]:
+    if voltage_order not in ["ascending", "descending"]:
         raise ValueError(
             "Expected 'voltage_order' to be a string equal to 'ascending' "
             f"or 'descending', but got '{voltage_order}'.",
@@ -256,7 +256,7 @@ def _is_voltage_regularly_spaced(
     if np.count_nonzero(mask_zero_diff) > 0:
         # is_regular_grid = False
         return False
-    elif np.allclose(voltage_diff, voltage_diff[0]):
+    if np.allclose(voltage_diff, voltage_diff[0]):
         # grid is already regularly spaced
         is_regular_grid = True
     elif np.allclose(
@@ -478,7 +478,7 @@ def merge_voltage_clusters(  # noqa: C901, PLR0912
             "Expected 'voltage_step_size' to be a float or None, got type "
             f"{type(voltage_step_size)}.",
         )
-    elif isinstance(voltage_step_size, numbers.Integral):
+    if isinstance(voltage_step_size, numbers.Integral):
         voltage_step_size = float(voltage_step_size)
 
     try:

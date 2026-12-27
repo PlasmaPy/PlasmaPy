@@ -3,36 +3,64 @@ Contains functionality for downloading files from a URL. Intended for
 downloading files from |PlasmaPy's data repository|.
 """
 
+__lazy_modules__ = ["requests"]
+
 import contextlib
+import functools
+import hashlib
 import json
 import os
 import time
+import uuid
 import warnings
 from pathlib import Path
 from urllib.parse import urljoin
 
 import requests
 
-__all__ = ["_API_CONNECTION_ESTABLISHED", "Downloader"]
+__all__ = ["Downloader"]
 
-_API_CONNECTION_ESTABLISHED = False
-_IS_CI = "GH_TOKEN" in os.environ
+# URLs that the GitHub API token may be sent to. Each prefix must end with the
+# slash after the host, so that hosts like api.github.com.example.org and
+# URLs like https://api.github.com@example.org do not match.
+_AUTHORIZED_URL_PREFIXES = (
+    "https://api.github.com/",
+    "https://raw.githubusercontent.com/",
+)
 
 
 # TODO: use a config file variable to allow users to set a location  # noqa: FIX002
 # for the data download folder?
 
-try:
-    response = requests.get("https://api.github.com/", timeout=10)
 
-    _API_CONNECTION_ESTABLISHED = response.status_code == 200
-except (
-    requests.exceptions.ConnectionError,
-    requests.exceptions.ReadTimeout,
-) as e:  # coverage: ignore
-    # TODO: logging library when??  # noqa: FIX002
-    print(f"Failed to connect to GitHub API:\n{e}")  # noqa: T201
-    _API_CONNECTION_ESTABLISHED = False
+@functools.cache
+def _api_connection_established() -> bool:
+    """
+    Return `True` if the GitHub API can be reached, and `False` otherwise.
+
+    The result is cached so that at most one request is made per process.
+    """
+    try:
+        response = requests.get("https://api.github.com/", timeout=10)
+    except (
+        requests.exceptions.ConnectionError,
+        requests.exceptions.ReadTimeout,
+    ) as e:
+        # TODO: logging library when??  # noqa: FIX002
+        print(f"Failed to connect to GitHub API:\n{e}")  # noqa: T201
+        return False
+    return response.status_code == 200
+
+
+def _git_blob_sha(contents: bytes) -> str:
+    """
+    Return the hash that Git and the GitHub API use to identify a file.
+
+    Git hashes a header containing the size of the file, followed by the
+    contents of the file.
+    """
+    header = f"blob {len(contents)}\0".encode()
+    return hashlib.sha1(header + contents, usedforsecurity=False).hexdigest()
 
 
 class Downloader:
@@ -49,16 +77,20 @@ class Downloader:
         is :file:`/~//.plasmapy//downloads//`
 
     validate : `bool`, default: `True`
-        If `True`, verify that local files are up-to-date with the data
-        repository, and use the GitHub API to verify download URLs before
-        downloading files. If `False`, return any matching local file without
-        verification and, if a local file cannot be found, attempt to download
-        from the repository without validation.
+        If `True`, use the GitHub API to verify that the contents of local and
+        downloaded files match the data repository. Local files that do not
+        match are downloaded again and overwritten. Files are not verified if
+        the GitHub API cannot be reached or its rate limit has been exceeded,
+        or if the file is not in the data repository. If `False`, return any
+        matching local file without verification and, if a local file cannot
+        be found, attempt to download from the repository without validation.
 
     api_token :  `str`, optional
         A GitHub authorization token that, if provided,
-        will be used for queries to the GitHub API. If none is provided, public
-        API calls will be used.
+        will be used for queries to the GitHub API and for downloads from
+        PlasmaPy's data repository. It is not sent to any other host. If none
+        is provided, public API calls will be used, except that the
+        ``GH_TOKEN`` environment variable is used in GitHub Actions.
 
     """
 
@@ -87,10 +119,10 @@ class Downloader:
         else:
             self._download_directory = Path(directory)
 
-        # If currently operating in a CI environment and no token was specified,
-        # take the token from the CI environment variables
-        if _IS_CI and api_token is None:
-            api_token = api_token if api_token is not None else os.getenv("GH_TOKEN")
+        # Use the GH_TOKEN environment variable only in GitHub Actions because
+        # on other computers it may be a personal token meant for other uses
+        if api_token is None and os.getenv("GITHUB_ACTIONS") == "true":
+            api_token = os.getenv("GH_TOKEN")
 
         self._validate = validate
         self._api_token = api_token
@@ -116,9 +148,24 @@ class Downloader:
     def _write_blobfile(self) -> None:
         """
         Write the _local_blob_dict to disk.
+
+        The contents are written to a temporary file that then replaces
+        the blob file, so that processes sharing the download directory
+        never read or leave behind a partially written blob file.
         """
-        with self._blob_file.open("w") as f:
-            json.dump(self._blob_dict, fp=f)
+        contents = json.dumps(self._blob_dict)
+        temporary_file = self._blob_file.with_name(
+            f"{self._blob_file_name}.{uuid.uuid4().hex}.tmp"
+        )
+        try:
+            temporary_file.write_text(contents, encoding="utf-8")
+            # Windows does not allow a file to be replaced while another
+            # process has it open. Keep the existing file in that case,
+            # since losing an update only means that it gets repeated.
+            with contextlib.suppress(PermissionError):
+                temporary_file.replace(self._blob_file)
+        finally:
+            temporary_file.unlink(missing_ok=True)
 
     def _read_blobfile(self) -> None:
         """
@@ -285,16 +332,22 @@ class Downloader:
     def _http_request(self, url: str) -> requests.Response:
         """
         Issue an HTTP request to the specified URL, handling exceptions.
-        """
-        # Only send GitHub api authorization if querying GitHub
-        # auth = self._api_auth if "github.com" in url else None
 
+        Raises
+        ------
+        ValueError
+            If the URL is not found.
+
+        requests.HTTPError
+            If the response has any other status code for an error.
+        """
         headers = {
             "Content-Type": "application/json",
             "User-Agent": "PlasmaPy.utils.Downloader",
         }
 
-        if self._api_token is not None:
+        # Do not send the token to any other host
+        if self._api_token is not None and url.startswith(_AUTHORIZED_URL_PREFIXES):
             headers["authorization"] = f"Bearer {self._api_token}"
 
         try:
@@ -313,13 +366,38 @@ class Downloader:
         if reply.status_code == 404:
             raise ValueError(f"URL returned 404: {url}")
 
+        # Prevent the contents of other error pages, such as when a rate limit
+        # has been exceeded, from being used as data
+        reply.raise_for_status()
+
         return reply
+
+    def _validate_filename(self, filename: str) -> None:
+        """
+        Raise a `ValueError` unless ``filename`` is the plain name of a file.
+
+        Names that contain a path or URL could be used to access files outside
+        of the download directory or to download files from other hosts.
+        """
+        is_plain_name = filename not in {"", ".", ".."} and not any(
+            character in filename for character in ("/", "\\", ":")
+        )
+        # Ignore case because some file systems do
+        is_blob_file = filename.casefold() == self._blob_file_name.casefold()
+
+        if not is_plain_name or is_blob_file:
+            raise ValueError(
+                f"Invalid filename: {filename!r}. The filename must be the name of "
+                "a file in the PlasmaPy-data repository, without a path or URL."
+            )
 
     def _filepath(self, filename: str) -> Path:
         """Formats a filepath from a filename."""
         return Path(self._download_directory, filename)
 
-    def _download_file(self, filename: str, dl_url: str) -> Path:
+    def _download_file(
+        self, filename: str, dl_url: str, expected_sha: str | None = None
+    ) -> Path:
         """
         Download a file from a given URL to a specified path.
 
@@ -331,20 +409,50 @@ class Downloader:
         dl_url : str
             URL from which to download
 
+        expected_sha : str, optional
+            The Git blob hash that the contents of the file must match
+
         Returns
         -------
         filepath : str
             Path to the downloaded file
 
+        Raises
+        ------
+        ValueError
+            If the contents of the file do not match ``expected_sha``. The
+            file is not saved in this case.
+
         """
         # Request the contents of the file from the download URL
         reply = self._http_request(dl_url)
 
+        contents = reply.content
+
+        if expected_sha is not None and _git_blob_sha(contents) != expected_sha:
+            raise ValueError(
+                f"The contents of {filename} downloaded from {dl_url} do not match "
+                "the hash provided by the GitHub API. If the file was updated "
+                "recently, try again in several minutes with a new Downloader."
+            )
+
         filepath = self._filepath(filename)
 
-        # Write the contents to file
-        with filepath.open(mode="wb") as f:
-            f.write(reply.content)
+        # Write to a temporary file that then replaces the original, so that
+        # other processes never read a partially written file
+        temporary_file = filepath.with_name(f"{filename}.{uuid.uuid4().hex}.tmp")
+        try:
+            temporary_file.write_bytes(contents)
+            try:
+                temporary_file.replace(filepath)
+            except PermissionError:
+                # Windows does not allow a file to be replaced while another
+                # process has it open. This is not a problem if that process
+                # already downloaded the same contents.
+                if not filepath.is_file() or filepath.read_bytes() != contents:
+                    raise
+        finally:
+            temporary_file.unlink(missing_ok=True)
 
         return filepath
 
@@ -390,44 +498,37 @@ class Downloader:
 
         self._update_repo_blob_dict()
 
-        # Retrieve the values: try/except catches KeyError both for
-        # key `filename` and `local_sha`/`repo_sha`
-        try:
-            local_sha = self._blob_dict[filename]["local_sha"]
-        except KeyError:
-            local_sha = None
-
+        # Catch the KeyError for either key `filename` or `repo_sha`
         try:
             repo_sha = self._blob_dict[filename]["repo_sha"]
         except KeyError:
             repo_sha = None
 
-        # If local sha and online sha are equal, return the local filepath
-        if local_sha == repo_sha and local_sha is not None:
-            return filepath
+        if repo_sha is not None:
+            # Hash the local file instead of relying on the hash in the blob
+            # file, since the local file may have been changed or deleted
+            is_up_to_date = (
+                filepath.is_file() and _git_blob_sha(filepath.read_bytes()) == repo_sha
+            )
 
-        # If the file is found online, try downloading from the repository
-        elif repo_sha is not None:
-            dl_url = self._blob_dict[filename]["download_url"]
-            # Download the file
-            filepath = self._download_file(filename, dl_url)
+            if not is_up_to_date:
+                dl_url = self._blob_dict[filename]["download_url"]
+                self._download_file(filename, dl_url, expected_sha=repo_sha)
 
-            # This is a verified download, so we now know the local_sha is
-            # the same as the repo_sha
-            self._update_blob_entry(filename, local_sha=repo_sha)
-            self._write_blobfile()
+            if self._blob_dict[filename]["local_sha"] != repo_sha:
+                self._update_blob_entry(filename, local_sha=repo_sha)
+                self._write_blobfile()
 
             return filepath
 
         # Otherwise fall back to retrieving the file without validation
-        else:
-            self._validate = False
-            warnings.warn(
-                f"Could not retrieve file {filename} with validation: "
-                "trying again without validation.",
-                stacklevel=2,
-            )
-            return self._get_file_without_validation(filename)
+        self._validate = False
+        warnings.warn(
+            f"Could not retrieve file {filename} with validation: "
+            "trying again without validation.",
+            stacklevel=2,
+        )
+        return self._get_file_without_validation(filename)
 
     def get_file(self, filename: str) -> Path:
         """
@@ -436,14 +537,28 @@ class Downloader:
         Parameters
         ----------
         filename : str
-            The name of the file in the |PlasmaPy's data repository|.
+            The name of the file in the |PlasmaPy's data repository|. This
+            must not include a path or URL.
 
         Returns
         -------
         Path : `~pathlib.Path`
             The local path to the resource file.
 
+        Raises
+        ------
+        ValueError
+            If ``filename`` is not a plain filename, if the file cannot be
+            found locally or on the repository, or if the contents of the
+            downloaded file do not match the repository.
+
+        requests.HTTPError
+            If GitHub returns an error, such as when a rate limit has been
+            exceeded.
+
         """
+        self._validate_filename(filename)
+
         if self._do_validation:
             return self._get_file_with_validation(filename)
         return self._get_file_without_validation(filename)

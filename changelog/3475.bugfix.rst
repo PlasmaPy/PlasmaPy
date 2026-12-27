@@ -1,0 +1,6 @@
+Fixed a bug where changing a |Quantity| returned by the ``charge``,
+``nuclide_mass``, ``half_life``, ``ionization_energy``, or
+``electron_binding_energy`` attribute of a
+`~plasmapy.particles.particle_class.Particle` in place could change the value
+returned for that particle, and in most cases for all other instances of the
+same particle.

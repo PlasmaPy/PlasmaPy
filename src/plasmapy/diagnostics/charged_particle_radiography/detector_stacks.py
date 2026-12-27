@@ -9,6 +9,8 @@ __all__ = [
 ]
 
 
+__lazy_modules__ = ["scipy.interpolate"]
+
 import astropy.units as u
 import numpy as np
 from scipy.interpolate import interp1d

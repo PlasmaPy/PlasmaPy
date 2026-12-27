@@ -434,7 +434,7 @@ class TestValidateQuantities:
             _result = wfoo(*args, **kwargs)  # ty:ignore[invalid-argument-type, not-iterable]
             assert _result == case["output"]
             if "extra assert" in case:
-                assert case["extra assert"](_result)  # ty:ignore[call-non-callable]
+                assert case["extra assert"](_result)  # ty:ignore[not-callable]
 
         # __call__ calls methods `_get_validations` and `_validate_quantity`
         #

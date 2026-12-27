@@ -120,8 +120,7 @@ class BasicRegistrationFactory:
                 raise NoMatchError(
                     "No types match specified arguments and no default is set.",
                 )
-            else:
-                candidate_widget_types = [self.default_widget_type]
+            candidate_widget_types = [self.default_widget_type]
         elif n_matches > 1:
             # We'll need to switch from print() to using logging library
             print(candidate_widget_types)  # noqa: T201
