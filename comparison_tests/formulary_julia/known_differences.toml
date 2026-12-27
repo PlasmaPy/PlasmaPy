@@ -1,0 +1,24 @@
+# Known definitional/assumption differences between plasmapy.formulary and
+# PlasmaFormulary.jl. These are not test failures; they document places where
+# the packages intentionally (or historically) use different conventions.
+#
+# When a difference is resolved upstream, remove the entry and add an aligned
+# comparison case.
+
+[[difference]]
+name = "alfven_speed_ion_number_density"
+summary = """
+PlasmaPy Alfven_speed includes electron mass when converting ion number
+density to mass density (rho = n_i*(m_i + Z*m_e)). PlasmaFormulary.jl's
+mass-number Alfven_speed form uses mass_number*mp without electron mass.
+Compare using explicit mass density for an aligned check."""
+status = "known"
+
+[[difference]]
+name = "thermal_speed_conventions"
+summary = """
+Thermal speed definitions vary by convention (most probable, rms, mean
+magnitude) and dimensionality. PlasmaPy exposes `method`/`ndim`; PlasmaFormulary.jl
+has its own default. Cases must compare convention-aligned forms; defaults may
+differ."""
+status = "known"

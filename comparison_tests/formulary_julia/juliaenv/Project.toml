@@ -1,0 +1,6 @@
+[deps]
+PlasmaFormulary = "d26ff896-aba2-4e70-a0a6-448627456efe"
+
+[compat]
+PlasmaFormulary = "=0.2.2"
+julia = "1.10"

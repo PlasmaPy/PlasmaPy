@@ -1,0 +1,3 @@
+Added a weekly cross-package comparison test harness for comparing
+``plasmapy.formulary`` results against ``PlasmaFormulary.jl``, including a
+dedicated Nox session and scheduled GitHub workflow.
