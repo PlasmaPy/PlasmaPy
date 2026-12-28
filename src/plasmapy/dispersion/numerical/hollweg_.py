@@ -294,18 +294,35 @@ def hollweg(  # noqa: ANN201, C901, PLR0912, PLR0915
     c1 = sigma * alpha_A * (1 + 2 * beta + D * kx**2)
     c0 = -alpha_s * sigma**2
 
-    # Find roots to polynomial
-    coefficients = np.array([c3, c2, c1, c0], ndmin=3)
-    nroots = coefficients.shape[0] - 1  # 3
-    nks = coefficients.shape[1]
-    nthetas = coefficients.shape[2]
-    roots = np.empty((nroots, nks, nthetas), dtype=np.complex128)
-    for ii in range(nks):
-        for jj in range(nthetas):
-            roots[:, ii, jj] = np.roots(coefficients[:, ii, jj])
+    # Find roots of the cubic polynomial via vectorized companion matrices
+    zero_c0 = c0 == 0
+    if not np.any(zero_c0):
+        companion = np.zeros((*c3.shape, 3, 3), dtype=np.float64)
+        companion[..., 0, 0] = -c2 / c3
+        companion[..., 0, 1] = -c1 / c3
+        companion[..., 0, 2] = -c0 / c3
+        companion[..., 1, 0] = 1.0
+        companion[..., 2, 1] = 1.0
+        roots = np.linalg.eigvals(companion).astype(np.complex128, copy=False)
+    else:
+        roots = np.zeros((*c3.shape, 3), dtype=np.complex128)
+        nonzero_c0 = ~zero_c0
+        if np.any(nonzero_c0):
+            comp3 = np.zeros((int(np.sum(nonzero_c0)), 3, 3), dtype=np.float64)
+            comp3[:, 0, 0] = -c2[nonzero_c0] / c3[nonzero_c0]
+            comp3[:, 0, 1] = -c1[nonzero_c0] / c3[nonzero_c0]
+            comp3[:, 0, 2] = -c0[nonzero_c0] / c3[nonzero_c0]
+            comp3[:, 1, 0] = 1.0
+            comp3[:, 2, 1] = 1.0
+            roots[nonzero_c0] = np.linalg.eigvals(comp3)
+        comp2 = np.zeros((int(np.sum(zero_c0)), 2, 2), dtype=np.float64)
+        comp2[:, 0, 0] = -c2[zero_c0] / c3[zero_c0]
+        comp2[:, 0, 1] = -c1[zero_c0] / c3[zero_c0]
+        comp2[:, 1, 0] = 1.0
+        roots[zero_c0, :2] = np.linalg.eigvals(comp2)
 
     roots = np.sqrt(roots)
-    roots = np.sort(roots, axis=0)
+    roots = np.sort(roots, axis=-1)
 
     # Warn about NOT low-β
     if c_s / v_A > 0.1:
@@ -342,7 +359,7 @@ def hollweg(  # noqa: ANN201, C901, PLR0912, PLR0915
         warnings.warn(errmsg, PhysicsWarning, stacklevel=2)
 
     return {
-        "fast_mode": roots[2, :].squeeze() * u.rad / u.s,
-        "alfven_mode": roots[1, :].squeeze() * u.rad / u.s,
-        "acoustic_mode": roots[0, :].squeeze() * u.rad / u.s,
+        "fast_mode": roots[..., 2].squeeze() * u.rad / u.s,
+        "alfven_mode": roots[..., 1].squeeze() * u.rad / u.s,
+        "acoustic_mode": roots[..., 0].squeeze() * u.rad / u.s,
     }

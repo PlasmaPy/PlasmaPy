@@ -3,6 +3,7 @@
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.dispersion.numerical.hollweg_ import hollweg
 from plasmapy.formulary import speeds
@@ -371,3 +372,33 @@ class TestHollweg:
             assert isinstance(val, u.Quantity)
             assert val.unit == u.rad / u.s
             assert val.shape == expected["shape"]
+
+    @pytest.mark.filterwarnings("ignore::plasmapy.utils.exceptions.PhysicsWarning")
+    @pytest.mark.parametrize(
+        ("T_e", "T_i"),
+        [
+            (1.6e6 * u.K, 4.0e5 * u.K),
+            (0.0 * u.K, 0.0 * u.K),
+        ],
+    )
+    def test_grid_matches_scalar_evaluation(self, T_e, T_i) -> None:
+        """Test that 2D (k, theta) grid evaluation matches scalar calls, including edge angles and cold plasma."""
+        ks = np.geomspace(1e-7, 1e-2, 4) * u.rad / u.m
+        thetas = np.array([0.0, 45.0, 88.0, 90.0]) * u.deg
+        base = {
+            **self._kwargs_single_valued,
+            "T_e": T_e,
+            "T_i": T_i,
+        }
+        grid_res = hollweg(**{**base, "k": ks, "theta": thetas})
+
+        for ii, k_val in enumerate(ks):
+            for jj, theta_val in enumerate(thetas):
+                scalar_res = hollweg(**{**base, "k": k_val, "theta": theta_val})
+                for mode in ("fast_mode", "alfven_mode", "acoustic_mode"):
+                    assert_quantity_allclose(
+                        grid_res[mode][ii, jj],
+                        scalar_res[mode],
+                        rtol=1e-12,
+                        atol=1e-12 * u.rad / u.s,
+                    )
