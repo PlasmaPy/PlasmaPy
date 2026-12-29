@@ -63,6 +63,9 @@ class TestKinetic_Alfven:
         ("kwargs", "expected"),
         [
             ({**_kwargs_single_valued, "theta": 0 * u.deg}, {"shape": (2,)}),
+            ({**_kwargs_single_valued, "k": 5 * u.rad / u.m}, {"shape": (1,)}),
+            ({**_kwargs_single_valued, "k": [5] * u.rad / u.m}, {"shape": (1,)}),
+            ({**_kwargs_single_valued, "k": [[5]] * u.rad / u.m}, {"shape": (1,)}),
             (
                 {
                     **_kwargs_single_valued,

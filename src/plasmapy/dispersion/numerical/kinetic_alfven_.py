@@ -197,8 +197,7 @@ def kinetic_alfven(  # noqa: ANN201, C901
             "Argument 'k' needs to be a single valued or 1D array "
             f"astropy Quantity, instead got array of shape {k.shape}.",
         )
-    if np.isscalar(k):
-        k = np.array([k])
+    k = np.atleast_1d(k)
     if np.any(k <= 0):
         raise ValueError("Argument 'k' can not be negative a or have negative values.")
 
