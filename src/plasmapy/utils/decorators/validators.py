@@ -276,6 +276,11 @@ class ValidateQuantities(CheckUnits, CheckValues):
         unit_checks = self._get_unit_checks(bound_args)
         value_checks = self._get_value_checks(bound_args)
 
+        # use the same key for the return value as in `self.validations`
+        for checks in (unit_checks, value_checks):
+            if "checks_on_return" in checks:
+                checks["validations_on_return"] = checks.pop("checks_on_return")
+
         # combine all validations
         # * `unit_checks` will encompass all argument "checks" defined either by
         #   function annotations or **validations.
@@ -294,8 +299,13 @@ class ValidateQuantities(CheckUnits, CheckValues):
                     _none_shall_pass is False
                     and validations[arg_name]["none_shall_pass"] is True
                 ):
+                    target = (
+                        "the return value"
+                        if arg_name == "validations_on_return"
+                        else f"argument '{arg_name}'"
+                    )
                     raise ValueError(
-                        f"Validation 'none_shall_pass' for argument '{arg_name}' is "
+                        f"Validation 'none_shall_pass' for {target} is "
                         f"inconsistent between function annotations "
                         f"({validations[arg_name]['none_shall_pass']}) and decorator "
                         f"argument ({_none_shall_pass}).",
@@ -315,9 +325,6 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
             # update the validations dictionary
             validations[arg_name].update(value_checks[arg_name])
-
-        if "checks_on_return" in validations:
-            validations["validations_on_return"] = validations.pop("checks_on_return")
 
         return validations
 
