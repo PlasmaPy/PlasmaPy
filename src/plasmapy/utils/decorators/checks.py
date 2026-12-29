@@ -15,6 +15,7 @@ import collections
 import functools
 import inspect
 import warnings
+from collections.abc import Mapping
 from functools import reduce
 from operator import add
 from typing import Any, ClassVar
@@ -29,6 +30,8 @@ from plasmapy.utils.exceptions import (
     RelativityError,
     RelativityWarning,
 )
+
+type _Units = u.UnitBase | list[u.UnitBase | str | None]
 
 
 class CheckBase:
@@ -185,7 +188,7 @@ class CheckValues(CheckBase):
                 )
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # check function return
             if "checks_on_return" in checks:
@@ -474,8 +477,8 @@ class CheckUnits(CheckBase):
 
     def __init__(
         self,
-        checks_on_return: u.Unit | list[u.Unit] | dict[str, Any] = None,  # ty:ignore[invalid-parameter-default]
-        **checks: u.Unit | list[u.Unit] | dict[str, Any],
+        checks_on_return: _Units | Mapping[str, Any] | None = None,
+        **checks: _Units | Mapping[str, Any],
     ) -> None:
         super().__init__(checks_on_return=checks_on_return, **checks)
 
@@ -520,7 +523,7 @@ class CheckUnits(CheckBase):
                 )
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # check output
             if "checks_on_return" in checks:

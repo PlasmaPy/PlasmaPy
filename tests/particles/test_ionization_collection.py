@@ -1,5 +1,6 @@
 import itertools
 from numbers import Real
+from typing import Any
 
 import astropy.units as u
 import numpy as np
@@ -46,7 +47,7 @@ def has_attribute(attribute, tests_dict):
     raise ValueError(f"No cases with attribute {attribute}")
 
 
-tests = {
+tests: dict[str, dict[str, Any]] = {
     "basic": {
         "inputs": {"H": [0.1, 0.9], "helium": (0.2, 0.3, 0.5)},
         "T_e": 1e6 * u.K,
@@ -220,7 +221,7 @@ class TestIonizationStateCollection:
             input_keys = sorted(input_keys, key=sort_key)
 
             for element, input_key in zip(elements_actual, input_keys, strict=False):
-                expected = tests[test_name]["inputs"][input_key]  # ty:ignore[not-subscriptable, invalid-argument-type]
+                expected = tests[test_name]["inputs"][input_key]
 
                 if isinstance(expected, u.Quantity):
                     expected = np.array(expected.value / np.sum(expected.value))
@@ -240,7 +241,7 @@ class TestIonizationStateCollection:
                         f"\n\nNot a numpy.ndarray: ({test_name}, {element})",
                     )
         else:
-            elements_expected = {particle_symbol(element) for element in inputs}  # ty:ignore[not-iterable]
+            elements_expected = {particle_symbol(element) for element in inputs}
 
             assert set(self.instances[test_name].base_particles) == elements_expected
 
@@ -791,7 +792,7 @@ class TestIonizationStateCollectionDensityEqualities:
         # yield the number_densities attribute, whereas the keys that
         # begin with "no_ndens" do not.
 
-        cls.dict_of_kwargs = {
+        dict_of_kwargs: dict[str, dict[str, Any]] = {
             "ndens1": {
                 "inputs": cls.ionic_fractions,
                 "abundances": cls.abundances,
@@ -803,9 +804,11 @@ class TestIonizationStateCollectionDensityEqualities:
             "no_ndens5": {"inputs": cls.ionic_fractions, "n0": cls.n},
         }
 
+        cls.dict_of_kwargs = dict_of_kwargs
+
         cls.instances = {
-            key: IonizationStateCollection(**cls.dict_of_kwargs[key])
-            for key in cls.dict_of_kwargs
+            key: IonizationStateCollection(**kwargs)
+            for key, kwargs in dict_of_kwargs.items()
         }
 
     @pytest.mark.parametrize("test_key", ["ndens1", "ndens2"])
@@ -960,7 +963,7 @@ def test_comparison_to_equivalent_particle_list(
         "He-4": [0.2, 0.3, 0.5],
     }
 
-    abundances = {"H-1": 1, "He-4": 2}
+    abundances: dict[str, float] = {"H-1": 1, "He-4": 2}
     ionization_state_collection = IonizationStateCollection(
         ionic_fractions,
         abundances=abundances,

@@ -1383,3 +1383,54 @@ def test_check_relativistic_decorator_errors(speed, betafrac, error) -> None:
 
     with pytest.raises(error):
         speed_func()
+
+
+@pytest.mark.parametrize(
+    "decorator", [check_units(x={"units": u.m}), check_values(x={})]
+)
+def test_check_variadic_arguments(decorator) -> None:
+    """
+    Test that ``*args`` and ``**kwargs`` are passed to the decorated
+    function unchanged.
+    """
+
+    @decorator
+    def f(x, *args, y=2, **kwargs):
+        return x, args, y, kwargs
+
+    x = 3 * u.m
+
+    assert f(x) == (x, (), 2, {})
+    assert f(x, 7, "a", y=5, b=4) == (x, (7, "a"), 5, {"b": 4})
+
+
+@pytest.mark.parametrize(
+    "decorator", [check_units(x={"units": u.m}), check_values(x={})]
+)
+def test_check_positional_only_argument(decorator) -> None:
+    """Test that functions with positional-only parameters can be decorated."""
+
+    @decorator
+    def f(x, /, y):
+        return x, y
+
+    x = 3 * u.m
+
+    assert f(x, y=5) == (x, 5)
+
+
+@pytest.mark.parametrize(
+    "decorator", [check_units(x={"units": u.m}), check_values(x={})]
+)
+def test_check_method_with_variadic_arguments(decorator) -> None:
+    """Test that ``self``, ``*args``, and ``**kwargs`` are passed to a method."""
+
+    class C:
+        @decorator
+        def f(self, x, *args, **kwargs):
+            return self, x, args, kwargs
+
+    instance = C()
+    x = 3 * u.m
+
+    assert instance.f(x, 7, b=4) == (instance, x, (7,), {"b": 4})

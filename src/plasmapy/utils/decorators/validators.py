@@ -7,13 +7,30 @@ __all__ = ["ValidateQuantities", "validate_class_attributes", "validate_quantiti
 import functools
 import inspect
 import warnings
-from collections.abc import Iterable
-from typing import Any
+from collections.abc import Callable, Iterable
+from typing import Any, TypedDict, overload
 
 import astropy.units as u
 
-from plasmapy.utils.decorators.checks import CheckUnits, CheckValues
+from plasmapy.utils.decorators.checks import CheckUnits, CheckValues, _Units
 from plasmapy.utils.decorators.helpers import preserve_signature
+
+
+class _ValidationDict(TypedDict, total=False):
+    """Validations for an argument or return value of a decorated function."""
+
+    units: _Units | None
+    equivalencies: u.Equivalency | list[Any] | None
+    pass_equivalent_units: bool
+    can_be_negative: bool
+    can_be_complex: bool
+    can_be_inf: bool
+    can_be_nan: bool
+    none_shall_pass: bool
+    can_be_zero: bool
+
+
+type _ValidationSpec = _Units | _ValidationDict
 
 
 class ValidateQuantities(CheckUnits, CheckValues):
@@ -144,8 +161,8 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
     def __init__(
         self,
-        validations_on_return=None,
-        **validations: dict[str, Any],
+        validations_on_return: _ValidationSpec | None = None,
+        **validations: _ValidationSpec,
     ) -> None:
         if "checks_on_return" in validations:
             raise TypeError(
@@ -163,7 +180,7 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
         super().__init__(**checks)
 
-    def __call__(self, f):
+    def __call__[**P, R](self, f: Callable[P, R]) -> Callable[P, R]:
         """
         Decorate a function.
 
@@ -182,7 +199,7 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
         @preserve_signature
         @functools.wraps(f)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
             # combine args and kwargs into dictionary
             bound_args = wrapped_sign.bind(*args, **kwargs)
             bound_args.apply_defaults()
@@ -392,7 +409,25 @@ class ValidateQuantities(CheckUnits, CheckValues):
         return self._validations
 
 
-def validate_quantities(func=None, validations_on_return=None, **validations):
+# Used without arguments: @validate_quantities
+@overload
+def validate_quantities[**P, R](
+    func: Callable[P, R],
+    validations_on_return: _ValidationSpec | None = None,
+    **validations: _ValidationSpec,
+) -> Callable[P, R]: ...
+# Used with arguments: @validate_quantities(...)
+@overload
+def validate_quantities(
+    func: None = None,
+    validations_on_return: _ValidationSpec | None = None,
+    **validations: _ValidationSpec,
+) -> ValidateQuantities: ...
+def validate_quantities(
+    func: Callable[..., Any] | None = None,
+    validations_on_return: _ValidationSpec | None = None,
+    **validations: _ValidationSpec,
+) -> Callable[..., Any] | ValidateQuantities:
     """
     A decorator to 'validate' — control and convert — the units and values
     of input and return arguments to a function or method.  Arguments are expected to
