@@ -11,6 +11,7 @@ __all__ = [
 
 import json
 import pkgutil
+from functools import cache
 
 import astropy.units as u
 
@@ -28,9 +29,15 @@ import astropy.units as u
 #     json.dump(_Isotopes, f, default=plasma_default, indent=2)
 
 
+@cache
+def _get_unit(name: str) -> u.UnitBase:
+    """Return the unit with the given name, parsing each name only once."""
+    return u.Unit(name)
+
+
 def isotope_obj_hook(obj):
     """Provide an ``object_hook`` designed for `json.load` and `json.loads`."""
-    return obj["value"] * u.Unit(obj["unit"]) if "unit" in obj else obj
+    return u.Quantity(obj["value"], _get_unit(obj["unit"])) if "unit" in obj else obj
 
 
 #: Dictionary of isotope data.

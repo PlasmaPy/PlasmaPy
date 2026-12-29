@@ -13,11 +13,17 @@ import pkgutil
 
 import astropy.units as u
 
+# Converting each value with `Quantity.to` is slow for thousands of
+# values, so calculate the conversion factor only once.
+_EV_TO_J: float = u.eV.to(u.J)
+
 
 def ionization_energy_obj_hook(obj):
     """Provide an ``object_hook`` designed for `json.load` and `json.loads`."""
     return (
-        (obj["ionization energy"] * u.eV).to(u.J) if "ionization energy" in obj else obj
+        u.Quantity(obj["ionization energy"] * _EV_TO_J, u.J)
+        if "ionization energy" in obj
+        else obj
     )
 
 
