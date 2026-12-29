@@ -1,5 +1,7 @@
 """Test functionality of Stix in `plasmapy.dispersion.numerical.kinetic_alfven_`."""
 
+import warnings
+
 import astropy.units as u
 import numpy as np
 import pytest
@@ -8,7 +10,7 @@ from astropy.constants.si import c
 from plasmapy.dispersion.numerical.kinetic_alfven_ import kinetic_alfven
 from plasmapy.particles import Particle
 from plasmapy.particles.exceptions import InvalidParticleError
-from plasmapy.utils.exceptions import PhysicsWarning
+from plasmapy.utils.exceptions import PhysicsWarning, RelativityWarning
 
 c_si_unitless = c.value
 
@@ -142,3 +144,26 @@ class TestKinetic_Alfven:
         """Test scenarios that raise a `Warning`."""
         with pytest.warns(_warning):
             kinetic_alfven(**kwargs)
+
+    def test_relativity_warning_not_repeated(self) -> None:
+        """
+        Test that the warning about a relativistic electron thermal speed
+        is issued once instead of once for each angle.
+        """
+        kwargs = {
+            **self._kwargs_single_valued,
+            "n_i": 5e6 * u.m**-3,
+            "T_e": 1e8 * u.K,
+            "theta": [10, 20, 30] * u.deg,
+        }
+
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            kinetic_alfven(**kwargs)
+
+        relativity_warnings = [
+            warning
+            for warning in record
+            if issubclass(warning.category, RelativityWarning)
+        ]
+        assert len(relativity_warnings) == 1
