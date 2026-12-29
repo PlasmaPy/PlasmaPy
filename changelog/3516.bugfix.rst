@@ -1,0 +1,1 @@
+Fixed the magnetic-field scaling of `~plasmapy.formulary.braginskii.ClassicalTransport.ion_viscosity` and `~plasmapy.formulary.braginskii.ClassicalTransport.electron_viscosity` so that Hall-parameter factors are applied once in weak and strong magnetic fields.

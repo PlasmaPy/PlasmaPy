@@ -48,6 +48,35 @@ def count_decimal_places(digits):
     return len(fractional)
 
 
+@pytest.mark.parametrize(
+    ("B", "expected_ion_eta_2", "expected_electron_eta_2"),
+    [
+        (0 * u.T, 1.4916714742834470e-02, 1.9143930391832625e-04),
+        (1e-6 * u.T, 1.4914427404258319e-02, 1.7350543798187428e-04),
+        (1 * u.T, 1.4529968456574395e-10, 4.8349412874523092e-15),
+    ],
+)
+def test_classical_transport_viscosity_hall_scaling(
+    B, expected_ion_eta_2, expected_electron_eta_2
+) -> None:
+    """Viscosity coefficients should include Hall-parameter scaling once."""
+    ct = ClassicalTransport(
+        1e6 * u.K,
+        1e19 / u.m**3,
+        1e6 * u.K,
+        1e19 / u.m**3,
+        "p+",
+        B=B,
+    )
+
+    assert_quantity_allclose(
+        ct.ion_viscosity[2], expected_ion_eta_2 * u.Pa * u.s, rtol=1e-8
+    )
+    assert_quantity_allclose(
+        ct.electron_viscosity[2], expected_electron_eta_2 * u.Pa * u.s, rtol=1e-8
+    )
+
+
 @pytest.mark.slow
 class Test_classical_transport:
     @classmethod
@@ -621,18 +650,18 @@ class Test_classical_transport:
             ],
             "electron viscosity": [
                 7.51661800e-02,
-                5.23617668e-21,
-                2.09447067e-20,
-                1.61841341e-11,
-                3.23682681e-11,
+                1.65887381e-11,
+                6.63549521e-11,
+                9.10938371e-07,
+                1.82187674e-06,
             ],
             "ion thermal conductivity": [1.41709276e05, 4.20329493e-02, 6.90323924e01],
             "ion viscosity": [
-                8.43463595e00,
-                8.84513731e-13,
-                3.53805159e-12,
-                2.54483240e-06,
-                5.08966116e-06,
+                8.43463585e00,
+                1.52689934e-06,
+                6.10759162e-06,
+                3.34358292e-03,
+                6.68716105e-03,
             ],
         }.items(),
     )
