@@ -4,6 +4,7 @@ when possible).
 """
 
 import inspect
+import re
 import warnings
 from typing import Any, assert_type
 from unittest import mock
@@ -857,3 +858,77 @@ def test_validate_quantities_missing_parameter_warning() -> None:
         result = f(200 * u.cm)
 
     assert_quantity_allclose(result, 2 * u.m, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("units", "argument", "exception", "expected_message"),
+    [
+        pytest.param(
+            u.m,
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with the following unit: m",
+            id="one unit, incompatible Quantity",
+        ),
+        pytest.param(
+            [u.m, u.s],
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with one of the following units: m, s",
+            id="two units, incompatible Quantity",
+        ),
+        pytest.param(
+            [u.m, None],
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with the following unit: m or None",
+            id="one unit or None, incompatible Quantity",
+        ),
+        pytest.param(
+            [u.m, u.s, None],
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with one of the following units: m, s or None",
+            id="two units or None, incompatible Quantity",
+        ),
+        pytest.param(
+            [u.m, u.cm],
+            5 * u.km,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with one of the following units: m, cm",
+            id="ambiguous conversion",
+        ),
+        pytest.param(
+            u.m,
+            {"a": 5},
+            TypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with units equivalent to one of [m]",
+            id="one unit, not a number",
+        ),
+        pytest.param(
+            [u.m, u.s],
+            5,
+            TypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with units equivalent to one of [m, s]",
+            id="two units, no units on argument",
+        ),
+    ],
+)
+def test_validate_quantities_error_messages(
+    units, argument, exception, expected_message
+) -> None:
+    """Test the error messages for arguments with invalid types or units."""
+
+    @validate_quantities(x=units)
+    def f(x):
+        return x
+
+    with pytest.raises(exception, match=f"^{re.escape(expected_message)}$"):
+        f(argument)

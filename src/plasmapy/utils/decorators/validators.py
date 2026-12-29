@@ -321,7 +321,7 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
         return validations
 
-    def _validate_quantity(  # noqa: C901
+    def _validate_quantity(
         self,
         arg: Any,  # noqa: ANN401
         arg_name: str,
@@ -369,16 +369,14 @@ class ValidateQuantities(CheckUnits, CheckValues):
             err_msg = f"The argument '{arg_name}' "
         err_msg += f"to function {self.f.__name__}()"
 
-        # initialize TypeError message
-        typeerror_msg = (
-            f"{err_msg} should be an astropy Quantity with units equivalent to one of ["
-        )
-        for ii, unit in enumerate(arg_validations["units"]):
-            typeerror_msg += f"{unit}"
-
-            if ii != len(arg_validations["units"]) - 1:
-                typeerror_msg += ", "
-        typeerror_msg += "]"
+        # Formatting units is slow, so create the TypeError message only if
+        # it is needed.
+        def get_typeerror_msg() -> str:
+            units = ", ".join(str(unit) for unit in arg_validations["units"])
+            return (
+                f"{err_msg} should be an astropy Quantity with units "
+                f"equivalent to one of [{units}]"
+            )
 
         # add units to arg if possible
         # * a None value will be taken care of by `_check_unit_core`
@@ -386,12 +384,12 @@ class ValidateQuantities(CheckUnits, CheckValues):
         if arg is None or hasattr(arg, "unit"):
             pass
         elif len(arg_validations["units"]) != 1:
-            raise TypeError(typeerror_msg)
+            raise TypeError(get_typeerror_msg())
         else:
             try:
                 arg = arg * arg_validations["units"][0]
             except (TypeError, ValueError) as ex:
-                raise TypeError(typeerror_msg) from ex
+                raise TypeError(get_typeerror_msg()) from ex
             else:
                 warnings.warn(
                     u.UnitsWarning(
