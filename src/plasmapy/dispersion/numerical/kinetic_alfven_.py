@@ -28,7 +28,7 @@ c_si_unitless = c.value
     T_e={"can_be_negative": False, "equivalencies": u.temperature_energy()},
     T_i={"can_be_negative": False, "equivalencies": u.temperature_energy()},
 )
-def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
+def kinetic_alfven(  # noqa: ANN201, C901
     B: u.Quantity[u.T],
     ion: ParticleLike,
     k: u.Quantity[u.rad / u.m],
@@ -209,8 +209,7 @@ def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
             "Argument 'theta' needs to be a single valued or 1D array "
             f"astropy Quantity, instead got array of shape {theta.shape}.",
         )
-    if np.isscalar(theta):
-        theta = np.array([theta])
+    theta = np.atleast_1d(theta)
 
     Z = ion.charge_number
     n_e = Z * n_i

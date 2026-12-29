@@ -6,6 +6,7 @@ import astropy.units as u
 import numpy as np
 import pytest
 from astropy.constants.si import c
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.dispersion.numerical.kinetic_alfven_ import kinetic_alfven
 from plasmapy.particles import Particle
@@ -95,6 +96,19 @@ class TestKinetic_Alfven:
             assert isinstance(val, u.Quantity)
             assert val.unit == u.rad / u.s
             assert val.shape == expected["shape"]
+
+    @pytest.mark.parametrize("theta", [[30] * u.deg, [[30]] * u.deg])
+    @pytest.mark.filterwarnings("ignore::plasmapy.utils.exceptions.PhysicsWarning")
+    def test_theta_with_one_element(self, theta) -> None:
+        """
+        Test that an array containing one angle gives the same result as
+        a single valued angle.
+        """
+        expected = kinetic_alfven(**{**self._kwargs_single_valued, "theta": 30 * u.deg})
+        actual = kinetic_alfven(**{**self._kwargs_single_valued, "theta": theta})
+
+        assert list(actual) == list(expected) == [30.0]
+        assert_quantity_allclose(actual[30.0], expected[30.0], rtol=1e-12)
 
     @pytest.mark.parametrize(
         ("kwargs", "_warning"),
