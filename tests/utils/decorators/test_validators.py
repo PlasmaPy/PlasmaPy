@@ -4,6 +4,7 @@ when possible).
 """
 
 import inspect
+import warnings
 from typing import Any, assert_type
 from unittest import mock
 
@@ -850,6 +851,9 @@ def test_validate_quantities_missing_parameter_warning() -> None:
     with pytest.warns(PlasmaPyWarning, match="missing"):
         f(200 * u.cm)
 
-    # Warnings are treated as errors during tests, so this checks that
-    # the warning is not repeated.
-    assert_quantity_allclose(f(200 * u.cm), 2 * u.m, rtol=1e-12)
+    # Turn warnings into errors to check that the warning is not repeated.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = f(200 * u.cm)
+
+    assert_quantity_allclose(result, 2 * u.m, rtol=1e-12)
