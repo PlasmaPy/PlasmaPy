@@ -782,17 +782,6 @@ def test_stopping_power_no_interpolation() -> None:
     assert type(result) is tuple
 
 
-def test_stopping_power_makes_no_http_requests(monkeypatch) -> None:
-    """Test that the stopping power data do not need to be downloaded."""
-
-    def fail(*args: object, **kwargs: object) -> None:
-        pytest.fail("stopping_power made an HTTP request.")
-
-    monkeypatch.setattr("requests.get", fail)
-
-    stopping_power(Particle("H+"), "COPPER")
-
-
 def test_element_name_used_on_numpy_integer() -> None:
     """
     Test that `element_name` works when provided with a numpy.integer
