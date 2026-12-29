@@ -203,51 +203,60 @@ class TestParticleTrackerGyroradius:
     R_L = gyroradius(B_strength, point_particle, Vperp=v_x)
     x = np.array([[0, R_L_element.value, 0] for R_L_element in R_L]) * u.m
 
-    L = 1e6 * u.km
-    num = 2
-    grid = CartesianGrid(-L, L, num=num)
-    grid_shape = (num,) * 3
+    # Run the simulation in a fixture rather than in the class body, which
+    # would be executed by every pytest-xdist worker during test collection.
 
-    Bz = np.full(grid_shape, B_strength) * u.T
-    grid.add_quantities(B_z=Bz)
+    @pytest.fixture(scope="class")
+    @classmethod
+    def results(cls) -> dict[str, u.Quantity]:
+        """Results of simulating particles that gyrate about the origin."""
+        L = 1e6 * u.km
+        num = 2
+        grid = CartesianGrid(-L, L, num=num)
+        grid_shape = (num,) * 3
 
-    termination_time = 5 * np.max(1 / gyrofrequency(Bz, point_particle)).to(
-        u.s,
-        equivalencies=u.dimensionless_angles(),
-    )
-    termination_condition = TimeElapsedTerminationCondition(termination_time)
-    save_routine = IntervalSaveRoutine(termination_time / 10)
+        Bz = np.full(grid_shape, cls.B_strength) * u.T
+        grid.add_quantities(B_z=Bz)
 
-    # Ignore non-zero boundary values of grid
-    with warnings.catch_warnings():
-        warnings.filterwarnings(
-            "ignore",
-            message="Quantities should go to zero at edges of grid",
+        termination_time = 5 * np.max(1 / gyrofrequency(Bz, cls.point_particle)).to(
+            u.s,
+            equivalencies=u.dimensionless_angles(),
         )
-        simulation = ParticleTracker(
-            grid,
-            termination_condition,
-            save_routine,
-            field_weighting="nearest neighbor",
-        )
+        termination_condition = TimeElapsedTerminationCondition(termination_time)
+        save_routine = IntervalSaveRoutine(termination_time / 10)
 
-    simulation.setup_adaptive_time_step(time_steps_per_gyroperiod=100)
-    simulation.load_particles(x, v, point_particle)
+        # Ignore non-zero boundary values of grid
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore",
+                message="Quantities should go to zero at edges of grid",
+            )
+            simulation = ParticleTracker(
+                grid,
+                termination_condition,
+                save_routine,
+                field_weighting="nearest neighbor",
+            )
 
-    simulation.run()
+        simulation.setup_adaptive_time_step(time_steps_per_gyroperiod=100)
+        simulation.load_particles(cls.x, cls.v, cls.point_particle)
 
-    def test_gyroradius(self) -> None:
+        simulation.run()
+
+        return save_routine.results
+
+    def test_gyroradius(self, results) -> None:
         """Test to ensure particles maintain their gyroradius over time"""
-        positions = self.save_routine.results["x"]
+        positions = results["x"]
         distances = np.linalg.norm(positions, axis=-1)
 
         assert np.allclose(distances, self.R_L, rtol=5e-2)
 
-    def test_kinetic_energy(self) -> None:
+    def test_kinetic_energy(self, results) -> None:
         """Test to ensure particles maintain their gyroradius over time"""
         initial_kinetic_energies = 0.5 * self.point_particle.mass * self.v_x**2
 
-        velocities = self.save_routine.results["v"]
+        velocities = results["v"]
         speeds = np.linalg.norm(velocities, axis=-1)
         simulation_kinetic_energies = 0.5 * self.point_particle.mass * speeds**2
 
