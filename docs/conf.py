@@ -181,6 +181,9 @@ nitpick_ignore_regex = [
     # utils
     (python_role, "docstring of"),
     (python_role, "validation specifications"),
+    # type parameters and private type aliases in type annotations
+    (python_role, r"(typing\.)?[PR]"),
+    (python_role, r"plasmapy\.utils\.decorators\.validators\._ValidationSpec"),
     # for reStructuredText workarounds to allow nested inline literals
     (python_role, "git"),
     (python_role, "h5py"),
