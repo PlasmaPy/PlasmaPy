@@ -87,6 +87,8 @@ class ValidateQuantities(CheckUnits, CheckValues):
       mentioned options, then they all must be consistent with each other.
     * If units are not specified in ``validations``, then the decorator will attempt
       to identify desired units by examining the function annotations.
+    * The validations are determined when the decorated function is first called.
+      Changing them after that has no effect.
 
     Examples
     --------
@@ -197,15 +199,23 @@ class ValidateQuantities(CheckUnits, CheckValues):
         self.f = f
         wrapped_sign = inspect.signature(f, eval_str=True)
 
+        # The validations depend only on the signature of ``f`` and the
+        # arguments given to the decorator, so get them during the first
+        # call and reuse them in later calls.
+        validations: dict[str, dict[str, Any]] | None = None
+
         @preserve_signature
         @functools.wraps(f)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            nonlocal validations
+
             # combine args and kwargs into dictionary
             bound_args = wrapped_sign.bind(*args, **kwargs)
             bound_args.apply_defaults()
 
             # get conditioned validations
-            validations = self._get_validations(bound_args)
+            if validations is None:
+                validations = self._get_validations(bound_args)
 
             # validate (input) argument units and values
             for arg_name in validations:

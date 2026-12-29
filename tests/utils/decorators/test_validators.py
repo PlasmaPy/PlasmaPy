@@ -4,6 +4,7 @@ when possible).
 """
 
 import inspect
+import warnings
 from typing import Any, assert_type
 from unittest import mock
 
@@ -18,6 +19,7 @@ from plasmapy.utils.decorators.validators import (
     validate_class_attributes,
     validate_quantities,
 )
+from plasmapy.utils.exceptions import PlasmaPyWarning
 
 
 class TestValidateQuantities:
@@ -782,3 +784,76 @@ def test_validate_quantities_static_types() -> None:
     assert assert_type(without_arguments(3 * u.m), int) == 2
     assert assert_type(with_arguments(3 * u.m, name="a"), str) == "a"
     assert assert_type(C().method(3 * u.m, 5), list[int]) == [5]
+
+
+def test_validate_quantities_repeated_calls() -> None:
+    """
+    Test that each call to a decorated function is validated, regardless
+    of the arguments and outcomes of earlier calls.
+    """
+
+    @validate_quantities(x={"can_be_negative": False})
+    def f(x: u.Quantity[u.m], y: u.Quantity[u.s] = None) -> u.Quantity[u.km]:
+        return x if y is None else 3 * x
+
+    assert_quantity_allclose(f(200 * u.cm), 0.002 * u.km, rtol=1e-12)
+
+    with pytest.raises(u.UnitTypeError):
+        f(200 * u.kg)
+
+    with pytest.raises(ValueError, match="negative"):
+        f(-200 * u.cm)
+
+    with pytest.raises(u.UnitTypeError):
+        f(200 * u.cm, y=5 * u.kg)
+
+    result = f(0.5 * u.km, y=5 * u.ms)
+    assert_quantity_allclose(result, 1.5 * u.km, rtol=1e-12)
+    assert result.unit == u.km
+
+
+def test_validate_quantities_instance_used_for_multiple_functions() -> None:
+    """
+    Test that functions decorated with the same `ValidateQuantities`
+    instance are each validated according to their own annotations.
+    """
+    decorator = ValidateQuantities()
+
+    @decorator
+    def length(x: u.Quantity[u.m]) -> u.Quantity[u.m]:
+        return x
+
+    @decorator
+    def duration(x: u.Quantity[u.s]) -> u.Quantity[u.s]:
+        return x
+
+    for _ in range(2):
+        assert_quantity_allclose(length(200 * u.cm), 2 * u.m, rtol=1e-12)
+        assert_quantity_allclose(duration(300 * u.ms), 0.3 * u.s, rtol=1e-12)
+
+        with pytest.raises(u.UnitTypeError):
+            length(5 * u.s)
+
+        with pytest.raises(u.UnitTypeError):
+            duration(5 * u.m)
+
+
+def test_validate_quantities_missing_parameter_warning() -> None:
+    """
+    Test that validations for a parameter that does not exist cause a
+    warning the first time that the decorated function is called.
+    """
+
+    @validate_quantities(missing={"can_be_negative": False})
+    def f(x: u.Quantity[u.m]) -> u.Quantity[u.m]:
+        return x
+
+    with pytest.warns(PlasmaPyWarning, match="missing"):
+        f(200 * u.cm)
+
+    # Turn warnings into errors to check that the warning is not repeated.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = f(200 * u.cm)
+
+    assert_quantity_allclose(result, 2 * u.m, rtol=1e-12)
