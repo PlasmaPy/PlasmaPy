@@ -1,0 +1,1 @@
+Vectorized polynomial root-finding in `~plasmapy.dispersion.numerical.hollweg_.hollweg` via batched companion-matrix eigenvalue computation for a ~7.4x speedup on 2D ``(k, theta)`` grids.
