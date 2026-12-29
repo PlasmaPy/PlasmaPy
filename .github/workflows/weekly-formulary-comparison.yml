@@ -1,0 +1,72 @@
+# Compare plasmapy.formulary results against PlasmaFormulary.jl.
+# This is run weekly and on demand to surface numerical/assumption differences.
+
+name: weekly formulary comparison
+
+on:
+  schedule:
+  - cron: 17 6 * * 1
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, opened, synchronize, reopened]
+    branches:
+    - main
+
+permissions: {}
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+
+  weekly:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run formulary comparison')) ||
+      (github.event_name == 'schedule' && github.repository == 'PlasmaPy/PlasmaPy' && github.ref == 'refs/heads/main')
+
+    strategy:
+      fail-fast: false
+
+      matrix:
+        include:
+
+        - name: Formulary comparison, Python 3.14, Julia pinned, Ubuntu
+          os: ubuntu-latest
+          python: '3.14'
+          julia: '1.10'
+          nox_session: compare_formulary(pinned)
+
+        - name: Formulary comparison, Python 3.14, Julia latest, Ubuntu
+          os: ubuntu-latest
+          python: '3.14'
+          julia: '1'
+          nox_session: compare_formulary(latest)
+
+    steps:
+
+    - name: Checkout code
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Set up Julia
+      uses: julia-actions/setup-julia@5c9647d97b78a5debe5164e9eec09d653d29bd71 # v2.6.1
+      with:
+        version: ${{ matrix.julia }}
+
+    - name: Cache Julia packages
+      uses: julia-actions/cache@d10a6fd8f31b12404a54613ebad242900567f2b9 # v2.1.0
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.3.0
+      with:
+        python-version: ${{ matrix.python }}
+        enable-cache: true  # zizmor: ignore[cache-poisoning]
+        cache-suffix: ${{ matrix.nox_session }}-${{ matrix.python }}-${{ runner.os }}
+
+    - name: Run Nox session ${{ matrix.nox_session }}
+      shell: bash -el {0}
+      run: uvx nox --session '${{ matrix.nox_session }}'

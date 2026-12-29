@@ -351,6 +351,66 @@ def test_upstream(session: nox.Session, package: str) -> None:
     session.run("pytest", *session.posargs)
 
 
+@nox_uv.session(python=MAXPYTHON, uv_groups=["test"])
+@nox.parametrize(
+    "mode",
+    [
+        nox.param("pinned", id="pinned"),
+        nox.param("latest", id="latest"),
+    ],
+)
+def compare_formulary(session: nox.Session, mode: str) -> None:
+    """
+    Compare plasmapy.formulary results against PlasmaFormulary.jl.
+
+    This session runs a small cross-package comparison suite against the Julia
+    package PlasmaFormulary.jl. It is intended for weekly/manual checks because
+    it requires Julia and may reveal assumption differences between packages.
+
+    Modes:
+    - pinned: use the pinned Julia environment in comparison_tests/formulary_julia/juliaenv
+    - latest: update PlasmaFormulary.jl to the latest compatible release before running
+    """
+    julia = shutil.which("julia")
+    if julia is None:
+        session.error(
+            "Julia is required for compare_formulary. Install Julia and ensure "
+            "`julia` is on PATH."
+        )
+
+    base_env = ROOT_DIR / "comparison_tests" / "formulary_julia" / "juliaenv"
+    julia_env = base_env
+
+    if mode == "latest":
+        julia_env = pathlib.Path(session.create_tmp()) / "juliaenv-latest"
+        shutil.copytree(base_env, julia_env)
+        project_toml = julia_env / "Project.toml"
+        text = project_toml.read_text()
+        text = text.replace('PlasmaFormulary = "=0.2.2"', 'PlasmaFormulary = "0.2"')
+        project_toml.write_text(text)
+        session.run(
+            julia,
+            f"--project={julia_env}",
+            "-e",
+            "using Pkg; Pkg.resolve(); Pkg.update()",
+            external=True,
+        )
+    else:
+        session.run(
+            julia,
+            f"--project={julia_env}",
+            "-e",
+            "using Pkg; Pkg.instantiate()",
+            external=True,
+        )
+
+    session.run(
+        julia, f"--project={julia_env}", "-e", "using Pkg; Pkg.status()", external=True
+    )
+    session.env["PLASMAPY_FORMULARY_JULIA_ENV"] = str(julia_env)
+    session.run("pytest", "comparison_tests/formulary_julia", *session.posargs)
+
+
 if RUNNING_ON_RTD:
     rtd_output_path = pathlib.Path(os.environ.get("READTHEDOCS_OUTPUT")) / "html"  # ty:ignore[invalid-argument-type]
     rtd_output_path.mkdir(parents=True, exist_ok=True)
