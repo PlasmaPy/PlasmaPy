@@ -1,0 +1,3 @@
+Reduced the time needed by
+`~plasmapy.dispersion.numerical.kinetic_alfven_.kinetic_alfven` for multiple
+angles by calculating the thermal speeds only once.
