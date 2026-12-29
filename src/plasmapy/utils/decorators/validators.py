@@ -8,7 +8,7 @@ import functools
 import inspect
 import warnings
 from collections.abc import Callable, Iterable
-from typing import Any, TypedDict, overload
+from typing import Any, TypedDict, cast, overload
 
 import astropy.units as u
 
@@ -236,10 +236,13 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
             # validate output
             if "validations_on_return" in validations:
-                _return = self._validate_quantity(
-                    _return,
-                    "validations_on_return",
-                    validations["validations_on_return"],
+                _return = cast(
+                    "R",
+                    self._validate_quantity(
+                        _return,
+                        "validations_on_return",
+                        validations["validations_on_return"],
+                    ),
                 )
 
             return _return
@@ -283,8 +286,9 @@ class ValidateQuantities(CheckUnits, CheckValues):
             # augment 'none_shall_pass' (if needed)
             try:
                 # if 'none_shall_pass' was in the original passed-in validations,
-                # then override the value determined by CheckUnits
-                _none_shall_pass = self.validations[arg_name]["none_shall_pass"]
+                # then override the value determined by CheckUnits (units and lists
+                # of units raise a TypeError, which is caught below)
+                _none_shall_pass = self.validations[arg_name]["none_shall_pass"]  # ty:ignore[invalid-argument-type, not-subscriptable]
                 # if validations[arg_name]['none_shall_pass'] != _none_shall_pass:
                 if (
                     _none_shall_pass is False
@@ -317,12 +321,12 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
         return validations
 
-    def _validate_quantity(  # noqa: ANN202
+    def _validate_quantity(
         self,
-        arg,
+        arg: Any,  # noqa: ANN401
         arg_name: str,
         arg_validations: dict[str, Any],
-    ):
+    ) -> u.Quantity | None:
         """
         Perform validations `arg_validations` on function argument `arg`
         named `arg_name`.
@@ -337,6 +341,13 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
         arg_validations: Dict[str, Any]
             The requested validations for the argument
+
+        Returns
+        -------
+        `~astropy.units.Quantity` or `None`
+            The validated argument, converted to the requested units unless
+            ``arg_validations["pass_equivalent_units"]`` is `True`, or `None` if
+            the argument is `None` and `None` is allowed.
 
         Raises
         ------
@@ -409,7 +420,7 @@ class ValidateQuantities(CheckUnits, CheckValues):
         return arg
 
     @property
-    def validations(self):
+    def validations(self) -> dict[str, _ValidationSpec]:
         """
         Requested validations on the decorated function's input arguments and
         return variable.
