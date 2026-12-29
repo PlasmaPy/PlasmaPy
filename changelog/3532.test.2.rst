@@ -1,0 +1,2 @@
+Changed the ``pytest-xdist`` scheduler from ``loadfile`` to ``worksteal``
+so that tests are distributed more evenly between processes.

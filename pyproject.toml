@@ -558,7 +558,7 @@ addopts = [
   "--durations-min=0.4",
   "--tb=short",
   "--numprocesses=auto",
-  "--dist=loadfile",
+  "--dist=worksteal",
   "--keep-duplicates",
   "--ignore=src/plasmapy/_dev",
   "--ignore=src/plasmapy/version.py",
