@@ -1,0 +1,3 @@
+Fixed `~plasmapy.dispersion.numerical.kinetic_alfven_.kinetic_alfven` so that
+the frequencies are returned as arrays instead of scalars when ``k`` is an array
+with one element, as was already done when ``k`` is a scalar.
