@@ -861,7 +861,7 @@ class CheckUnits(CheckBase):
                     if allowed_unit != allowed_units[-1]:
                         msg += ", "
             if arg_checks["none_shall_pass"]:
-                msg += "or None "
+                msg += " or None"
             return msg
 
         # pass Nones if allowed

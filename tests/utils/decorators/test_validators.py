@@ -880,6 +880,22 @@ def test_validate_quantities_missing_parameter_warning() -> None:
             id="two units, incompatible Quantity",
         ),
         pytest.param(
+            [u.m, None],
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with the following unit: m or None",
+            id="one unit or None, incompatible Quantity",
+        ),
+        pytest.param(
+            [u.m, u.s, None],
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with one of the following units: m, s or None",
+            id="two units or None, incompatible Quantity",
+        ),
+        pytest.param(
             [u.m, u.cm],
             5 * u.km,
             u.UnitTypeError,

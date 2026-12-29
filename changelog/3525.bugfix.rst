@@ -1,0 +1,4 @@
+Fixed a missing space before "or None" in the error message that
+`~plasmapy.utils.decorators.validators.validate_quantities` and
+`~plasmapy.utils.decorators.checks.check_units` provide when an argument
+has incompatible units.
