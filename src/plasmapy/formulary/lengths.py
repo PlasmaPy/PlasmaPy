@@ -145,7 +145,8 @@ def gyroradius(
     lorentzfactor : `float` or `~numpy.ndarray`, |keyword-only|, optional
         The :wikipedia:`Lorentz factor` of the particle corresponding to
         the direction perpendicular to the magnetic field. Cannot be
-        provided if ``Vperp`` or ``T`` is provided.
+        provided if ``Vperp`` or ``T`` is provided. If this is a
+        `~astropy.units.Quantity`, then it must be dimensionless.
 
     relativistic : `bool`, |keyword-only|, default: `True`
         If `True`, the relativistic formula for gyroradius will be used.
@@ -251,6 +252,13 @@ def gyroradius(
     if T is None:
         T = np.nan * u.K
 
+    try:
+        lorentzfactor = u.Quantity(lorentzfactor, u.dimensionless_unscaled).value
+    except u.UnitConversionError as exc:
+        raise u.UnitConversionError(
+            "The Lorentz factor must be dimensionless."
+        ) from exc
+
     # Determine output shape and broadcast inputs accordingly
     target_shape = np.broadcast(T, Vperp, lorentzfactor, particle).shape  # ty:ignore[invalid-argument-type]
     lorentzfactor_in = lorentzfactor
@@ -280,13 +288,6 @@ def gyroradius(
             stacklevel=2,
         )
 
-    # Check if V and T are both missing at any position but lorentzfactor is not scalar
-    if np.any(~isfinite_Vperp & ~isfinite_T) and not np.isscalar(lorentzfactor_in):
-        raise ValueError(
-            "Inferring velocity(s) from more than one Lorentz "
-            "factor is not currently supported",
-        )
-
     # In the positions where Vperp is missing but T is given, calculate the thermal speed
     if np.any(isfinite_T):
         Vperp[isfinite_T] = speeds.thermal_speed(T[isfinite_T], particle=particle)
@@ -296,8 +297,8 @@ def gyroradius(
     if np.any(~isfinite_Vperp):
         Vperp[~isfinite_Vperp] = RelativisticBody(
             particle,
-            lorentz_factor=lorentzfactor_in,
-        ).velocity
+            lorentz_factor=np.where(isfinite_Vperp, np.nan, lorentzfactor),
+        ).velocity[~isfinite_Vperp]
 
     # Calculate the final lorentzfactor
     if relativistic:
