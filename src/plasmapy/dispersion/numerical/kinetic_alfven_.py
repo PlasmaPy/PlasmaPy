@@ -208,8 +208,7 @@ def kinetic_alfven(  # noqa: ANN201, C901
             "Argument 'theta' needs to be a single valued or 1D array "
             f"astropy Quantity, instead got array of shape {theta.shape}.",
         )
-    if np.isscalar(theta):
-        theta = np.array([theta])
+    theta = np.atleast_1d(theta)
 
     Z = ion.charge_number
     n_e = Z * n_i

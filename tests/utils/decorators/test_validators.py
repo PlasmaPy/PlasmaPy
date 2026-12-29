@@ -860,6 +860,48 @@ def test_validate_quantities_missing_parameter_warning() -> None:
     assert_quantity_allclose(result, 2 * u.m, rtol=1e-12)
 
 
+def test_validate_quantities_none_shall_pass_on_return() -> None:
+    """Test that ``none_shall_pass=True`` allows `None` to be returned."""
+
+    @validate_quantities(
+        validations_on_return={"units": u.m, "none_shall_pass": True},
+    )
+    def f(x: u.Quantity[u.m]) -> u.Quantity[u.m] | None:
+        return x if x > 0 * u.m else None
+
+    assert f(-200 * u.cm) is None
+    assert_quantity_allclose(f(200 * u.cm), 2 * u.m, rtol=1e-12)
+
+
+def test_validate_quantities_none_on_return_not_allowed() -> None:
+    """Test that `None` cannot be returned when ``none_shall_pass=False``."""
+
+    @validate_quantities(
+        validations_on_return={"units": u.m, "none_shall_pass": False},
+    )
+    def f() -> None:
+        return None
+
+    with pytest.raises(ValueError, match=r"return value.*can not contain Nones"):
+        f()
+
+
+def test_validate_quantities_inconsistent_none_shall_pass_on_return() -> None:
+    """
+    Test that an exception is raised when ``none_shall_pass=False`` is
+    inconsistent with `None` being in the units for the return value.
+    """
+
+    @validate_quantities(
+        validations_on_return={"units": [u.m, None], "none_shall_pass": False},
+    )
+    def f() -> u.Quantity:
+        return 2 * u.m
+
+    with pytest.raises(ValueError, match="'none_shall_pass' for the return value"):
+        f()
+
+
 @pytest.mark.parametrize(
     ("units", "argument", "exception", "expected_message"),
     [

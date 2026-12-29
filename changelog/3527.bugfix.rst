@@ -1,0 +1,5 @@
+Fixed a bug in `~plasmapy.utils.decorators.validators.validate_quantities` where
+``none_shall_pass`` was ignored in ``validations_on_return``. Setting it to
+`True` now allows the decorated function to return `None`. Setting it to `False`
+now raises a `ValueError` when the decorated function is called if `None` is
+included in the units for the return value.
