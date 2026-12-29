@@ -205,7 +205,7 @@ class ValidateQuantities(CheckUnits, CheckValues):
                 bound_args.arguments[arg_name] = arg
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # validate output
             if "validations_on_return" in validations:
