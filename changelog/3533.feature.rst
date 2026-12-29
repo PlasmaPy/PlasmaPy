@@ -1,0 +1,4 @@
+Included the NIST stopping power data in the package so that
+`~plasmapy.particles.atomic.stopping_power` works without an internet
+connection. Previously, the data were downloaded with
+`~plasmapy.utils.data.downloader.Downloader`.
