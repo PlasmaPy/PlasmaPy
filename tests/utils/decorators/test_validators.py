@@ -360,8 +360,7 @@ class TestValidateQuantities:
     def test_vq_preserves_signature(self) -> None:
         """Test `ValidateQuantities` preserves signature of wrapped function."""
         wfoo = ValidateQuantities()(self.foo_anno)
-        assert hasattr(wfoo, "__signature__")
-        assert wfoo.__signature__ == inspect.signature(self.foo_anno)
+        assert inspect.signature(wfoo) == inspect.signature(self.foo_anno)
 
     def test_vq_called_as_decorator(self) -> None:
         """
