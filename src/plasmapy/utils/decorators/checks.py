@@ -185,7 +185,7 @@ class CheckValues(CheckBase):
                 )
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # check function return
             if "checks_on_return" in checks:
@@ -520,7 +520,7 @@ class CheckUnits(CheckBase):
                 )
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # check output
             if "checks_on_return" in checks:
