@@ -554,29 +554,10 @@ def known_isotopes(argument: ParticleLike | None = None) -> ParticleList:
     """
     # TODO: Allow Particle objects representing elements to be inputs  # noqa: FIX002
 
-    def known_isotopes_for_element(argument_: ParticleLike) -> list[Particle]:
-        element = atomic_symbol(argument_)
-        isotopes = [
-            isotope
-            for isotope in _isotopes.data_about_isotopes
-            if f"{element}-" in isotope and isotope[: len(element)] == element
-        ]
-
-        if element == "H":
-            isotopes.insert(1, "D")
-            isotopes.insert(2, "T")
-        mass_numbers = [mass_number(isotope) for isotope in isotopes]
-        return [
-            mass_number
-            for (isotope, mass_number) in sorted(
-                zip(mass_numbers, isotopes, strict=False),
-            )
-        ]
-
     if argument is not None:
         try:
             element = atomic_symbol(argument)
-            isotopes_list = known_isotopes_for_element(element)
+            isotopes_list = _isotopes.isotopes_by_element()[element]
         except InvalidElementError as ex:
             raise InvalidElementError(
                 f"known_isotopes is unable to get isotopes from an input of: {argument}",
@@ -585,8 +566,8 @@ def known_isotopes(argument: ParticleLike | None = None) -> ParticleList:
             raise InvalidParticleError("Invalid particle in known_isotopes.") from ex
     elif argument is None:
         isotopes_list = []
-        for atomic_numb in range(1, len(_elements.data_about_elements) + 1):
-            isotopes_list += known_isotopes_for_element(atomic_numb)
+        for element in _elements.data_about_elements:
+            isotopes_list += _isotopes.isotopes_by_element()[element]
 
     return ParticleList(isotopes_list)
 
@@ -662,41 +643,19 @@ def common_isotopes(
     """
     # TODO: Allow Particle objects representing elements to be inputs  # noqa: FIX002
 
-    def common_isotopes_for_element(
-        argument: ParticleLike,
-        most_common_only: bool | None,  # noqa: FBT001
-    ) -> list[Particle]:
-        isotopes = known_isotopes(argument)
-
-        common_isotopes_ = [
-            isotope
-            for isotope in isotopes
-            if "abundance" in _isotopes.data_about_isotopes[isotope.isotope]
-        ]
-
-        isotopic_abundances = [
-            _isotopes.data_about_isotopes[isotope.isotope]["abundance"]
-            for isotope in common_isotopes_
-        ]
-
-        sorted_isotopes = [
-            iso_comp
-            for (isotope, iso_comp) in sorted(
-                zip(isotopic_abundances, common_isotopes_, strict=False),
-            )
-        ]
-
-        sorted_isotopes.reverse()
-
-        if most_common_only and len(sorted_isotopes) > 1:
-            sorted_isotopes = sorted_isotopes[:1]
-
-        return sorted_isotopes
+    def common_isotopes_for_element(element: str) -> list[str]:
+        abundances = {
+            isotope: _isotopes.data_about_isotopes[isotope]["abundance"]
+            for isotope in _isotopes.isotopes_by_element()[element]
+            if "abundance" in _isotopes.data_about_isotopes[isotope]
+        }
+        sorted_isotopes = sorted(abundances, key=abundances.__getitem__, reverse=True)
+        return sorted_isotopes[:1] if most_common_only else sorted_isotopes
 
     if argument is not None:
         try:
             element = atomic_symbol(argument)
-            isotopes_list = common_isotopes_for_element(element, most_common_only)
+            isotopes_list = common_isotopes_for_element(element)
         except InvalidParticleError as ex:
             raise InvalidParticleError("Invalid particle") from ex
         except InvalidElementError as ex:
@@ -707,8 +666,8 @@ def common_isotopes(
 
     elif argument is None:
         isotopes_list = []
-        for atomic_numb in range(1, 119):
-            isotopes_list += common_isotopes_for_element(atomic_numb, most_common_only)
+        for element in _elements.data_about_elements:
+            isotopes_list += common_isotopes_for_element(element)
 
     return ParticleList(isotopes_list)
 
@@ -783,21 +742,17 @@ def stable_isotopes(
     """
     # TODO: Allow Particle objects representing elements to be inputs  # noqa: FIX002
 
-    def stable_isotopes_for_element(
-        argument: str | int,
-        stable_only: bool | None,  # noqa: FBT001
-    ) -> list[Particle]:
-        KnownIsotopes = known_isotopes(argument)
+    def stable_isotopes_for_element(element: str) -> list[str]:
         return [
             isotope
-            for isotope in KnownIsotopes
-            if _isotopes.data_about_isotopes[isotope.isotope]["stable"] == stable_only
+            for isotope in _isotopes.isotopes_by_element()[element]
+            if _isotopes.data_about_isotopes[isotope]["stable"] == (not unstable)
         ]
 
     if argument is not None:
         try:
             element = atomic_symbol(argument)
-            isotopes_list = stable_isotopes_for_element(element, not unstable)
+            isotopes_list = stable_isotopes_for_element(element)
         except InvalidParticleError as ex:
             raise InvalidParticleError("Invalid particle in stable_isotopes") from ex
         except InvalidElementError as ex:
@@ -807,8 +762,8 @@ def stable_isotopes(
             ) from ex
     elif argument is None:
         isotopes_list = []
-        for atomic_numb in range(1, 119):
-            isotopes_list += stable_isotopes_for_element(atomic_numb, not unstable)
+        for element in _elements.data_about_elements:
+            isotopes_list += stable_isotopes_for_element(element)
 
     return ParticleList(isotopes_list)
 
