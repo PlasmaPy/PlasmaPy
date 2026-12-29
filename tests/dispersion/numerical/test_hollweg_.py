@@ -402,3 +402,48 @@ class TestHollweg:
                         rtol=1e-12,
                         atol=1e-12 * u.rad / u.s,
                     )
+
+    @pytest.mark.filterwarnings("ignore::plasmapy.utils.exceptions.PhysicsWarning")
+    def test_cold_plasma_and_mixed_c0_zero(self) -> None:
+        """Test cold-plasma (all c0 == 0) and mixed c0 == 0 / c0 != 0 grids."""
+        # Pure cold plasma (T_e = T_i = 0 K => c_s = 0 => c0 == 0 everywhere):
+        # at theta = 0 deg, acoustic mode vanishes and fast/Alfven equal k * v_A.
+        k_cold = 1e-7 * u.rad / u.m
+        cold_kwargs = {
+            **self._kwargs_single_valued,
+            "k": k_cold,
+            "theta": 0.0 * u.deg,
+            "T_e": 0.0 * u.K,
+            "T_i": 0.0 * u.K,
+        }
+        va = speeds.Alfven_speed(
+            cold_kwargs["B"], cold_kwargs["n_i"], ion=cold_kwargs["ion"]
+        )
+        expected_omega = (k_cold * va).to(
+            u.rad / u.s, equivalencies=u.dimensionless_angles()
+        )
+        cold_res = hollweg(**cold_kwargs)
+        assert_quantity_allclose(
+            cold_res["acoustic_mode"],
+            0.0 * u.rad / u.s,
+            atol=1e-15 * u.rad / u.s,
+        )
+        assert_quantity_allclose(cold_res["alfven_mode"], expected_omega, rtol=1e-7)
+        assert_quantity_allclose(cold_res["fast_mode"], expected_omega, rtol=1e-7)
+
+        # Mixed grid: c0 underflows to 0 at (1e-55 rad/m, 90 deg), nonzero elsewhere.
+        ks = np.array([1e-55, 1e-2]) * u.rad / u.m
+        thetas = np.array([88.0, 90.0]) * u.deg
+        mixed_res = hollweg(**{**self._kwargs_single_valued, "k": ks, "theta": thetas})
+        for ii, k_val in enumerate(ks):
+            for jj, theta_val in enumerate(thetas):
+                scalar_res = hollweg(
+                    **{**self._kwargs_single_valued, "k": k_val, "theta": theta_val}
+                )
+                for mode in ("fast_mode", "alfven_mode", "acoustic_mode"):
+                    assert_quantity_allclose(
+                        mixed_res[mode][ii, jj],
+                        scalar_res[mode],
+                        rtol=1e-12,
+                        atol=1e-12 * u.rad / u.s,
+                    )
