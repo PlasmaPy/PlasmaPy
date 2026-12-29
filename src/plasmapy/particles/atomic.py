@@ -644,6 +644,13 @@ def common_isotopes(
     # TODO: Allow Particle objects representing elements to be inputs  # noqa: FIX002
 
     def common_isotopes_for_element(element: str) -> list[str]:
+        """
+        Return the symbols of the isotopes of an element that have
+        isotopic abundances, sorted from most to least abundant.
+
+        If ``most_common_only`` is true, include only the most abundant
+        isotope.
+        """
         abundances = {
             isotope: _isotopes.data_about_isotopes[isotope]["abundance"]
             for isotope in _isotopes.isotopes_by_element()[element]
@@ -743,6 +750,11 @@ def stable_isotopes(
     # TODO: Allow Particle objects representing elements to be inputs  # noqa: FIX002
 
     def stable_isotopes_for_element(element: str) -> list[str]:
+        """
+        Return the symbols of the stable isotopes of an element, or of
+        the unstable isotopes if ``unstable`` is true, sorted by mass
+        number.
+        """
         return [
             isotope
             for isotope in _isotopes.isotopes_by_element()[element]
