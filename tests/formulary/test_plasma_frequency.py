@@ -7,6 +7,8 @@ plasma frequency.
 - `~plasmapy.formulary.frequencies.wp_`
 """
 
+from typing import Any
+
 import astropy.units as u
 import numpy as np
 import pytest
@@ -166,7 +168,7 @@ class TestPlasmaFrequencyLite:
         Z = inputs.get("Z", None)
         particle = _physical_particle_factory(inputs["particle"], Z=Z)
 
-        inputs_unitless = {
+        inputs_unitless: dict[str, Any] = {
             "n": inputs["n"].to(u.m**-3).value,
             "mass": particle.mass.value,
             "Z": particle.charge_number,

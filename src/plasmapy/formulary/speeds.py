@@ -13,7 +13,7 @@ __lite_funcs__ = ["thermal_speed_lite"]
 
 import warnings
 from numbers import Real
-from typing import Literal
+from typing import Literal, overload
 
 import astropy.units as u
 import numpy as np
@@ -473,8 +473,18 @@ def thermal_speed_coefficients(method: str, ndim: int) -> float:
     return coeff
 
 
+@overload
+def thermal_speed_lite(T: float, mass: float, coeff: float) -> float: ...
+@overload
+def thermal_speed_lite(
+    T: np.ndarray, mass: float | np.ndarray, coeff: float
+) -> np.ndarray: ...
+@overload
+def thermal_speed_lite(T: float, mass: np.ndarray, coeff: float) -> np.ndarray: ...
 @preserve_signature
-def thermal_speed_lite(T: float, mass: float, coeff: float) -> float:
+def thermal_speed_lite(
+    T: float | np.ndarray, mass: float | np.ndarray, coeff: float
+) -> float | np.ndarray:
     r"""
     The :term:`lite-function` for
     `~plasmapy.formulary.speeds.thermal_speed`.  Performs the same
@@ -495,10 +505,10 @@ def thermal_speed_lite(T: float, mass: float, coeff: float) -> float:
 
     Parameters
     ----------
-    T : `float`
+    T : `float` or `~numpy.ndarray`
         The temperature of the particle distribution, in units of kelvin.
 
-    mass : `float`
+    mass : `float` or `~numpy.ndarray`
         Mass of the particle in kg.
 
     coeff : `float`
@@ -509,7 +519,7 @@ def thermal_speed_lite(T: float, mass: float, coeff: float) -> float:
 
     Returns
     -------
-    vth : `float`
+    vth : `float` or `~numpy.ndarray`
         Thermal speed of the Maxwellian distribution in units of m/s.
 
     Examples
