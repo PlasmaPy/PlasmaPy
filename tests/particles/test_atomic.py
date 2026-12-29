@@ -455,6 +455,64 @@ def test_known_common_stable_isotopes_len() -> None:
     )
 
 
+def test_known_isotopes_order() -> None:
+    """
+    Test that `known_isotopes` sorts isotopes by atomic number and then
+    mass number, and includes every isotope except the free neutron.
+    """
+    isotopes = known_isotopes()
+    numbers = [(isotope.atomic_number, isotope.mass_number) for isotope in isotopes]
+    assert numbers == sorted(numbers)
+    assert {isotope.symbol for isotope in isotopes} == set(data_about_isotopes) - {"n"}
+
+
+def test_common_isotopes_order() -> None:
+    """
+    Test that `common_isotopes` sorts isotopes by atomic number and then
+    from most to least abundant.
+    """
+    keys = [
+        (isotope.atomic_number, -isotope.isotopic_abundance)
+        for isotope in common_isotopes()
+    ]
+    assert keys == sorted(keys)
+
+
+def test_most_common_isotope_of_each_element() -> None:
+    """
+    Test that `common_isotopes` returns at most one isotope per element
+    when ``most_common_only`` is `True`.
+    """
+    most_common = common_isotopes(most_common_only=True)
+    elements = [isotope.element for isotope in most_common]
+    assert len(elements) == len(set(elements))
+    assert [isotope.symbol for isotope in most_common[:4]] == [
+        "H-1",
+        "He-4",
+        "Li-7",
+        "Be-9",
+    ]
+
+
+def test_stable_isotopes_unstable() -> None:
+    """
+    Test that the stable and unstable isotopes of an element together
+    make up its known isotopes.
+    """
+    stable = {isotope.symbol for isotope in stable_isotopes("H")}
+    unstable = {isotope.symbol for isotope in stable_isotopes("H", unstable=True)}
+    assert stable == {"H-1", "D"}
+    assert unstable == {"T", "H-4", "H-5", "H-6", "H-7"}
+
+
+@pytest.mark.parametrize("func", [common_isotopes, stable_isotopes, known_isotopes])
+def test_isotope_lists_are_independent(func) -> None:
+    """Test that changing a returned list does not affect later calls."""
+    original = [isotope.symbol for isotope in func("Fe")]
+    func("Fe").append("e-")
+    assert [isotope.symbol for isotope in func("Fe")] == original
+
+
 @pytest.mark.parametrize("func", [common_isotopes, stable_isotopes, known_isotopes])
 def test_known_common_stable_isotopes_error(func) -> None:
     """Test that `known_isotopes`, `common_isotopes`, and
