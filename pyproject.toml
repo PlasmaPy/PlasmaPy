@@ -602,6 +602,7 @@ run.omit = [
 run.branch = true
 report.exclude_lines = [
   "@abstractmethod",
+  "@overload",
   "coverage: ignore",
   "if TYPE_CHECKING",
   "if typing.TYPE_CHECKING",

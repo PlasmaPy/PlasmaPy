@@ -6,6 +6,8 @@ __all__ = ["modify_docstring", "preserve_signature"]
 
 import functools
 import inspect
+from collections.abc import Callable
+from typing import Any
 
 
 def modify_docstring(func=None, prepend: str | None = None, append: str | None = None):  # noqa: ANN201
@@ -63,7 +65,7 @@ def modify_docstring(func=None, prepend: str | None = None, append: str | None =
 
         # save the original docstring
         wrapper.__original_doc__ = wrapper.__doc__
-        doclines = inspect.cleandoc(wrapper.__doc__).splitlines()
+        doclines = inspect.cleandoc(wrapper.__doc__).splitlines()  # ty:ignore[invalid-argument-type]
 
         # prepend docstring lines
         if isinstance(prepend, str):
@@ -98,7 +100,7 @@ def modify_docstring(func=None, prepend: str | None = None, append: str | None =
     return decorator(func) if func is not None else decorator
 
 
-def preserve_signature(f):
+def preserve_signature[F: Callable[..., Any]](f: F) -> F:
     """
     A decorator for decorators, which preserves the signature of the function
     being wrapped. This preservation allows IDE function parameter hints to work
@@ -128,6 +130,6 @@ def preserve_signature(f):
     # add '__signature__' if it does not exist
     # - this will preserve parameter hints in IDE's
     if not hasattr(f, "__signature__"):
-        f.__signature__ = inspect.signature(f)
+        f.__signature__ = inspect.signature(f)  # ty:ignore[invalid-assignment]
 
     return f

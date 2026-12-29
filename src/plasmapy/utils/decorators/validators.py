@@ -13,7 +13,6 @@ from typing import Any, TypedDict, cast, overload
 import astropy.units as u
 
 from plasmapy.utils.decorators.checks import CheckUnits, CheckValues, _Units
-from plasmapy.utils.decorators.helpers import preserve_signature
 
 
 class _ValidationDict(TypedDict, total=False):
@@ -204,7 +203,6 @@ class ValidateQuantities(CheckUnits, CheckValues):
         # call and reuse them in later calls.
         validations: dict[str, dict[str, Any]] | None = None
 
-        @preserve_signature
         @functools.wraps(f)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
             nonlocal validations
