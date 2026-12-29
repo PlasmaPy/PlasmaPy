@@ -11,17 +11,11 @@ from plasmapy.formulary.relativity import RelativisticBody
 from plasmapy.particles.atomic import stopping_power
 from plasmapy.particles.particle_class import Particle
 from plasmapy.utils import exceptions
-from plasmapy.utils.data.downloader import _api_connection_established
 from plasmapy.utils.exceptions import CouplingWarning, PhysicsWarning
 from tests._helpers import assert_can_handle_nparray
 
-check_database_connection = pytest.mark.skipif(
-    not _api_connection_established(),
-    reason="failed to connect to data repository",
-)
 
-
-@check_database_connection
+@pytest.mark.usefixtures("require_data_repository")
 @pytest.mark.parametrize(
     (
         "material",
