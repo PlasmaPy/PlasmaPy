@@ -8,14 +8,29 @@ import functools
 import inspect
 import warnings
 from collections.abc import Callable, Iterable
-from typing import Any, overload
+from typing import Any, TypedDict, overload
 
 import astropy.units as u
 
-from plasmapy.utils.decorators.checks import CheckUnits, CheckValues
+from plasmapy.utils.decorators.checks import CheckUnits, CheckValues, _Units
 from plasmapy.utils.decorators.helpers import preserve_signature
 
-type _ValidationSpec = u.UnitBase | list[u.UnitBase | str | None] | dict[str, Any]
+
+class _ValidationDict(TypedDict, total=False):
+    """Validations for an argument or return value of a decorated function."""
+
+    units: _Units | None
+    equivalencies: u.Equivalency | list[Any] | None
+    pass_equivalent_units: bool
+    can_be_negative: bool
+    can_be_complex: bool
+    can_be_inf: bool
+    can_be_nan: bool
+    none_shall_pass: bool
+    can_be_zero: bool
+
+
+type _ValidationSpec = _Units | _ValidationDict
 
 
 class ValidateQuantities(CheckUnits, CheckValues):

@@ -4,7 +4,7 @@ when possible).
 """
 
 import inspect
-from typing import assert_type
+from typing import Any, assert_type
 from unittest import mock
 
 import astropy.units as u
@@ -14,6 +14,7 @@ from astropy.tests.helper import assert_quantity_allclose
 from plasmapy.utils.decorators.checks import CheckUnits, CheckValues
 from plasmapy.utils.decorators.validators import (
     ValidateQuantities,
+    _ValidationDict,
     validate_class_attributes,
     validate_quantities,
 )
@@ -41,6 +42,10 @@ class TestValidateQuantities:
     def test_inheritance(self) -> None:
         assert issubclass(ValidateQuantities, CheckUnits)
         assert issubclass(ValidateQuantities, CheckValues)
+
+    def test_validation_dict_keys(self) -> None:
+        """Test that the annotated validation options match the actual options."""
+        assert _ValidationDict.__annotations__.keys() == self.check_defaults.keys()
 
     def test_vq_method__get_validations(self) -> None:
         # method must exist
@@ -446,7 +451,7 @@ class TestValidateQuantities:
         default_validations["equivalencies"] = [
             default_validations.pop("equivalencies"),
         ]
-        validations = {
+        validations: dict[str, Any] = {
             "x": {**default_validations, "units": [u.cm]},
             "validations_on_return": {**default_validations, "units": [u.cm]},
         }

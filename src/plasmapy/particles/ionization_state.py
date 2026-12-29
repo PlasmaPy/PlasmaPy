@@ -251,9 +251,9 @@ class IonizationState:
 
     @particle_input(require="element")
     @validate_quantities(
-        T_e={"unit": u.Quantity[u.K], "equivalencies": u.temperature_energy()},
+        T_e={"units": u.K, "equivalencies": u.temperature_energy()},
         T_i={
-            "unit": u.Quantity[u.K],
+            "units": u.K,
             "equivalencies": u.temperature_energy(),
             "none_shall_pass": True,
         },

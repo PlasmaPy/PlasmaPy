@@ -15,6 +15,7 @@ import collections
 import functools
 import inspect
 import warnings
+from collections.abc import Mapping
 from functools import reduce
 from operator import add
 from typing import Any, ClassVar
@@ -29,6 +30,8 @@ from plasmapy.utils.exceptions import (
     RelativityError,
     RelativityWarning,
 )
+
+type _Units = u.UnitBase | list[u.UnitBase | str | None]
 
 
 class CheckBase:
@@ -474,11 +477,8 @@ class CheckUnits(CheckBase):
 
     def __init__(
         self,
-        checks_on_return: u.UnitBase
-        | list[u.UnitBase | str | None]
-        | dict[str, Any]
-        | None = None,
-        **checks: u.UnitBase | list[u.UnitBase | str | None] | dict[str, Any],
+        checks_on_return: _Units | Mapping[str, Any] | None = None,
+        **checks: _Units | Mapping[str, Any],
     ) -> None:
         super().__init__(checks_on_return=checks_on_return, **checks)
 
