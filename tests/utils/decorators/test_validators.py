@@ -8,6 +8,7 @@ from unittest import mock
 
 import astropy.units as u
 import pytest
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.utils.decorators.checks import CheckUnits, CheckValues
 from plasmapy.utils.decorators.validators import (
@@ -678,3 +679,73 @@ def test_validate_quantities_return_type_annotation() -> None:
 
     assert u.isclose(actual, expected)
     assert actual.unit == expected.unit
+
+
+def test_validate_quantities_variadic_arguments() -> None:
+    """
+    Test that |validate_quantities| passes ``*args`` and ``**kwargs`` to
+    the decorated function unchanged.
+    """
+
+    @validate_quantities
+    def f(x: u.Quantity[u.m], *args, y: u.Quantity[u.s], **kwargs):  # noqa: ANN002, ANN003, ANN202
+        return x, args, y, kwargs
+
+    x, args, y, kwargs = f(300 * u.cm, 7, "a", y=2 * u.min, b=4)
+
+    assert_quantity_allclose(x, 3 * u.m)
+    assert x.unit == u.m
+    assert args == (7, "a")
+    assert_quantity_allclose(y, 120 * u.s)
+    assert y.unit == u.s
+    assert kwargs == {"b": 4}
+
+
+def test_validate_quantities_variadic_arguments_omitted() -> None:
+    """
+    Test that |validate_quantities| does not add arguments when none are
+    provided for ``*args`` and ``**kwargs``.
+    """
+
+    @validate_quantities
+    def f(x: u.Quantity[u.m], *args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+        return x, args, kwargs
+
+    x, args, kwargs = f(300 * u.cm)
+
+    assert_quantity_allclose(x, 3 * u.m)
+    assert args == ()
+    assert kwargs == {}
+
+
+def test_validate_quantities_positional_only_argument() -> None:
+    """Test that |validate_quantities| works with positional-only parameters."""
+
+    @validate_quantities
+    def f(x: u.Quantity[u.m], /, y: u.Quantity[u.s]) -> u.Quantity[u.m / u.s]:
+        return x / y
+
+    actual = f(300 * u.cm, y=2 * u.s)
+
+    assert_quantity_allclose(actual, 1.5 * u.m / u.s)
+    assert actual.unit == u.m / u.s
+
+
+def test_validate_quantities_method_with_variadic_arguments() -> None:
+    """
+    Test that |validate_quantities| passes ``self``, ``*args``, and
+    ``**kwargs`` to a decorated method.
+    """
+
+    class C:
+        @validate_quantities
+        def f(self, x: u.Quantity[u.m], *args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+            return self, x, args, kwargs
+
+    instance = C()
+    self_, x, args, kwargs = instance.f(300 * u.cm, 7, b=4)
+
+    assert self_ is instance
+    assert_quantity_allclose(x, 3 * u.m)
+    assert args == (7,)
+    assert kwargs == {"b": 4}
