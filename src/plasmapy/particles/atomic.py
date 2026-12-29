@@ -25,6 +25,7 @@ __all__ = [
 __lazy_modules__ = ["h5py", "scipy.interpolate"]
 
 from collections.abc import Callable
+from importlib.resources import as_file, files
 from numbers import Integral
 from typing import Any, Literal
 
@@ -44,7 +45,6 @@ from plasmapy.particles.exceptions import (
 from plasmapy.particles.particle_class import Particle, ParticleLike
 from plasmapy.particles.particle_collections import ParticleList
 from plasmapy.particles.symbols import atomic_symbol
-from plasmapy.utils.data.downloader import Downloader
 from plasmapy.utils.decorators import validate_quantities
 
 __all__.sort()
@@ -1157,11 +1157,13 @@ def stopping_power(
     Valid materials can be found on the NIST STAR website. The default energies
     are taken from the data points in the STAR database.
     """
-    # TODO: figure out a better way of handling the Downloader() here  # noqa: FIX002
-    nist_data_path = Downloader().get_file("NIST_STAR.hdf5")
+    nist_data_file = files("plasmapy.particles.data").joinpath("NIST_STAR.hdf5")
 
     # Validate particle input. Currently, the only supported particles are protons and electrons.
-    with h5py.File(nist_data_path, "r") as nist_data:
+    with (
+        as_file(nist_data_file) as nist_data_path,
+        h5py.File(nist_data_path, "r") as nist_data,
+    ):
         if incident_particle == Particle("He-4"):
             group_name = "helium_ions"
         elif incident_particle == Particle("e-"):
