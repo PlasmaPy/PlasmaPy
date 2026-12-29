@@ -87,6 +87,8 @@ class ValidateQuantities(CheckUnits, CheckValues):
       mentioned options, then they all must be consistent with each other.
     * If units are not specified in ``validations``, then the decorator will attempt
       to identify desired units by examining the function annotations.
+    * The validations are determined when the decorated function is first called.
+      Changing them after that has no effect.
 
     Examples
     --------
