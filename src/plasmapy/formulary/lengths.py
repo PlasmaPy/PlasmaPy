@@ -305,7 +305,7 @@ def gyroradius(
         lorentzfactor[~isfinite_lorentzfactor] = RelativisticBody(
             particle,
             V=Vperp,
-        ).lorentz_factor[~isfinite_lorentzfactor]
+        ).lorentz_factor[~isfinite_lorentzfactor]  # ty:ignore[not-subscriptable]
     else:
         lorentzfactor = 1.0
 

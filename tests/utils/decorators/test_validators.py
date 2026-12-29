@@ -4,6 +4,7 @@ when possible).
 """
 
 import inspect
+from typing import assert_type
 from unittest import mock
 
 import astropy.units as u
@@ -207,7 +208,7 @@ class TestValidateQuantities:
                 return_value={},
             ) as mock_cv_get,
         ):
-            vq = ValidateQuantities(x=u.cm)  # ty:ignore[invalid-argument-type]
+            vq = ValidateQuantities(x=u.cm)
             vq.f = self.foo
             sig = inspect.signature(self.foo)
             bound_args = sig.bind(5)
@@ -468,7 +469,7 @@ class TestValidateQuantities:
 
         # validation 'checks_on_return' not allowed
         with pytest.raises(TypeError):
-            ValidateQuantities(checks_on_return=u.cm)  # ty:ignore[invalid-argument-type]
+            ValidateQuantities(checks_on_return=u.cm)
 
         # test on class method
         class Foo:
@@ -749,3 +750,30 @@ def test_validate_quantities_method_with_variadic_arguments() -> None:
     assert_quantity_allclose(x, 3 * u.m)
     assert args == (7,)
     assert kwargs == {"b": 4}
+
+
+def test_validate_quantities_static_types() -> None:
+    """
+    Test that static type checkers can find the return types of functions
+    and methods decorated with |validate_quantities|.
+
+    The calls to `~typing.assert_type` are checked by ty, and have no
+    effect when the test is run.
+    """
+
+    @validate_quantities
+    def without_arguments(x: u.Quantity[u.m], n: int = 2) -> int:  # noqa: ARG001
+        return n
+
+    @validate_quantities(x={"can_be_negative": False})
+    def with_arguments(x: u.Quantity[u.m], name: str) -> str:  # noqa: ARG001
+        return name
+
+    class C:
+        @validate_quantities
+        def method(self, x: u.Quantity[u.m], n: int) -> list[int]:  # noqa: ARG002
+            return [n]
+
+    assert assert_type(without_arguments(3 * u.m), int) == 2
+    assert assert_type(with_arguments(3 * u.m, name="a"), str) == "a"
+    assert assert_type(C().method(3 * u.m, 5), list[int]) == [5]

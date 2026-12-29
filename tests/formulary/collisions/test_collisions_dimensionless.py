@@ -121,7 +121,12 @@ class Test_coupling_parameter:
     def test_kwarg_method_error(self) -> None:
         """Testing kwarg `method` fails is not 'classical' or 'quantum'"""
         with pytest.raises(ValueError):
-            coupling_parameter(self.T, self.n_e, self.particles, method="not a method")
+            coupling_parameter(
+                self.T,
+                self.n_e,
+                self.particles,
+                method="not a method",  # ty:ignore[invalid-argument-type]
+            )
 
 
 class Test_Knudsen_number:

@@ -441,7 +441,7 @@ class RelativisticBody:
 
     @property
     @validate_quantities
-    def lorentz_factor(self) -> float:
+    def lorentz_factor(self) -> float | NDArray[np.floating]:
         r"""
         The Lorentz factor of the body.
 
@@ -451,7 +451,7 @@ class RelativisticBody:
 
         Returns
         -------
-        float
+        `float` or `~numpy.ndarray`
         """
         return Lorentz_factor(self.velocity)
 

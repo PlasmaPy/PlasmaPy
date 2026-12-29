@@ -474,8 +474,11 @@ class CheckUnits(CheckBase):
 
     def __init__(
         self,
-        checks_on_return: u.Unit | list[u.Unit] | dict[str, Any] = None,  # ty:ignore[invalid-parameter-default]
-        **checks: u.Unit | list[u.Unit] | dict[str, Any],
+        checks_on_return: u.UnitBase
+        | list[u.UnitBase | str | None]
+        | dict[str, Any]
+        | None = None,
+        **checks: u.UnitBase | list[u.UnitBase | str | None] | dict[str, Any],
     ) -> None:
         super().__init__(checks_on_return=checks_on_return, **checks)
 
