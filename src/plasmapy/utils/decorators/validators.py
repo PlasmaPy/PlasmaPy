@@ -409,12 +409,14 @@ class ValidateQuantities(CheckUnits, CheckValues):
         return self._validations
 
 
+# Used without arguments: @validate_quantities
 @overload
 def validate_quantities[**P, R](
     func: Callable[P, R],
     validations_on_return: _ValidationSpec | None = None,
     **validations: _ValidationSpec,
 ) -> Callable[P, R]: ...
+# Used with arguments: @validate_quantities(...)
 @overload
 def validate_quantities(
     func: None = None,
