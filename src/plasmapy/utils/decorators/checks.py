@@ -847,18 +847,22 @@ class CheckUnits(CheckBase):
         # initialize ValueError message
         valueerror_msg = f"{err_msg} can not contain"
 
-        # initialize TypeError message
-        typeerror_msg = f"{err_msg} should be an astropy Quantity with "
-        if len(arg_checks["units"]) == 1:
-            typeerror_msg += f"the following unit: {arg_checks['units'][0]}"
-        else:
-            typeerror_msg += "one of the following units: "
-            for unit in arg_checks["units"]:
-                typeerror_msg += str(unit)
-                if unit != arg_checks["units"][-1]:
-                    typeerror_msg += ", "
-        if arg_checks["none_shall_pass"]:
-            typeerror_msg += "or None "
+        # Formatting units is slow, so create the TypeError message only if
+        # it is needed.
+        def get_typeerror_msg() -> str:
+            allowed_units = arg_checks["units"]
+            msg = f"{err_msg} should be an astropy Quantity with "
+            if len(allowed_units) == 1:
+                msg += f"the following unit: {allowed_units[0]}"
+            else:
+                msg += "one of the following units: "
+                for allowed_unit in allowed_units:
+                    msg += str(allowed_unit)
+                    if allowed_unit != allowed_units[-1]:
+                        msg += ", "
+            if arg_checks["none_shall_pass"]:
+                msg += " or None"
+            return msg
 
         # pass Nones if allowed
         if arg is None:
@@ -893,7 +897,7 @@ class CheckUnits(CheckBase):
         if nacceptable == 0:
             # NO equivalent units
             arg = None
-            err = u.UnitTypeError(typeerror_msg)
+            err = u.UnitTypeError(get_typeerror_msg())
         else:
             # is there an exact match?
             units_arr = np.array(arg_checks["units"])
@@ -908,11 +912,11 @@ class CheckUnits(CheckBase):
                 unit = units_arr[in_acceptable_units][0]
                 equiv = arg_checks["equivalencies"]
                 if not arg_checks["pass_equivalent_units"]:
-                    err = u.UnitTypeError(typeerror_msg)
+                    err = u.UnitTypeError(get_typeerror_msg())
             elif not arg_checks["pass_equivalent_units"]:
                 # there is a match to more than 1 equivalent units
                 arg = None
-                err = u.UnitTypeError(typeerror_msg)
+                err = u.UnitTypeError(get_typeerror_msg())
         return arg, unit, equiv, err
 
     @staticmethod

@@ -232,6 +232,10 @@ def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
             gamma_i=gamma_i,
         )
 
+    # thermal speeds for electrons and ions in plasma
+    v_Te = speed.thermal_speed(T=T_e, particle="e-").value
+    v_Ti = speed.thermal_speed(T=T_i, particle=ion).value
+
     # parameters kz
     omega = {}
     for θ in theta:  # vectorize this?
@@ -243,10 +247,6 @@ def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
         F = ((kx * c_s) / omega_ci) ** 2
 
         omega[θ] = (np.sqrt(A.value * (1 + F.value))) * u.rad / u.s
-
-        # thermal speeds for electrons and ions in plasma
-        v_Te = speed.thermal_speed(T=T_e, particle="e-").value
-        v_Ti = speed.thermal_speed(T=T_i, particle=ion).value
 
         # Maximum value of omega
         w_max = np.max(omega[θ])
