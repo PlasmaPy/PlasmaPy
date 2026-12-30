@@ -149,7 +149,9 @@ class TestBoschHaleReactivity:
     @pytest.mark.parametrize(
         ("ion_temp", "reaction", "expected_cm3_per_s"), _TABLE_VIII_PARAMS
     )
-    def test_reproduces_table_viii(self, ion_temp, reaction, expected_cm3_per_s) -> None:
+    def test_reproduces_table_viii(
+        self, ion_temp, reaction, expected_cm3_per_s
+    ) -> None:
         """Every verified cell of Table VIII is reproduced to its precision."""
         sv = fusion.fusion_reactivity(ion_temp, reaction)
         assert_quantity_allclose(

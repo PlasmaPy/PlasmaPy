@@ -1395,7 +1395,7 @@ def test_check_variadic_arguments(decorator) -> None:
     """
 
     @decorator
-    def f(x, *args, y: int=2, **kwargs):
+    def f(x, *args, y: int = 2, **kwargs):
         return x, args, y, kwargs
 
     x = 3 * u.m
