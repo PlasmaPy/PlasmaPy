@@ -27,8 +27,9 @@ The tests can be run with the following options:
 * "lowest-direct" : run all tests with lowest versions of direct dependencies
 * "lowest-direct-skipslow" : run the same tests as "skipslow" with lowest versions of direct dependencies
 
-Doctests are run only for the most recent versions of Python and
-PlasmaPy dependencies, and not when code coverage checks are performed.
+Doctests are run separately from other tests, in the ``doctests``
+session, and only for the most recent versions of Python and
+PlasmaPy dependencies.
 Some of the checks require the most recent supported version of Python
 to be installed.
 
@@ -295,15 +296,6 @@ def tests(session: nox.Session, test_specifier: nox._parametrize.Param) -> None:
     if test_specifier in {"lowest-direct", "lowest-direct-skipslow"}:
         options += REPORT_WARNINGS_ONCE
 
-    # Doctests are only run with the most recent versions of Python and
-    # other dependencies because there may be subtle differences in the
-    # output between different versions of Python, NumPy, and Astropy.
-    if session.python == MAXPYTHON and test_specifier in {
-        "run all tests",
-        "skip slow tests",
-    }:
-        options += WITH_DOCTESTS
-
     if gh_token := os.getenv("GH_TOKEN"):
         session.env["GH_TOKEN"] = gh_token
 
@@ -329,6 +321,29 @@ def tests(session: nox.Session, test_specifier: nox._parametrize.Param) -> None:
             )
 
     session.run("pytest", *options, *session.posargs)
+
+
+@nox_uv.session(python=MAXPYTHON, uv_groups=["test"])
+def doctests(session: nox.Session) -> None:
+    """
+    Run doctests separately from other tests.
+
+    Doctests are only run with the most recent versions of Python and
+    other dependencies because there may be subtle differences in the
+    output between different versions of Python, NumPy, and Astropy.
+    """
+    if gh_token := os.getenv("GH_TOKEN"):
+        session.env["GH_TOKEN"] = gh_token
+
+    # Include the test helpers, whose docstrings contain doctests
+    # that were previously collected along with the other tests.
+    session.run(
+        "pytest",
+        *WITH_DOCTESTS,
+        "src/plasmapy",
+        "tests/_helpers/pytest_helpers.py",
+        *session.posargs,
+    )
 
 
 @nox_uv.session(python=MAXPYTHON, uv_groups=["test"])
