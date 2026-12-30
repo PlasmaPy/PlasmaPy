@@ -110,30 +110,31 @@ test_names = tests.keys()
 
 @pytest.mark.slow
 class TestIonizationStateCollection:
-    @classmethod
-    def setup_class(cls) -> None:
-        cls.instances = {}
+    @pytest.fixture
+    def instance(self, test_name: str) -> IonizationStateCollection:
+        """Create a new instance for each test, since tests may change it."""
+        return IonizationStateCollection(**tests[test_name])
 
     @pytest.mark.parametrize("test_name", test_names)
     def test_instantiation(self, test_name: str) -> None:
         try:
-            self.instances[test_name] = IonizationStateCollection(**tests[test_name])
+            IonizationStateCollection(**tests[test_name])
         except Exception:  # noqa: BLE001
             pytest.fail(
                 f"Cannot create IonizationStateCollection instance for test='{test_name}'",
             )
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_no_exceptions_from_str(self, test_name: str) -> None:
-        self.instances[test_name].__str__()
+    def test_no_exceptions_from_str(self, instance: IonizationStateCollection) -> None:
+        instance.__str__()
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_no_exceptions_from_repr(self, test_name: str) -> None:
-        self.instances[test_name].__repr__()
+    def test_no_exceptions_from_repr(self, instance: IonizationStateCollection) -> None:
+        instance.__repr__()
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_no_exceptions_from_info(self, test_name: str) -> None:
-        self.instances[test_name].summarize()
+    def test_no_exceptions_from_info(self, instance: IonizationStateCollection) -> None:
+        instance.summarize()
 
     @pytest.mark.parametrize("test_name", test_names)
     def test_simple_equality(self, test_name: str) -> None:
@@ -155,11 +156,13 @@ class TestIonizationStateCollection:
             if isinstance(tests[test_name]["inputs"], dict)
         ],
     )
-    def test_that_particles_were_set_correctly(self, test_name: str) -> None:
+    def test_that_particles_were_set_correctly(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
         input_particles = tests[test_name]["inputs"].keys()
         particles = [Particle(input_particle) for input_particle in input_particles]
         expected_particles = {p.symbol for p in particles}
-        actual_particles = set(self.instances[test_name].ionic_fractions)
+        actual_particles = set(instance.ionic_fractions)
 
         assert actual_particles == expected_particles, (
             f"For test='{test_name}', the following should be equal:\n"
@@ -168,13 +171,15 @@ class TestIonizationStateCollection:
         )
 
     @pytest.mark.parametrize("test_name", has_attribute("abundances", tests))
-    def test_that_abundances_kwarg_sets_abundances(self, test_name: str) -> None:
+    def test_that_abundances_kwarg_sets_abundances(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
         try:
-            actual_abundances = self.instances[test_name].abundances
+            actual_abundances = instance.abundances
         except Exception:  # noqa: BLE001
             pytest.fail("Unable to access abundances.")
 
-        elements = set(self.instances[test_name].base_particles)
+        elements = set(instance.base_particles)
         elements_from_abundances = set(actual_abundances.keys())
 
         if not elements.issubset(elements_from_abundances):
@@ -186,8 +191,10 @@ class TestIonizationStateCollection:
             )
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_that_elements_and_isotopes_are_sorted(self, test_name: str) -> None:
-        elements = self.instances[test_name].base_particles
+    def test_that_elements_and_isotopes_are_sorted(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
+        elements = instance.base_particles
         before_sorting = []
         for element in elements:
             atomic_numb = atomic_number(element)
@@ -206,10 +213,12 @@ class TestIonizationStateCollection:
         )
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_that_ionic_fractions_are_set_correctly(self, test_name: str):
+    def test_that_ionic_fractions_are_set_correctly(
+        self, test_name: str, instance: IonizationStateCollection
+    ):
         errmsg = ""
 
-        elements_actual = self.instances[test_name].base_particles
+        elements_actual = instance.base_particles
         inputs = tests[test_name]["inputs"]
 
         if isinstance(inputs, dict):
@@ -226,7 +235,7 @@ class TestIonizationStateCollection:
                 if isinstance(expected, u.Quantity):
                     expected = np.array(expected.value / np.sum(expected.value))
 
-                actual = self.instances[test_name].ionic_fractions[element]
+                actual = instance.ionic_fractions[element]
 
                 if not np.allclose(actual, expected):
                     errmsg += (
@@ -243,18 +252,16 @@ class TestIonizationStateCollection:
         else:
             elements_expected = {particle_symbol(element) for element in inputs}
 
-            assert set(self.instances[test_name].base_particles) == elements_expected
+            assert set(instance.base_particles) == elements_expected
 
             for element in elements_expected:
-                assert all(np.isnan(self.instances[test_name].ionic_fractions[element]))
+                assert all(np.isnan(instance.ionic_fractions[element]))
         if errmsg:
             pytest.fail(errmsg)
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_getitem_element(self, test_name: str):
+    def test_getitem_element(self, test_name: str, instance: IonizationStateCollection):
         """Test that __get_item__ returns an IonizationState instance"""
-        instance = self.instances[test_name]
-
         for key in instance.base_particles:
             try:
                 expected = instance.ionic_fractions[key]
@@ -288,8 +295,9 @@ class TestIonizationStateCollection:
                 )
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_getitem_element_intcharge(self, test_name: str) -> None:
-        instance = self.instances[test_name]
+    def test_getitem_element_intcharge(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
         for particle in instance.base_particles:
             for int_charge in range(atomic_number(particle) + 1):
                 actual = instance[particle, int_charge].ionic_fraction
@@ -310,8 +318,9 @@ class TestIonizationStateCollection:
             if isinstance(tests[test_name]["inputs"], dict)
         ],
     )
-    def test_normalization(self, test_name: str) -> None:
-        instance = self.instances[test_name]
+    def test_normalization(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
         instance.normalize()
         not_normalized_elements = []
         for element in instance.base_particles:
