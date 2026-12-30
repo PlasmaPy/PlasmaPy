@@ -765,8 +765,10 @@ Tests decorated with :py:`@pytest.mark.network` are run by the ``all``,
 ``lowest-direct``, and ``network`` variations of the ``tests`` session,
 such as ``tests-3.14(all)``. These tests are not run in the standard
 continuous integration checks for pull requests, but are included in the
-weekly comprehensive tests. If you change code that accesses the
-network, run these tests with:
+weekly comprehensive tests. They are also run for pull requests that
+change the files listed in :file:`.github/workflows/ci-network.yml`. If
+you add a test with this marker, add any relevant files to that list.
+To run these tests locally, use:
 
 .. code-block:: bash
 

@@ -1,0 +1,55 @@
+# Run tests that need an internet connection when a pull request changes
+# files that are relevant to those tests.
+#
+# These tests are marked with `@pytest.mark.network`. They are skipped by
+# the checks in ci.yml, and are included in ci-comprehensive.yml.
+#
+# Do not make this a required check. Because of the path filter, it would
+# stay pending for pull requests that do not change any of these files.
+
+name: network tests
+
+on:
+  pull_request:
+    paths:
+    - .github/workflows/ci-network.yml
+    - conftest.py
+    - src/plasmapy/utils/data/__init__.py
+    - src/plasmapy/utils/data/downloader.py
+    - tests/conftest.py
+    - tests/test_network_marker.py
+    - tests/utils/data/test_downloader.py
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+
+  network:
+    name: Tests that need an internet connection, Python 3.14, Ubuntu
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+
+    - name: Checkout code
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: '3.14'
+        enable-cache: true
+        cache-suffix: network-3.14-${{ runner.os }}
+
+    - name: Run Nox session tests-3.14(network)
+      run: uvx nox --session 'tests-3.14(network)'
