@@ -18,9 +18,7 @@ def _get_submodules(package: ModuleType) -> list[ModuleType]:
     ]
 
 
-@pytest.mark.parametrize(
-    "package", [plasmapy.formulary, plasmapy.formulary.collisions]
-)
+@pytest.mark.parametrize("package", [plasmapy.formulary, plasmapy.formulary.collisions])
 def test_all_matches_submodules(package: ModuleType) -> None:
     """
     Test that ``__all__`` contains each public name in the submodules.
@@ -33,9 +31,7 @@ def test_all_matches_submodules(package: ModuleType) -> None:
     assert sorted(package.__all__) == sorted(expected)
 
 
-@pytest.mark.parametrize(
-    "package", [plasmapy.formulary, plasmapy.formulary.collisions]
-)
+@pytest.mark.parametrize("package", [plasmapy.formulary, plasmapy.formulary.collisions])
 def test_names_are_same_objects_as_in_submodules(package: ModuleType) -> None:
     """
     Test that each name refers to the object in its submodule, which

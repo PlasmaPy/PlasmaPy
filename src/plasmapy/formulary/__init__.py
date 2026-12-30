@@ -6,6 +6,9 @@ Many of these formulas come from the NRL Plasma Formulary
 """
 
 __all__ = [
+    "DB_",
+    "E0_",
+    "I_",
     "Alfven_speed",
     "Bethe_stopping",
     "Bethe_stopping_lite",
@@ -15,10 +18,8 @@ __all__ = [
     "ClassicalTransport",
     "Coulomb_cross_section",
     "Coulomb_logarithm",
-    "DB_",
     "Debye_length",
     "Debye_number",
-    "E0_",
     "Ef_",
     "ExB_drift",
     "Fermi_energy",
@@ -30,7 +31,6 @@ __all__ = [
     "Gaussian_spot_size_FWHM",
     "GeneralWire",
     "Hall_parameter",
-    "I_",
     "InfiniteStraightWire",
     "Knudsen_number",
     "Lorentz_factor",
@@ -286,11 +286,11 @@ from plasmapy.formulary.ionization import (
 )
 from plasmapy.formulary.laser import (
     E0_,
-    Gaussian_Rayleigh_length,
+    I_,
     Gaussian_beam_waist_radius,
     Gaussian_power,
+    Gaussian_Rayleigh_length,
     Gaussian_spot_size_FWHM,
-    I_,
     a0_,
     electric_field_amplitude,
     em_angular_frequency,
@@ -323,8 +323,8 @@ from plasmapy.formulary.mathematics import (
     rot_a_to_b,
 )
 from plasmapy.formulary.misc import (
-    Bohm_diffusion,
     DB_,
+    Bohm_diffusion,
     magnetic_energy_density,
     magnetic_pressure,
     pmag_,
@@ -359,7 +359,6 @@ from plasmapy.formulary.speeds import (
     kappa_thermal_speed,
     thermal_speed,
     thermal_speed_coefficients,
-    thermal_speed_lite,
     thermal_speed_lite,
     va_,
     vth_,
