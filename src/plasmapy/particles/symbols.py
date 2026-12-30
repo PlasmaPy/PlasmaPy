@@ -1,4 +1,4 @@
-"""Provides string representations of particles."""
+"""String representations of particles."""
 
 __all__ = [
     "atomic_symbol",
