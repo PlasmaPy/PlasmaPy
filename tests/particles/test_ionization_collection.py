@@ -483,8 +483,7 @@ class TestIonizationStateCollectionAttributes:
 
     @pytest.mark.parametrize("uninitialized_attribute", ["T_e", "n0", "n_e"])
     def test_attribute_defaults_to_nan(self, uninitialized_attribute) -> None:
-        command = f"self.instance.{uninitialized_attribute}"
-        default_value = eval(command)  # noqa: S307
+        default_value = getattr(self.instance, uninitialized_attribute)
         assert np.isnan(default_value), (
             f"{uninitialized_attribute} does not default to nan but "
             f"instead defaults to {default_value}."
@@ -500,8 +499,7 @@ class TestIonizationStateCollectionAttributes:
         ["number_densities", "ionic_fractions"],
     )
     def test_attribute_defaults_to_dict_of_nans(self, uninitialized_attribute) -> None:
-        command = f"self.instance.{uninitialized_attribute}"
-        default_value = eval(command)  # noqa: S307
+        default_value = getattr(self.instance, uninitialized_attribute)
         assert list(default_value.keys()) == self.elements, (
             "Incorrect base particle keys."
         )
@@ -518,8 +516,7 @@ class TestIonizationStateCollectionAttributes:
         ["abundances", "log_abundances"],
     )
     def test_abundances_default_to_nans(self, uninitialized_attribute) -> None:
-        command = f"self.instance.{uninitialized_attribute}"
-        default_value = eval(command)  # noqa: S307
+        default_value = getattr(self.instance, uninitialized_attribute)
         for element in self.elements:
             assert isinstance(default_value[element], Real)
             assert np.isnan(default_value[element])
@@ -527,10 +524,10 @@ class TestIonizationStateCollectionAttributes:
     @pytest.mark.parametrize(
         ("attribute", "invalid_value", "expected_exception"),
         [
-            ("T_e", "5 * u.m", u.UnitsError),
-            ("T_e", "-1 * u.K", ParticleError),
-            ("n0", "5 * u.m", u.UnitsError),
-            ("n0", "-1 * u.m ** -3", ParticleError),
+            ("T_e", 5 * u.m, u.UnitsError),
+            ("T_e", -1 * u.K, ParticleError),
+            ("n0", 5 * u.m, u.UnitsError),
+            ("n0", -1 * u.m**-3, ParticleError),
             (
                 "ionic_fractions",
                 {"H": [0.3, 0.7], "He": [-0.1, 0.4, 0.7]},
@@ -555,12 +552,8 @@ class TestIonizationStateCollectionAttributes:
         invalid_value,
         expected_exception,
     ) -> None:
-        command = f"self.instance.{attribute} = {invalid_value}"
-        errmsg = f"No {expected_exception} was raised for command\n\n: {command}"
-
         with pytest.raises(expected_exception):
-            exec(command)  # noqa: S102
-            pytest.fail(errmsg)
+            setattr(self.instance, attribute, invalid_value)
 
     def test_setting_ionic_fractions_for_single_element(self) -> None:
         """
