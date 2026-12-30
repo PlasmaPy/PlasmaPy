@@ -117,7 +117,7 @@ def run_main(monkeypatch, tmp_path):
         labels=(),
         author: str = "user",
         renamed_from=None,
-    ):
+    ) -> list[tuple[str, ...]]:
         calls = []
 
         def call_github_api(*args: str) -> str:
