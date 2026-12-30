@@ -5,6 +5,8 @@ import socket
 import pytest
 import requests
 
+from tests import conftest
+
 
 @pytest.fixture(scope="module")
 def error_during_module_setup() -> str:
@@ -31,3 +33,28 @@ def test_network_is_blocked_during_fixture_setup(
 def test_network_is_available_with_marker() -> None:
     """Test that the ``network`` marker allows a test to use the network."""
     assert socket.getaddrinfo("api.github.com", 443)
+
+
+@pytest.mark.parametrize(
+    ("github_actions", "outcome"),
+    [("true", pytest.fail.Exception), (None, pytest.skip.Exception)],
+)
+def test_network_test_without_connection(
+    github_actions: str | None,
+    outcome: type[BaseException],
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    Test that without a connection, a test with the ``network`` marker
+    fails in GitHub Actions and is skipped elsewhere.
+    """
+    monkeypatch.setattr(conftest, "_api_connection_established", lambda: False)
+    if github_actions is None:
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    else:
+        monkeypatch.setenv("GITHUB_ACTIONS", github_actions)
+
+    request.node.add_marker("network")
+    with pytest.raises(outcome, match="failed to connect"):
+        conftest.pytest_runtest_setup(request.node)

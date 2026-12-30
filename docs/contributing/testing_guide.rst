@@ -462,7 +462,8 @@ balanced with each other rather than absolute principles.
      Decorate tests with :py:`@pytest.mark.network` if they need an
      internet connection. Tests without this marker raise an exception if
      they attempt to use the network. Tests with this marker are skipped
-     if a connection to GitHub cannot be made.
+     if a connection to GitHub cannot be made, except that they fail in
+     GitHub Actions.
 
      .. code-block:: python
 
