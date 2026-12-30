@@ -68,7 +68,6 @@ alias_dictionaries = [case_sensitive_aliases, case_insensitive_aliases]
 @pytest.mark.parametrize("alias_dict", alias_dictionaries)
 def test_alias_dict_properties(alias_dict) -> None:
     """Test properties of the alias dictionaries."""
-
     for key in alias_dict:
         assert isinstance(key, str), (
             f"The following key should be a string, but isn't: {key}\n\n"
@@ -313,6 +312,10 @@ invalid_particles_table = [
     ("Rh XXXX", {}),
     ("Li -II", {}),
     ("B +IV", {}),
+    ("H-1-1", {}),
+    ("H-1-1+", {}),
+    ("H 1 I", {}),
+    ("Fe 2+ 3+", {}),
 ]
 
 
@@ -326,8 +329,41 @@ def test_parse_InvalidParticleErrors(arg, kwargs) -> None:
         pytest.fail(
             "An InvalidParticleError was expected to be raised by "
             f"{call_string(parse_and_check_atomic_input, arg, kwargs)}, "
-            f"but no exception was raised."
+            f"but no exception was raised.",
         )
+
+
+@pytest.mark.parametrize(
+    "invalid_string",
+    [
+        "H " + 1000 * "1" + "!",
+        "H" + 1000 * "+" + "!",
+        "H" + 1000 * "-1" + "!",
+        "H" + 1000 * " " + "!",
+        "H " + 1000 * "I" + "!",
+    ],
+    ids=["digits", "signs", "mass numbers", "spaces", "Roman numerals"],
+)
+def test_long_invalid_particle_strings(invalid_string: str) -> None:
+    """
+    Test that long invalid strings are rejected promptly.
+
+    If the regular expression used to parse particle strings is
+    vulnerable to catastrophic backtracking, then this test will hang.
+    """
+    with pytest.raises(InvalidParticleError):
+        Particle(invalid_string)
+
+
+@pytest.mark.parametrize(
+    "numeric_string",
+    ["²", 5000 * "1"],
+    ids=["superscript", "too many digits"],
+)
+def test_invalid_numeric_strings(numeric_string: str) -> None:
+    """Test numeric strings that cannot be converted to an integer."""
+    with pytest.raises(InvalidParticleError):
+        Particle(numeric_string)
 
 
 def test_parse_InvalidElementErrors(particle) -> None:
@@ -341,7 +377,7 @@ def test_parse_InvalidElementErrors(particle) -> None:
         pytest.fail(
             "An InvalidElementError was expected to be raised by "
             f"{call_string(parse_and_check_atomic_input, particle)}, "
-            f"but no exception was raised."
+            f"but no exception was raised.",
         )
 
 
@@ -359,14 +395,13 @@ atomic_warnings_table = [
 def test_parse_ParticleWarnings(arg, kwargs, num_warnings: int) -> None:
     r"""Tests that _parse_and_check_atomic_input issues a ParticleWarning
     under the required conditions."""
-
     with pytest.warns(ParticleWarning) as record:  # noqa: PT031
         parse_and_check_atomic_input(arg, **kwargs)
         if not record:
             pytest.fail(
                 f"No AtomicWarning was issued by "
                 f"{call_string(parse_and_check_atomic_input, arg, kwargs)} but the expected number "
-                f"of warnings was {num_warnings}"
+                f"of warnings was {num_warnings}",
             )
 
     assert len(record) == num_warnings, (

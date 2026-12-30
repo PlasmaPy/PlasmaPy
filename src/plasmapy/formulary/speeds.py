@@ -2,8 +2,8 @@
 
 __all__ = [
     "Alfven_speed",
-    "kappa_thermal_speed",
     "ion_sound_speed",
+    "kappa_thermal_speed",
     "thermal_speed",
     "thermal_speed_coefficients",
     "thermal_speed_lite",
@@ -13,7 +13,7 @@ __lite_funcs__ = ["thermal_speed_lite"]
 
 import warnings
 from numbers import Real
-from typing import Literal
+from typing import Literal, overload
 
 import astropy.units as u
 import numpy as np
@@ -155,18 +155,17 @@ def Alfven_speed(
     >>> Alfven_speed(B=B, density=n, ion="He", Z=1.8)
     <Quantity 21664.18... m / s>
     """
-
     if density.unit.physical_type == u.physical.mass_density and ion is not None:
         raise ValueError(
             "When calculating the Alfvén speed, an ion cannot be specified "
             "when the 'density' parameter is provided an argument with a "
-            "physical type of mass density."
+            "physical type of mass density.",
         )
 
     if density.unit.physical_type == u.physical.number_density and ion is None:
         raise ValueError(
             "When calculating the Alfvén speed, the ion must be specified "
-            "when 'density' has a physical type of number density."
+            "when 'density' has a physical type of number density.",
         )
 
     if density.unit.physical_type == u.physical.mass_density:
@@ -189,7 +188,7 @@ va_ = Alfven_speed
     k={"can_be_negative": False, "none_shall_pass": True},
 )
 @particle_input
-def ion_sound_speed(
+def ion_sound_speed(  # noqa: PLR0917
     T_e: u.Quantity[u.K],
     T_i: u.Quantity[u.K],
     ion: ParticleLike,
@@ -354,12 +353,12 @@ def ion_sound_speed(
         if not isinstance(gamma, Real):
             raise TypeError(
                 f"The adiabatic index gamma for {species} must be a positive "
-                f"number greater than one."
+                f"number greater than one.",
             )
         if gamma < 1:
             raise PhysicsError(
                 f"The adiabatic index for {species} must be a positive "
-                f"number greater than one."
+                f"number greater than one.",
             )
 
     # Assume non-dispersive limit if values for n_e (or k) are not specified
@@ -370,6 +369,7 @@ def ion_sound_speed(
             "ion_sound_speed. To prevent this, values must "
             "be specified for both n_e and k.",
             PhysicsWarning,
+            stacklevel=2,
         )
     elif n_e is not None and k is not None:
         lambda_D = lengths.Debye_length(T_e, n_e)
@@ -467,14 +467,24 @@ def thermal_speed_coefficients(method: str, ndim: int) -> float:
         coeff = _coefficients[(ndim, method)]
     except KeyError as ex:
         raise ValueError(
-            f"Value for (ndim, method) pair not valid, got '({ndim}, {method})'."
+            f"Value for (ndim, method) pair not valid, got '({ndim}, {method})'.",
         ) from ex
 
     return coeff
 
 
+@overload
+def thermal_speed_lite(T: float, mass: float, coeff: float) -> float: ...
+@overload
+def thermal_speed_lite(
+    T: np.ndarray, mass: float | np.ndarray, coeff: float
+) -> np.ndarray: ...
+@overload
+def thermal_speed_lite(T: float, mass: np.ndarray, coeff: float) -> np.ndarray: ...
 @preserve_signature
-def thermal_speed_lite(T: float, mass: float, coeff: float) -> float:
+def thermal_speed_lite(
+    T: float | np.ndarray, mass: float | np.ndarray, coeff: float
+) -> float | np.ndarray:
     r"""
     The :term:`lite-function` for
     `~plasmapy.formulary.speeds.thermal_speed`.  Performs the same
@@ -495,10 +505,10 @@ def thermal_speed_lite(T: float, mass: float, coeff: float) -> float:
 
     Parameters
     ----------
-    T : `float`
+    T : `float` or `~numpy.ndarray`
         The temperature of the particle distribution, in units of kelvin.
 
-    mass : `float`
+    mass : `float` or `~numpy.ndarray`
         Mass of the particle in kg.
 
     coeff : `float`
@@ -509,7 +519,7 @@ def thermal_speed_lite(T: float, mass: float, coeff: float) -> float:
 
     Returns
     -------
-    vth : `float`
+    vth : `float` or `~numpy.ndarray`
         Thermal speed of the Maxwellian distribution in units of m/s.
 
     Examples
@@ -685,7 +695,7 @@ def thermal_speed(
 
         - **NRL Formulary** ``method = "nrl"``
 
-          The NRL Plasma Formulary :cite:p:`nrlformulary`
+          The NRL Plasma Formulary :cite:p:`nrlformulary:2019`
           uses the square root of the Normal distribution's variance
           as the expression for thermal speed.
 
@@ -734,7 +744,7 @@ vth_ = thermal_speed
 
 @check_relativistic
 @validate_quantities(
-    T={"can_be_negative": False, "equivalencies": u.temperature_energy()}
+    T={"can_be_negative": False, "equivalencies": u.temperature_energy()},
 )
 @particle_input
 def kappa_thermal_speed(
@@ -833,7 +843,7 @@ def kappa_thermal_speed(
     if kappa <= 3 / 2:
         raise ValueError(
             f"Must have kappa > 3/2, instead of {kappa}, for "
-            "kappa distribution function to be valid."
+            "kappa distribution function to be valid.",
         )
     # different methods, as per https://en.wikipedia.org/wiki/Thermal_velocity
     vth = thermal_speed(T=T, particle=particle, method=method)

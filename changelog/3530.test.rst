@@ -1,0 +1,3 @@
+Reduced the time needed to collect tests by moving simulations that ran
+whenever ``test_synthetic_radiography.py`` and
+``test_particle_tracker.py`` were imported into |pytest| fixtures.

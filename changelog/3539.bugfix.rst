@@ -1,0 +1,2 @@
+Fixed a bug where `~plasmapy.utils.decorators.helpers.modify_docstring` raised an
+`AttributeError` when it decorated a function without a docstring.

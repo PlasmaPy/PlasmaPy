@@ -1,0 +1,6 @@
+Fixed `~plasmapy.utils.decorators.checks.check_units` and
+`~plasmapy.utils.decorators.checks.check_values` for functions with ``*args``,
+``**kwargs``, or positional-only parameters. Previously, arguments provided for
+``*args`` and ``**kwargs`` were nested inside of ``kwargs`` when passed to a
+function that accepts ``**kwargs``. Functions with only ``*args`` or with
+positional-only parameters raised a `TypeError`.

@@ -1,16 +1,24 @@
-# Define comprehensive continuous integration (CI) checks to be
-# performed periodically and on request.
+# Define thorough continuous integration checks that can be skipped for
+# most pull requests.
+#
+# The `all` and `lowest-direct` variations of the `tests` session include
+# tests marked with `@pytest.mark.network`, which ci.yml skips.
+#
+# The macOS jobs use Intel runners because jobs on arm64 runners, including
+# `macos-latest`, are often cancelled due to a shortage of those runners.
+# Switch back to `macos-latest` after the shortage has been resolved. See
+# https://github.com/actions/runner-images/issues/15291.
 
 name: comprehensive tests
 
 on:
-  schedule:
-  - cron: 37 7 * * 1
-  workflow_dispatch:
   pull_request:
     types: [labeled, opened, synchronize, reopened]
     branches:
     - main
+  schedule:
+  - cron: 53 11 * * 1  # run shortly after uv.lock update
+  workflow_dispatch:
 
 permissions: {}
 
@@ -22,10 +30,18 @@ jobs:
   weekly:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'run comprehensive tests')) ||
       (github.event_name == 'schedule' && github.repository == 'PlasmaPy/PlasmaPy' && github.ref == 'refs/heads/main')
+
+    # Cancel superseded jobs on pull requests, such as when several labels
+    # are added at once. This is set for the job instead of the workflow
+    # so that runs in which the job is skipped do not cancel other runs.
+    concurrency:
+      group: ${{ github.workflow }}-${{ matrix.name }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
     strategy:
       fail-fast: false
@@ -33,8 +49,14 @@ jobs:
       matrix:
         include:
 
-        - name: Tests, Python 3.14, doctests, macOS
-          os: macos-latest
+        - name: Tests, Python 3.15, doctests, Ubuntu
+          # Doctests are run only for most recent Python (see noxfile.py)
+          os: ubuntu-latest
+          python: '3.15'
+          nox_session: tests-3.15(all)
+
+        - name: Tests, Python 3.14, macOS
+          os: macos-15-intel
           python: '3.14'
           nox_session: tests-3.14(all)
 
@@ -54,7 +76,7 @@ jobs:
           nox_session: tests-3.14(lowest-direct)
 
         - name: Tests, Python 3.13, lowest direct dependencies, macOS
-          os: macos-latest
+          os: macos-15-intel
           python: '3.13'
           nox_session: tests-3.13(lowest-direct)
 
@@ -69,12 +91,12 @@ jobs:
           nox_session: build
 
         - name: Packaging, Python 3.12, macOS
-          os: macos-latest
+          os: macos-15-intel
           python: '3.12'
           nox_session: build
 
         - name: Import PlasmaPy, Python 3.14, macOS
-          os: macos-latest
+          os: macos-15-intel
           python: '3.14'
           nox_session: import
 
@@ -85,12 +107,12 @@ jobs:
 
         - name: Check MANIFEST.in
           os: ubuntu-latest
-          python: '3.14'
+          python: '3.15'
           nox_session: manifest
 
         - name: Lint
           os: ubuntu-latest
-          python: '3.14'
+          python: '3.15'
           nox_session: lint
 
         - name: Documentation, Python 3.14, Windows
@@ -101,13 +123,13 @@ jobs:
     steps:
 
     - name: Checkout code
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
 
     - name: Install graphviz and pandoc for doc builds
       if: ${{ contains(matrix.nox_session, 'docs') }}
-      uses: mamba-org/setup-micromamba@v2
+      uses: mamba-org/setup-micromamba@v3
       with:
         create-args: graphviz pandoc -c conda-forge
         init-shell: bash
@@ -116,21 +138,17 @@ jobs:
         post-cleanup: all
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         python-version: ${{ matrix.python }}
         enable-cache: true  # zizmor: ignore[cache-poisoning]
         cache-suffix: ${{ matrix.nox_session }}-${{ matrix.python }}-${{ runner.os }}
 
+    - name: Install HDF5 to build h5py from source
+      # h5py does not yet provide wheels for Python 3.15
+      if: ${{ runner.os == 'Linux' && startsWith(matrix.nox_session, 'tests-3.15') }}
+      run: sudo apt-get update && sudo apt-get install -y libhdf5-dev
+
     - name: Run Nox session ${{ matrix.nox_session }}
       shell: bash -el {0}
-      run: uvx nox -s '${{ matrix.nox_session }}'
-
-    - name: Upload coverage reports to Codecov
-      if: ${{ contains(matrix.nox_session, 'cov') }}
-      uses: codecov/codecov-action@v5
-      with:
-        files: ./coverage.xml
-        fail_ci_if_error: false
-      env:
-        CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+      run: uvx nox --session '${{ matrix.nox_session }}'

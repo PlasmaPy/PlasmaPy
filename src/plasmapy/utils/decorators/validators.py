@@ -1,24 +1,40 @@
 """Decorators to validate arguments and return values."""
 
-__all__ = ["validate_class_attributes", "validate_quantities", "ValidateQuantities"]
+__all__ = ["ValidateQuantities", "validate_class_attributes", "validate_quantities"]
 
 import functools
 import inspect
 import warnings
-from collections.abc import Iterable
-from typing import Any
+from collections.abc import Callable, Iterable
+from typing import Any, TypedDict, cast, overload
 
 import astropy.units as u
 
-from plasmapy.utils.decorators.checks import CheckUnits, CheckValues
-from plasmapy.utils.decorators.helpers import preserve_signature
+from plasmapy.utils.decorators.checks import CheckUnits, CheckValues, _Units
+
+
+class _ValidationDict(TypedDict, total=False):
+    """Validations for an argument or return value of a decorated function."""
+
+    units: _Units | None
+    equivalencies: u.Equivalency | list[Any] | None
+    pass_equivalent_units: bool
+    can_be_negative: bool
+    can_be_complex: bool
+    can_be_inf: bool
+    can_be_nan: bool
+    none_shall_pass: bool
+    can_be_zero: bool
+
+
+type _ValidationSpec = _Units | _ValidationDict
 
 
 class ValidateQuantities(CheckUnits, CheckValues):
     """
     A decorator class to 'validate' -- control and convert -- the units and values
     of input and return arguments to a function or method.  Arguments are expected to
-    be astropy :class:`~astropy.units.quantity.Quantity` objects.
+    be astropy :class:`~astropy.units.Quantity` objects.
 
     Parameters
     ----------
@@ -68,6 +84,8 @@ class ValidateQuantities(CheckUnits, CheckValues):
       mentioned options, then they all must be consistent with each other.
     * If units are not specified in ``validations``, then the decorator will attempt
       to identify desired units by examining the function annotations.
+    * The validations are determined when the decorated function is first called.
+      Changing them after that has no effect.
 
     Examples
     --------
@@ -141,13 +159,15 @@ class ValidateQuantities(CheckUnits, CheckValues):
     """
 
     def __init__(
-        self, validations_on_return=None, **validations: dict[str, Any]
+        self,
+        validations_on_return: _ValidationSpec | None = None,
+        **validations: _ValidationSpec,
     ) -> None:
         if "checks_on_return" in validations:
             raise TypeError(
                 "keyword argument 'checks_on_return' is not allowed, "
                 "use 'validations_on_return' to set validations "
-                "on the return variable"
+                "on the return variable",
             )
 
         self._validations = validations
@@ -159,7 +179,7 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
         super().__init__(**checks)
 
-    def __call__(self, f):
+    def __call__[**P, R](self, f: Callable[P, R]) -> Callable[P, R]:
         """
         Decorate a function.
 
@@ -176,15 +196,22 @@ class ValidateQuantities(CheckUnits, CheckValues):
         self.f = f
         wrapped_sign = inspect.signature(f, eval_str=True)
 
-        @preserve_signature
+        # The validations depend only on the signature of ``f`` and the
+        # arguments given to the decorator, so get them during the first
+        # call and reuse them in later calls.
+        validations: dict[str, dict[str, Any]] | None = None
+
         @functools.wraps(f)
-        def wrapper(*args, **kwargs):
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            nonlocal validations
+
             # combine args and kwargs into dictionary
             bound_args = wrapped_sign.bind(*args, **kwargs)
             bound_args.apply_defaults()
 
             # get conditioned validations
-            validations = self._get_validations(bound_args)
+            if validations is None:
+                validations = self._get_validations(bound_args)
 
             # validate (input) argument units and values
             for arg_name in validations:
@@ -194,19 +221,24 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
                 # validate argument & update for conversion
                 arg = self._validate_quantity(
-                    bound_args.arguments[arg_name], arg_name, validations[arg_name]
+                    bound_args.arguments[arg_name],
+                    arg_name,
+                    validations[arg_name],
                 )
                 bound_args.arguments[arg_name] = arg
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # validate output
             if "validations_on_return" in validations:
-                _return = self._validate_quantity(
-                    _return,
-                    "validations_on_return",
-                    validations["validations_on_return"],
+                _return = cast(
+                    "R",
+                    self._validate_quantity(
+                        _return,
+                        "validations_on_return",
+                        validations["validations_on_return"],
+                    ),
                 )
 
             return _return
@@ -214,7 +246,8 @@ class ValidateQuantities(CheckUnits, CheckValues):
         return wrapper
 
     def _get_validations(
-        self, bound_args: inspect.BoundArguments
+        self,
+        bound_args: inspect.BoundArguments,
     ) -> dict[str, dict[str, Any]]:
         """
         Review :attr:`validations` and function bound arguments to build a complete
@@ -239,6 +272,11 @@ class ValidateQuantities(CheckUnits, CheckValues):
         unit_checks = self._get_unit_checks(bound_args)
         value_checks = self._get_value_checks(bound_args)
 
+        # use the same key for the return value as in `self.validations`
+        for checks in (unit_checks, value_checks):
+            if "checks_on_return" in checks:
+                checks["validations_on_return"] = checks.pop("checks_on_return")
+
         # combine all validations
         # * `unit_checks` will encompass all argument "checks" defined either by
         #   function annotations or **validations.
@@ -249,18 +287,24 @@ class ValidateQuantities(CheckUnits, CheckValues):
             # augment 'none_shall_pass' (if needed)
             try:
                 # if 'none_shall_pass' was in the original passed-in validations,
-                # then override the value determined by CheckUnits
-                _none_shall_pass = self.validations[arg_name]["none_shall_pass"]
+                # then override the value determined by CheckUnits (units and lists
+                # of units raise a TypeError, which is caught below)
+                _none_shall_pass = self.validations[arg_name]["none_shall_pass"]  # ty:ignore[invalid-argument-type, not-subscriptable]
                 # if validations[arg_name]['none_shall_pass'] != _none_shall_pass:
                 if (
                     _none_shall_pass is False
                     and validations[arg_name]["none_shall_pass"] is True
                 ):
+                    target = (
+                        "the return value"
+                        if arg_name == "validations_on_return"
+                        else f"argument '{arg_name}'"
+                    )
                     raise ValueError(
-                        f"Validation 'none_shall_pass' for argument '{arg_name}' is "
+                        f"Validation 'none_shall_pass' for {target} is "
                         f"inconsistent between function annotations "
                         f"({validations[arg_name]['none_shall_pass']}) and decorator "
-                        f"argument ({_none_shall_pass})."
+                        f"argument ({_none_shall_pass}).",
                     )
                 validations[arg_name]["none_shall_pass"] = _none_shall_pass
             except (KeyError, TypeError):
@@ -278,17 +322,14 @@ class ValidateQuantities(CheckUnits, CheckValues):
             # update the validations dictionary
             validations[arg_name].update(value_checks[arg_name])
 
-        if "checks_on_return" in validations:
-            validations["validations_on_return"] = validations.pop("checks_on_return")
-
         return validations
 
-    def _validate_quantity(  # noqa: C901
+    def _validate_quantity(
         self,
-        arg,
+        arg: Any,  # noqa: ANN401
         arg_name: str,
         arg_validations: dict[str, Any],
-    ):
+    ) -> u.Quantity | None:
         """
         Perform validations `arg_validations` on function argument `arg`
         named `arg_name`.
@@ -303,6 +344,13 @@ class ValidateQuantities(CheckUnits, CheckValues):
 
         arg_validations: Dict[str, Any]
             The requested validations for the argument
+
+        Returns
+        -------
+        `~astropy.units.Quantity` or `None`
+            The validated argument, converted to the requested units unless
+            ``arg_validations["pass_equivalent_units"]`` is `True`, or `None` if
+            the argument is `None` and `None` is allowed.
 
         Raises
         ------
@@ -324,16 +372,14 @@ class ValidateQuantities(CheckUnits, CheckValues):
             err_msg = f"The argument '{arg_name}' "
         err_msg += f"to function {self.f.__name__}()"
 
-        # initialize TypeError message
-        typeerror_msg = (
-            f"{err_msg} should be an astropy Quantity with units equivalent to one of ["
-        )
-        for ii, unit in enumerate(arg_validations["units"]):
-            typeerror_msg += f"{unit}"
-
-            if ii != len(arg_validations["units"]) - 1:
-                typeerror_msg += ", "
-        typeerror_msg += "]"
+        # Formatting units is slow, so create the TypeError message only if
+        # it is needed.
+        def get_typeerror_msg() -> str:
+            units = ", ".join(str(unit) for unit in arg_validations["units"])
+            return (
+                f"{err_msg} should be an astropy Quantity with units "
+                f"equivalent to one of [{units}]"
+            )
 
         # add units to arg if possible
         # * a None value will be taken care of by `_check_unit_core`
@@ -341,12 +387,12 @@ class ValidateQuantities(CheckUnits, CheckValues):
         if arg is None or hasattr(arg, "unit"):
             pass
         elif len(arg_validations["units"]) != 1:
-            raise TypeError(typeerror_msg)
+            raise TypeError(get_typeerror_msg())
         else:
             try:
                 arg = arg * arg_validations["units"][0]
             except (TypeError, ValueError) as ex:
-                raise TypeError(typeerror_msg) from ex
+                raise TypeError(get_typeerror_msg()) from ex
             else:
                 warnings.warn(
                     u.UnitsWarning(
@@ -354,8 +400,9 @@ class ValidateQuantities(CheckUnits, CheckValues):
                         f"{arg_validations['units'][0]}. To silence this warning, "
                         f"explicitly pass in an astropy Quantity "
                         f"(e.g. 5. * astropy.units.cm) "
-                        f"(see http://docs.astropy.org/en/stable/units/)"
-                    )
+                        f"(see http://docs.astropy.org/en/stable/units/)",
+                    ),
+                    stacklevel=2,
                 )
 
         # check units
@@ -376,7 +423,7 @@ class ValidateQuantities(CheckUnits, CheckValues):
         return arg
 
     @property
-    def validations(self):
+    def validations(self) -> dict[str, _ValidationSpec]:
         """
         Requested validations on the decorated function's input arguments and
         return variable.
@@ -384,11 +431,29 @@ class ValidateQuantities(CheckUnits, CheckValues):
         return self._validations
 
 
-def validate_quantities(func=None, validations_on_return=None, **validations):
+# Used without arguments: @validate_quantities
+@overload
+def validate_quantities[**P, R](
+    func: Callable[P, R],
+    validations_on_return: _ValidationSpec | None = None,
+    **validations: _ValidationSpec,
+) -> Callable[P, R]: ...
+# Used with arguments: @validate_quantities(...)
+@overload
+def validate_quantities(
+    func: None = None,
+    validations_on_return: _ValidationSpec | None = None,
+    **validations: _ValidationSpec,
+) -> ValidateQuantities: ...
+def validate_quantities(
+    func: Callable[..., Any] | None = None,
+    validations_on_return: _ValidationSpec | None = None,
+    **validations: _ValidationSpec,
+) -> Callable[..., Any] | ValidateQuantities:
     """
     A decorator to 'validate' — control and convert — the units and values
     of input and return arguments to a function or method.  Arguments are expected to
-    be astropy :class:`~astropy.units.quantity.Quantity` objects.
+    be astropy :class:`~astropy.units.Quantity` objects.
 
     Parameters
     ----------
@@ -489,7 +554,7 @@ def validate_quantities(func=None, validations_on_return=None, **validations):
             def bar(self, mass: u.g, vel: u.cm / u.s) -> u.g * u.cm / u.s:
                 return mass * vel
 
-    Define units using type hint annotations::
+    Define units using type annotations::
 
         @validate_quantities
         def foo(x: u.Quantity[u.m], time: u.Quantity[u.s]) -> u.Quantity[u.m / u.s]:
@@ -528,7 +593,6 @@ def validate_quantities(func=None, validations_on_return=None, **validations):
     .. _astropy equivalencies:
         https://docs.astropy.org/en/stable/units/equivalencies.html
     """
-
     if validations_on_return is not None:
         validations["validations_on_return"] = validations_on_return
 
@@ -540,7 +604,7 @@ def validate_quantities(func=None, validations_on_return=None, **validations):
     return ValidateQuantities(**validations)
 
 
-def get_attributes_not_provided(
+def get_attributes_not_provided(  # noqa: ANN202
     self,
     expected_attributes: list[str] | None = None,
     both_or_either_attributes: list[Iterable[str]] | None = None,
@@ -550,7 +614,6 @@ def get_attributes_not_provided(
     Collect attributes that weren't provided during instantiation needed
     to access a method.
     """
-
     attributes_not_provided = []
 
     if expected_attributes is not None:
@@ -566,7 +629,7 @@ def get_attributes_not_provided(
             )
             if number_of_attributes_provided == 0:
                 attributes_not_provided.append(
-                    f"at least one of {' or '.join(attribute_tuple)}"
+                    f"at least one of {' or '.join(attribute_tuple)}",
                 )
 
     if mutually_exclusive_attributes is not None:
@@ -576,13 +639,13 @@ def get_attributes_not_provided(
             )
             if number_of_attributes_provided != 1:
                 attributes_not_provided.append(
-                    f"exactly one of {' or '.join(attribute_tuple)}"
+                    f"exactly one of {' or '.join(attribute_tuple)}",
                 )
 
     return attributes_not_provided
 
 
-def validate_class_attributes(
+def validate_class_attributes(  # noqa: ANN201
     expected_attributes: list[str] | None = None,
     both_or_either_attributes: list[Iterable[str]] | None = None,
     mutually_exclusive_attributes: list[Iterable[str]] | None = None,
@@ -604,7 +667,7 @@ def validate_class_attributes(
             if len(arguments_not_provided) > 0:
                 raise ValueError(
                     f"{attribute.__name__} expected the following "
-                    f"additional arguments: {', '.join(arguments_not_provided)}"
+                    f"additional arguments: {', '.join(arguments_not_provided)}",
                 )
 
             return attribute(self, *args, **kwargs)

@@ -1,0 +1,2 @@
+Enabled `~plasmapy.formulary.relativity.RelativisticBody` to accept arrays for
+``lorentz_factor``.

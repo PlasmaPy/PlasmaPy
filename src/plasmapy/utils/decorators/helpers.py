@@ -4,13 +4,16 @@ __all__ = ["modify_docstring", "preserve_signature"]
 
 import functools
 import inspect
+from collections.abc import Callable
+from typing import Any
 
 
-def modify_docstring(func=None, prepend: str | None = None, append: str | None = None):
+def modify_docstring(func=None, prepend: str | None = None, append: str | None = None):  # noqa: ANN201
     r"""
     A decorator which programmatically prepends and/or appends the docstring
     of the decorated method/function.  The unmodified/original docstring is
-    saved as the ``__original_doc__`` attribute.
+    saved as the ``__original_doc__`` attribute, which is `None` if the
+    method/function does not have a docstring.
 
     Parameters
     ----------
@@ -56,33 +59,35 @@ def modify_docstring(func=None, prepend: str | None = None, append: str | None =
         if prepend is append is None:
             raise TypeError(
                 "Decorator @modify_docstring() missing argument 'prepend' and/or"
-                " 'append', at least one argument is required."
+                " 'append', at least one argument is required.",
             )
 
         # save the original docstring
         wrapper.__original_doc__ = wrapper.__doc__
-        doclines = inspect.cleandoc(wrapper.__doc__).splitlines()
+        doclines = inspect.cleandoc(wrapper.__doc__ or "").splitlines()
 
         # prepend docstring lines
         if isinstance(prepend, str):
             prependlines = inspect.cleandoc(prepend).splitlines()
-            prependlines.append("")
+            if doclines:
+                prependlines.append("")
         elif prepend is None:
             prependlines = []
         else:
             raise TypeError(
-                f"Expected type str for argument 'prepend', got {type(prepend)}."
+                f"Expected type str for argument 'prepend', got {type(prepend)}.",
             )
 
         # append docstring lines
         if isinstance(append, str):
             appendlines = inspect.cleandoc(append).splitlines()
-            appendlines = ["", *appendlines]
+            if prependlines or doclines:
+                appendlines = ["", *appendlines]
         elif append is None:
             appendlines = []
         else:
             raise TypeError(
-                f"Expected type str for argument 'append', got {type(append)}."
+                f"Expected type str for argument 'append', got {type(append)}.",
             )
 
         # define new docstring
@@ -96,7 +101,7 @@ def modify_docstring(func=None, prepend: str | None = None, append: str | None =
     return decorator(func) if func is not None else decorator
 
 
-def preserve_signature(f):
+def preserve_signature[F: Callable[..., Any]](f: F) -> F:
     """
     A decorator for decorators, which preserves the signature of the function
     being wrapped. This preservation allows IDE function parameter hints to work
@@ -126,6 +131,6 @@ def preserve_signature(f):
     # add '__signature__' if it does not exist
     # - this will preserve parameter hints in IDE's
     if not hasattr(f, "__signature__"):
-        f.__signature__ = inspect.signature(f)
+        f.__signature__ = inspect.signature(f)  # ty:ignore[invalid-assignment]
 
     return f

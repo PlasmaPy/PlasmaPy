@@ -9,8 +9,8 @@ Functionality related to plasma simulation and particle tracking.
 __all__ = [
     "AbstractSimulation",
     "AbstractTimeDependentSimulation",
-    "particle_tracker",
     "CFL_limit_electromagnetic_yee",
+    "particle_tracker",
 ]
 
 from plasmapy.simulation import particle_tracker

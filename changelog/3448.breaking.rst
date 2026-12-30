@@ -1,0 +1,1 @@
+Removed the undocumented ``plasmapy.particles.data.test`` module and moved the openPMD test files that it contained to :file:`tests/plasma/data`. These files are no longer installed with PlasmaPy, which reduces the size of the wheel from 8.7 MB to 0.5 MB.

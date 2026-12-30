@@ -3,11 +3,13 @@
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.constants import m_p
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.densities import critical_density, mass_density
 from plasmapy.formulary.frequencies import plasma_frequency
 from plasmapy.particles.particle_class import Particle
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
+from tests._helpers import assert_can_handle_nparray
 
 
 class TestCriticalDensity:
@@ -23,7 +25,6 @@ class TestCriticalDensity:
 
     def test_units(self, n_c) -> None:
         """Test the return units"""
-
         assert n_c.unit.is_equivalent(u.m**-3)
 
     def test_value(self, n_c) -> None:
@@ -34,8 +35,7 @@ class TestCriticalDensity:
         defined as the value at which the electron plasma frequency equals
         the frequency of the radiation.
         """
-
-        assert np.isclose(n_c.value, self.n_i.value)
+        np.testing.assert_allclose(n_c.value, self.n_i.value, rtol=1e-5, atol=1e-8)
 
 
 class Test_mass_density:
@@ -84,8 +84,28 @@ class Test_mass_density:
         ],
     )
     def test_values(self, args, kwargs, expected) -> None:
-        assert np.isclose(mass_density(*args, **kwargs), expected)
+        np.testing.assert_allclose(
+            mass_density(*args, **kwargs), expected, rtol=1e-5, atol=1e-8
+        )
 
     def test_handle_nparrays(self) -> None:
         """Test for ability to handle numpy array quantities"""
         assert_can_handle_nparray(mass_density)
+
+
+@pytest.mark.parametrize(
+    ("density", "z_ratio", "expected"),
+    [
+        (2e19 / u.m**3, np.array([-0.5, 2.0]), [1e19, 4e19] / u.m**3),
+        ([2e19, 3e19] / u.m**3, np.array([-0.5, 2.0]), [1e19, 6e19] / u.m**3),
+        (
+            [2e19, 3e19] / u.m**3,
+            np.array([[-0.5], [2.0]]),
+            [[1e19, 1.5e19], [4e19, 6e19]] / u.m**3,
+        ),
+    ],
+)
+def test_mass_density_z_ratio_array(density, z_ratio, expected) -> None:
+    """Test that ``z_ratio`` can be an array that broadcasts with ``density``."""
+    result = mass_density(density, "p+", z_ratio=z_ratio)
+    assert_quantity_allclose(result, expected * m_p, rtol=1e-12)

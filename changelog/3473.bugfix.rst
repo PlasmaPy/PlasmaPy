@@ -1,0 +1,4 @@
+Changed `~plasmapy.particles.nuclear.nuclear_reaction_energy` so that the time
+and memory it needs no longer grow with the multipliers in a reaction (e.g.,
+the ``1000`` in ``"1000*D"``). Energies for reactions with multipliers may
+change at the level of floating-point roundoff.

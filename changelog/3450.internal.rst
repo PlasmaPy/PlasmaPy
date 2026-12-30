@@ -1,0 +1,1 @@
+Fixed the packaging configuration so that ``plasmapy._dev``, which is only needed for editable installations, is no longer included in wheels that are built directly from the git repository.

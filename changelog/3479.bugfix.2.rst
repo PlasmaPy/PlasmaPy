@@ -1,0 +1,5 @@
+Fixed a security vulnerability where
+`plasmapy.utils.data.downloader.Downloader.get_file` could read or write
+files outside of the download directory, or send requests to other
+hosts, if the filename contained a path or URL. It now raises a
+`ValueError` unless given a plain filename.

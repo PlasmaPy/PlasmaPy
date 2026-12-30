@@ -1,0 +1,2 @@
+Added a GitHub workflow that runs tests marked with ``network`` for pull
+requests that change relevant files.

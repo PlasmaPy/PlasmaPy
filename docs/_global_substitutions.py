@@ -90,7 +90,7 @@ doc_subs: dict[str, str] = {
     "lite-function": r":term:`lite-function`\ ",
     "lite-functions": r":term:`lite-functions`\ ",
     "many ways to contribute": r":ref:`many ways`\ ",
-    "maxpython": "3.14",
+    "maxpython": "3.15",
     "minpython": "3.12",
     "open a terminal": r":ref:`open a terminal <opening-a-terminal>`\ ",
     "Open a terminal": r":ref:`Open a terminal <opening-a-terminal>`\ ",
@@ -138,7 +138,6 @@ links_to_become_subs: dict[str, str] = {
     "matplotlib": "https://matplotlib.org",
     "Matrix chat room": "https://app.element.io/#/room/#plasmapy:openastronomy.org",
     "mpmath": "https://mpmath.org/doc/current",
-    "mypy": "https://mypy.readthedocs.io",
     "nbsphinx": "https://nbsphinx.readthedocs.io",
     "Nox": "https://nox.thea.codes",
     "NumPy": "https://numpy.org",
@@ -155,6 +154,7 @@ links_to_become_subs: dict[str, str] = {
     "PlasmaPy's Matrix chat room": "https://app.element.io/#/room/#plasmapy:openastronomy.org",
     "PlasmaPy's website": "https://www.plasmapy.org",
     "pre-commit": "https://pre-commit.com",
+    "prek": "https://prek.j178.dev",
     "pygments": "https://pygments.org",
     "PyPI": "https://pypi.org",
     "pytest": "https://docs.pytest.org",
@@ -168,7 +168,8 @@ links_to_become_subs: dict[str, str] = {
     "Sphinx": "https://www.sphinx-doc.org",
     "static type checking": "https://realpython.com/videos/python-type-checking-overview",
     "towncrier": "https://github.com/twisted/towncrier",
-    "type hint annotations": "https://peps.python.org/pep-0484",
+    "ty": "https://docs.astral.sh/ty",
+    "type annotations": "https://typing.python.org/en/latest/spec/annotations.html",
     "xarray": "https://docs.xarray.dev",
     "Zenodo": "https://zenodo.org",
     "uv": "https://github.com/astral-sh/uv",
@@ -186,7 +187,6 @@ def make_global_substitutions_table(
     Create a file containing a table of global reStructuredText substitutions
     for inclusion in :file:`docs/contributing/doc_guide.rst`.
     """
-
     headers = ("substitution", "replaces", "example")
     Row = collections.namedtuple("Row", headers)
 
@@ -213,7 +213,7 @@ def make_global_substitutions_table(
                 f"   * - {row.substitution}",
                 f"     - {row.replaces}",
                 f"     - {row.example}",
-            ]
+            ],
         )
 
     content = "\n".join(lines)

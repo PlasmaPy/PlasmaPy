@@ -1,19 +1,29 @@
 """Quantum parameters, including electron degenerate plasmas and warm dense matter."""
 
 __all__ = [
+    "Fermi_energy",
+    "Thomas_Fermi_length",
+    "Wigner_Seitz_radius",
     "chemical_potential",
     "deBroglie_wavelength",
-    "Fermi_energy",
     "quantum_theta",
-    "Thomas_Fermi_length",
     "thermal_deBroglie_wavelength",
-    "Wigner_Seitz_radius",
 ]
 __aliases__ = ["Ef_", "lambdaDB_", "lambdaDB_th_"]
 
+__lazy_modules__ = ["lmfit"]
+
 import astropy.units as u
 import numpy as np
-from astropy.constants.si import c, e, eps0, h, hbar, k_B, m_e
+from astropy.constants.si import (
+    c,
+    e,
+    eps0,
+    h,
+    hbar,
+    k_B,
+    m_e,
+)
 from lmfit import Parameters, minimize
 
 from plasmapy.formulary import mathematics
@@ -26,9 +36,10 @@ from plasmapy.utils.exceptions import RelativityError
 __all__ += __aliases__
 
 
-# TODO: Use @check_relativistic
+# TODO: Use @check_relativistic  # noqa: FIX002
 @validate_quantities(
-    V={"can_be_negative": True}, validations_on_return={"can_be_negative": False}
+    V={"can_be_negative": True},
+    validations_on_return={"can_be_negative": False},
 )
 @particle_input
 def deBroglie_wavelength(
@@ -95,14 +106,13 @@ def deBroglie_wavelength(
     >>> deBroglie_wavelength(V=0 * u.m / u.s, particle="D+")
     <Quantity inf m>
     """
-
     V = np.abs(V)
 
-    if np.any(V >= c):
+    if np.any(c <= V):
         raise RelativityError(
             "Velocity input in deBroglie_wavelength cannot "
             "be greater than or equal to the speed of "
-            "light."
+            "light.",
         )
 
     if V.size > 1:
@@ -112,7 +122,7 @@ def deBroglie_wavelength(
             particle.mass * V[indices] * Lorentz_factor(V[indices])
         )
 
-    elif V == 0 * u.m / u.s:
+    elif 0 * u.m / u.s == V:
         lambda_dBr = np.inf * u.m
     else:
         lambda_dBr = h / (Lorentz_factor(V) * particle.mass * V)
@@ -183,7 +193,8 @@ lambdaDB_th_ = thermal_deBroglie_wavelength
 
 
 @validate_quantities(
-    n_e={"can_be_negative": False}, validations_on_return={"can_be_negative": False}
+    n_e={"can_be_negative": False},
+    validations_on_return={"can_be_negative": False},
 )
 def Fermi_energy(n_e: u.Quantity[u.m**-3]) -> u.Quantity[u.J]:
     r"""
@@ -249,7 +260,8 @@ Ef_ = Fermi_energy
 
 
 @validate_quantities(
-    n_e={"can_be_negative": False}, validations_on_return={"can_be_negative": False}
+    n_e={"can_be_negative": False},
+    validations_on_return={"can_be_negative": False},
 )
 def Thomas_Fermi_length(n_e: u.Quantity[u.m**-3]) -> u.Quantity[u.m]:
     r"""
@@ -318,7 +330,8 @@ def Thomas_Fermi_length(n_e: u.Quantity[u.m**-3]) -> u.Quantity[u.m]:
 
 
 @validate_quantities(
-    n={"can_be_negative": False}, validations_on_return={"can_be_negative": False}
+    n={"can_be_negative": False},
+    validations_on_return={"can_be_negative": False},
 )
 def Wigner_Seitz_radius(n: u.Quantity[u.m**-3]) -> u.Quantity[u.m]:
     r"""
@@ -385,7 +398,8 @@ def Wigner_Seitz_radius(n: u.Quantity[u.m**-3]) -> u.Quantity[u.m]:
     T={"can_be_negative": False, "equivalencies": u.temperature_energy()},
 )
 def chemical_potential(
-    n_e: u.Quantity[u.m**-3], T: u.Quantity[u.K]
+    n_e: u.Quantity[u.m**-3],
+    T: u.Quantity[u.K],
 ) -> u.Quantity[u.dimensionless_unscaled]:
     r"""
     Calculate the ideal chemical potential.
@@ -452,7 +466,6 @@ def chemical_potential(
     >>> chemical_potential(n_e=1e25 * u.cm**-3, T=11000 * u.K)
     <Quantity 283.43506297>
     """
-
     # deBroglie wavelength
     lambdaDB = thermal_deBroglie_wavelength(T)
     # degeneracy parameter
@@ -470,12 +483,17 @@ def chemical_potential(
     alphaGuess = 1 * u.dimensionless_unscaled
     params = Parameters()
     params.add("alpha", value=alphaGuess, min=0.0)
-    # calling minimize function from lmfit to fit by minimizing the residual
-    data = np.array(degen)  # result of Fermi_integral - degen should be zero
-    minFit = minimize(residual, params, args=(data,), method="bfgsb")
-    beta_mu = minFit.params["alpha"].value * u.dimensionless_unscaled
 
-    return beta_mu  # noqa: RET504
+    # Fit each element separately, since each has its own chemical potential.
+    beta_mu = np.empty(degen.shape)
+    for index in np.ndindex(degen.shape):
+        # result of Fermi_integral - degen should be zero
+        data = np.array(degen[index])
+        # calling minimize function from lmfit to fit by minimizing the residual
+        minFit = minimize(residual, params, args=(data,), method="bfgsb")
+        beta_mu[index] = minFit.params["alpha"].value
+
+    return beta_mu * u.dimensionless_unscaled
 
 
 def _chemical_potential_interp(n_e, T):
@@ -565,7 +583,8 @@ def _chemical_potential_interp(n_e, T):
     n_e={"can_be_negative": False},
 )
 def quantum_theta(
-    T: u.Quantity[u.K], n_e: u.Quantity[u.m**-3]
+    T: u.Quantity[u.K],
+    n_e: u.Quantity[u.m**-3],
 ) -> u.Quantity[u.dimensionless_unscaled]:
     r"""
     Compare Fermi energy to thermal kinetic energy to check if quantum

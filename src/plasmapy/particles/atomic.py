@@ -7,8 +7,8 @@ __all__ = [
     "electric_charge",
     "half_life",
     "ionic_levels",
-    "isotopic_abundance",
     "is_stable",
+    "isotopic_abundance",
     "known_isotopes",
     "mass_number",
     "particle_mass",
@@ -22,7 +22,10 @@ __all__ = [
     "stopping_power",
 ]
 
+__lazy_modules__ = ["h5py", "scipy.interpolate"]
+
 from collections.abc import Callable
+from importlib.resources import as_file, files
 from numbers import Integral
 from typing import Any, Literal
 
@@ -42,7 +45,6 @@ from plasmapy.particles.exceptions import (
 from plasmapy.particles.particle_class import Particle, ParticleLike
 from plasmapy.particles.particle_collections import ParticleList
 from plasmapy.particles.symbols import atomic_symbol
-from plasmapy.utils.data.downloader import Downloader
 from plasmapy.utils.decorators import validate_quantities
 
 __all__.sort()
@@ -87,7 +89,7 @@ def atomic_number(element: ParticleLike) -> int:
     >>> atomic_number("oganesson")
     118
     """
-    return element.atomic_number  # type: ignore[union-attr]
+    return element.atomic_number
 
 
 @particle_input
@@ -129,7 +131,7 @@ def mass_number(isotope: ParticleLike) -> int:
     >>> mass_number("alpha")
     4
     """
-    return isotope.mass_number  # type: ignore[union-attr]
+    return isotope.mass_number
 
 
 @particle_input(exclude={"isotope", "ion"})
@@ -185,8 +187,8 @@ def standard_atomic_weight(element: ParticleLike) -> u.Quantity[u.kg]:
     >>> standard_atomic_weight("lead")
     <Quantity 3.440636e-25 kg>
     """
-    # TODO: Put in ReST links into above docstring
-    return element.standard_atomic_weight  # type: ignore[union-attr]
+    # TODO: Put in ReST links into above docstring  # noqa: FIX002
+    return element.standard_atomic_weight
 
 
 @particle_input(exclude={"neutrino", "antineutrino"})
@@ -240,7 +242,7 @@ def particle_mass(
     The masses of neutrinos are not available because primarily upper
     limits are presently known.
     """
-    return particle.mass  # type: ignore[union-attr]
+    return particle.mass
 
 
 @particle_input
@@ -287,7 +289,7 @@ def isotopic_abundance(isotope: ParticleLike, mass_numb: int | None = None) -> f
     >>> isotopic_abundance("hydrogen", 1)
     0.999885
     """
-    return isotope.isotopic_abundance  # type: ignore[union-attr]
+    return isotope.isotopic_abundance
 
 
 @particle_input(any_of={"charged", "uncharged"})
@@ -341,7 +343,7 @@ def charge_number(particle: ParticleLike) -> int:
     >>> charge_number("N-14++")
     2
     """
-    return particle.charge_number  # type: ignore[union-attr, return-value]
+    return particle.charge_number  # ty:ignore[invalid-explicit-return]
 
 
 @particle_input(any_of={"charged", "uncharged"})
@@ -395,7 +397,7 @@ def electric_charge(particle: ParticleLike) -> u.Quantity[u.C]:
     >>> electric_charge("H-")
     <Quantity -1.60217662e-19 C>
     """
-    return particle.charge  # type: ignore[union-attr]
+    return particle.charge
 
 
 @particle_input
@@ -441,11 +443,11 @@ def is_stable(particle: ParticleLike, mass_numb: int | None = None) -> bool:
     >>> is_stable("tau+")
     False
     """
-    if particle.element and not particle.isotope:  # type: ignore[union-attr]
+    if particle.element and not particle.isotope:
         raise InvalidIsotopeError(
-            "The input to is_stable must be either an isotope or a special particle."
+            "The input to is_stable must be either an isotope or a special particle.",
         )
-    return particle.is_category("stable")  # type: ignore[union-attr]
+    return particle.is_category("stable")
 
 
 @particle_input(any_of={"stable", "unstable", "isotope"})
@@ -496,7 +498,7 @@ def half_life(particle: ParticleLike, mass_numb: int | None = None) -> u.Quantit
     >>> half_life("H-1")
     <Quantity inf s>
     """
-    return particle.half_life  # type: ignore[union-attr]
+    return particle.half_life
 
 
 def known_isotopes(argument: ParticleLike | None = None) -> ParticleList:
@@ -550,48 +552,29 @@ def known_isotopes(argument: ParticleLike | None = None) -> ParticleList:
     >>> len(known_isotopes())  # the number of known isotopes
     3352
     """
-
-    # TODO: Allow Particle objects representing elements to be inputs
-
-    def known_isotopes_for_element(argument_: ParticleLike) -> list[Particle]:
-        element = atomic_symbol(argument_)
-        isotopes = [
-            isotope
-            for isotope in _isotopes.data_about_isotopes
-            if f"{element}-" in isotope and isotope[: len(element)] == element
-        ]
-
-        if element == "H":
-            isotopes.insert(1, "D")
-            isotopes.insert(2, "T")
-        mass_numbers = [mass_number(isotope) for isotope in isotopes]
-        return [
-            mass_number
-            for (isotope, mass_number) in sorted(
-                zip(mass_numbers, isotopes, strict=False)
-            )
-        ]
+    # TODO: Allow Particle objects representing elements to be inputs  # noqa: FIX002
 
     if argument is not None:
         try:
             element = atomic_symbol(argument)
-            isotopes_list = known_isotopes_for_element(element)
+            isotopes_list = _isotopes.isotopes_by_element()[element]
         except InvalidElementError as ex:
             raise InvalidElementError(
-                f"known_isotopes is unable to get isotopes from an input of: {argument}"
+                f"known_isotopes is unable to get isotopes from an input of: {argument}",
             ) from ex
         except InvalidParticleError as ex:
             raise InvalidParticleError("Invalid particle in known_isotopes.") from ex
     elif argument is None:
         isotopes_list = []
-        for atomic_numb in range(1, len(_elements.data_about_elements) + 1):
-            isotopes_list += known_isotopes_for_element(atomic_numb)
+        for element in _elements.data_about_elements:
+            isotopes_list += _isotopes.isotopes_by_element()[element]
 
     return ParticleList(isotopes_list)
 
 
 def common_isotopes(
-    argument: ParticleLike | None = None, most_common_only: bool = False
+    argument: ParticleLike | None = None,
+    most_common_only: bool = False,  # noqa: FBT001, FBT002
 ) -> ParticleList:
     """
     Return a list of isotopes of an element with an isotopic abundances
@@ -658,61 +641,47 @@ def common_isotopes(
     >>> common_isotopes()[0:7]
     ParticleList(['H-1', 'D', 'He-4', 'He-3', 'Li-7', 'Li-6', 'Be-9'])
     """
+    # TODO: Allow Particle objects representing elements to be inputs  # noqa: FIX002
 
-    # TODO: Allow Particle objects representing elements to be inputs
+    def common_isotopes_for_element(element: str) -> list[str]:
+        """
+        Return the symbols of the isotopes of an element that have
+        isotopic abundances, sorted from most to least abundant.
 
-    def common_isotopes_for_element(
-        argument: ParticleLike, most_common_only: bool | None
-    ) -> list[Particle]:
-        isotopes = known_isotopes(argument)
-
-        common_isotopes_ = [
-            isotope
-            for isotope in isotopes
-            if "abundance" in _isotopes.data_about_isotopes[isotope.isotope]
-        ]
-
-        isotopic_abundances = [
-            _isotopes.data_about_isotopes[isotope.isotope]["abundance"]
-            for isotope in common_isotopes_
-        ]
-
-        sorted_isotopes = [
-            iso_comp
-            for (isotope, iso_comp) in sorted(
-                zip(isotopic_abundances, common_isotopes_, strict=False)
-            )
-        ]
-
-        sorted_isotopes.reverse()
-
-        if most_common_only and len(sorted_isotopes) > 1:
-            sorted_isotopes = sorted_isotopes[:1]
-
-        return sorted_isotopes
+        If ``most_common_only`` is true, include only the most abundant
+        isotope.
+        """
+        abundances = {
+            isotope: _isotopes.data_about_isotopes[isotope]["abundance"]
+            for isotope in _isotopes.isotopes_by_element()[element]
+            if "abundance" in _isotopes.data_about_isotopes[isotope]
+        }
+        sorted_isotopes = sorted(abundances, key=abundances.__getitem__, reverse=True)
+        return sorted_isotopes[:1] if most_common_only else sorted_isotopes
 
     if argument is not None:
         try:
             element = atomic_symbol(argument)
-            isotopes_list = common_isotopes_for_element(element, most_common_only)
+            isotopes_list = common_isotopes_for_element(element)
         except InvalidParticleError as ex:
             raise InvalidParticleError("Invalid particle") from ex
         except InvalidElementError as ex:
             raise InvalidElementError(
                 "common_isotopes is unable to get isotopes "
-                f"from an input of: {argument}"
+                f"from an input of: {argument}",
             ) from ex
 
     elif argument is None:
         isotopes_list = []
-        for atomic_numb in range(1, 119):
-            isotopes_list += common_isotopes_for_element(atomic_numb, most_common_only)
+        for element in _elements.data_about_elements:
+            isotopes_list += common_isotopes_for_element(element)
 
     return ParticleList(isotopes_list)
 
 
 def stable_isotopes(
-    argument: ParticleLike | None = None, unstable: bool = False
+    argument: ParticleLike | None = None,
+    unstable: bool = False,  # noqa: FBT001, FBT002
 ) -> ParticleList:
     """
     Return a list of all stable isotopes of an element, or if no input is
@@ -778,34 +747,35 @@ def stable_isotopes(
     >>> stable_isotopes("He", unstable=True)
     ParticleList(['He-5', 'He-6', 'He-7', 'He-8', 'He-9', 'He-10'])
     """
+    # TODO: Allow Particle objects representing elements to be inputs  # noqa: FIX002
 
-    # TODO: Allow Particle objects representing elements to be inputs
-
-    def stable_isotopes_for_element(
-        argument: str | int, stable_only: bool | None
-    ) -> list[Particle]:
-        KnownIsotopes = known_isotopes(argument)
+    def stable_isotopes_for_element(element: str) -> list[str]:
+        """
+        Return the symbols of the stable isotopes of an element, or of
+        the unstable isotopes if ``unstable`` is true, sorted by mass
+        number.
+        """
         return [
             isotope
-            for isotope in KnownIsotopes
-            if _isotopes.data_about_isotopes[isotope.isotope]["stable"] == stable_only
+            for isotope in _isotopes.isotopes_by_element()[element]
+            if _isotopes.data_about_isotopes[isotope]["stable"] == (not unstable)
         ]
 
     if argument is not None:
         try:
             element = atomic_symbol(argument)
-            isotopes_list = stable_isotopes_for_element(element, not unstable)
+            isotopes_list = stable_isotopes_for_element(element)
         except InvalidParticleError as ex:
             raise InvalidParticleError("Invalid particle in stable_isotopes") from ex
         except InvalidElementError as ex:
             raise InvalidElementError(
                 "stable_isotopes is unable to get isotopes "
-                f"from an input of: {argument}"
+                f"from an input of: {argument}",
             ) from ex
     elif argument is None:
         isotopes_list = []
-        for atomic_numb in range(1, 119):
-            isotopes_list += stable_isotopes_for_element(atomic_numb, not unstable)
+        for element in _elements.data_about_elements:
+            isotopes_list += stable_isotopes_for_element(element)
 
     return ParticleList(isotopes_list)
 
@@ -872,8 +842,8 @@ def reduced_mass(
     >>> reduced_mass(5.4e-27 * u.kg, 8.6e-27 * u.kg)
     <Quantity 3.31714...e-27 kg>
     """
-    return (test_particle.mass * target_particle.mass) / (  # type: ignore[union-attr]
-        test_particle.mass + target_particle.mass  # type: ignore[union-attr]
+    return (test_particle.mass * target_particle.mass) / (
+        test_particle.mass + target_particle.mass
     )
 
 
@@ -909,15 +879,15 @@ def periodic_table_period(argument: ParticleLike) -> int:
     >>> periodic_table_period("nitrogen")
     2
     """
-    # TODO: Implement @particle_input
+    # TODO: Implement @particle_input  # noqa: FIX002
     if not isinstance(argument, str | Integral):
         raise TypeError(
             "The argument to periodic_table_period must be either a "
             "string representing the element or its symbol, or an "
-            "integer representing its atomic number."
+            "integer representing its atomic number.",
         )
     symbol = atomic_symbol(argument)
-    return _elements.data_about_elements[symbol]["period"]  # type: ignore[index, return-value]
+    return _elements.data_about_elements[symbol]["period"]  # ty:ignore[invalid-argument-type, not-subscriptable]
 
 
 def periodic_table_group(argument: ParticleLike) -> int:
@@ -957,15 +927,15 @@ def periodic_table_group(argument: ParticleLike) -> int:
     >>> periodic_table_group("barium")
     2
     """
-    # TODO: Implement @particle_input
+    # TODO: Implement @particle_input  # noqa: FIX002
     if not isinstance(argument, str | Integral):
         raise TypeError(
             "The argument to periodic_table_group must be "
             "either a string representing the element or its "
-            "symbol, or an integer representing its atomic number."
+            "symbol, or an integer representing its atomic number.",
         )
     symbol = atomic_symbol(argument)
-    return _elements.data_about_elements[symbol]["group"]  # type: ignore[index, return-value]
+    return _elements.data_about_elements[symbol]["group"]  # ty:ignore[invalid-argument-type, not-subscriptable]
 
 
 def periodic_table_block(argument: ParticleLike) -> str:
@@ -1008,15 +978,15 @@ def periodic_table_block(argument: ParticleLike) -> str:
     >>> periodic_table_block("francium")
     's'
     """
-    # TODO: Implement @particle_input
+    # TODO: Implement @particle_input  # noqa: FIX002
     if not isinstance(argument, str | Integral):
         raise TypeError(
             "The argument to periodic_table_block must be "
             "either a string representing the element or its "
-            "symbol, or an integer representing its atomic number."
+            "symbol, or an integer representing its atomic number.",
         )
     symbol = atomic_symbol(argument)
-    return _elements.data_about_elements[symbol]["block"]  # type: ignore[index]
+    return _elements.data_about_elements[symbol]["block"]  # ty:ignore[invalid-argument-type, not-subscriptable]
 
 
 def periodic_table_category(argument: str | int) -> str:
@@ -1054,15 +1024,15 @@ def periodic_table_category(argument: str | int) -> str:
     >>> periodic_table_category("rhodium")
     'transition metal'
     """
-    # TODO: Implement @particle_input
+    # TODO: Implement @particle_input  # noqa: FIX002
     if not isinstance(argument, str | Integral):
         raise TypeError(
             "The argument to periodic_table_category must be "
             "either a string representing the element or its "
-            "symbol, or an integer representing its atomic number."
+            "symbol, or an integer representing its atomic number.",
         )
     symbol = atomic_symbol(argument)
-    return _elements.data_about_elements[symbol]["category"]  # type: ignore[index]
+    return _elements.data_about_elements[symbol]["category"]  # ty:ignore[invalid-argument-type, not-subscriptable]
 
 
 @particle_input(any_of={"element", "isotope", "ion"})
@@ -1101,29 +1071,29 @@ def ionic_levels(
     >>> ionic_levels("Fe-56", min_charge=13, max_charge=15)
     ParticleList(['Fe-56 13+', 'Fe-56 14+', 'Fe-56 15+'])
     """
-    base_particle = Particle(particle.isotope or particle.element)  # type: ignore[union-attr]
+    base_particle = Particle(particle.isotope or particle.element)  # ty:ignore[invalid-argument-type]
 
     if max_charge is None:
-        max_charge = particle.atomic_number  # type: ignore[union-attr]
+        max_charge = particle.atomic_number
 
-    if not min_charge <= max_charge <= particle.atomic_number:  # type: ignore[union-attr]
+    if not min_charge <= max_charge <= particle.atomic_number:
         raise ChargeError(
             f"Need min_charge ({min_charge}) "
             f"≤ max_charge ({max_charge}) "
-            f"≤ atomic number ({base_particle.atomic_number})."
+            f"≤ atomic number ({base_particle.atomic_number}).",
         )
 
     return ParticleList(
-        [Particle(base_particle, Z=Z) for Z in range(min_charge, max_charge + 1)]
+        [Particle(base_particle, Z=Z) for Z in range(min_charge, max_charge + 1)],
     )
 
 
-def _is_electron(arg: Any) -> bool:
+def _is_electron(arg: Any) -> bool:  # noqa: ANN401
     """
     Return `True` if the argument corresponds to an electron, and
     `False` otherwise.
     """
-    # TODO: Remove _is_electron from all parts of code.
+    # TODO: Remove _is_electron from all parts of code.  # noqa: FIX002
 
     return (
         arg in {"e", "e-"} or arg.lower() == "electron"
@@ -1138,7 +1108,7 @@ def stopping_power(
     incident_particle: ParticleLike,
     material: str,
     energies: u.Quantity[u.MeV] | None = None,
-    return_interpolator: bool = False,
+    return_interpolator: bool = False,  # noqa: FBT001, FBT002
     component: Literal["total", "electronic", "nuclear"] = "total",
 ) -> (
     tuple[u.Quantity, u.Quantity]
@@ -1187,29 +1157,31 @@ def stopping_power(
     Valid materials can be found on the NIST STAR website. The default energies
     are taken from the data points in the STAR database.
     """
-    # TODO: figure out a better way of handling the Downloader() here
-    nist_data_path = Downloader().get_file("NIST_STAR.hdf5")
+    nist_data_file = files("plasmapy.particles.data").joinpath("NIST_STAR.hdf5")
 
     # Validate particle input. Currently, the only supported particles are protons and electrons.
-    with h5py.File(nist_data_path, "r") as nist_data:
+    with (
+        as_file(nist_data_file) as nist_data_path,
+        h5py.File(nist_data_path, "r") as nist_data,
+    ):
         if incident_particle == Particle("He-4"):
             group_name = "helium_ions"
         elif incident_particle == Particle("e-"):
             raise NotImplementedError(
-                "Stopping calculations for electrons have not been implemented yet!"
+                "Stopping calculations for electrons have not been implemented yet!",
             )
         elif incident_particle in {Particle("H+"), Particle("p+")}:
             group_name = "protons"
         else:
             raise ValueError(
-                "Please pass a valid particle type for stopping power calculations."
+                "Please pass a valid particle type for stopping power calculations.",
             )
 
         group_data = nist_data[group_name]
 
         if material not in group_data:
             raise ValueError(
-                f"Please pass a valid material string! Material {material} not found in {group_name}."
+                f"Please pass a valid material string! Material {material} not found in {group_name}.",
             )
 
         # Energies are not included in the material data. They must be loaded from a separate data set.
@@ -1228,7 +1200,7 @@ def stopping_power(
             relevant_stopping_data = material_data["nuclear_stopping_power"]
         else:
             raise ValueError(
-                f"Please specify one of: total, electronic, or nuclear for component! (Got {component}.)"
+                f"Please specify one of: total, electronic, or nuclear for component! (Got {component}.)",
             )
 
         if energies is None and not return_interpolator:
@@ -1239,17 +1211,18 @@ def stopping_power(
 
         # Interpolate NIST data to the user-provided energy values. Uses log-log scale fed into a cubic spline.
         cs = CubicSpline(
-            x=np.log(baseline_energies_data), y=np.log(relevant_stopping_data)
+            x=np.log(baseline_energies_data),
+            y=np.log(relevant_stopping_data),
         )
 
         # If it has been indicated that the user wants the interpolator, construct
         # an anonymous function to handle units and sanitize IO
         if return_interpolator:
-            return (
-                lambda x: np.exp(cs(np.log(x.to(u.MeV).value))) * u.MeV * u.cm**2 / u.g
+            return lambda x: (
+                np.exp(cs(np.log(x.to(u.MeV).value))) * u.MeV * u.cm**2 / u.g
             )
 
         return (
             energies,
-            np.exp(cs(np.log(energies.to("MeV").value))) * u.MeV * u.cm**2 / u.g,  # type: ignore[union-attr]
-        )
+            np.exp(cs(np.log(energies.to("MeV").value))) * u.MeV * u.cm**2 / u.g,
+        )  # ty:ignore[invalid-explicit-return]

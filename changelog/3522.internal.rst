@@ -1,0 +1,3 @@
+Reduced the overhead of
+`~plasmapy.utils.decorators.validators.validate_quantities` by determining
+the validations for a decorated function only during its first call.

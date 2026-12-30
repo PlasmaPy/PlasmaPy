@@ -172,17 +172,6 @@ PlasmaPy's planned and existing subpackages are:
         </tr>
         <tr>
             <td>
-                plasmapy.tests.helpers
-            </td>
-            <td align='center'>
-                <span class="dev"></span>
-            </td>
-            <td>
-                This subpackage is currently under development.
-            </td>
-        </tr>
-        <tr>
-            <td>
                 plasmapy.utils
             </td>
             <td align='center'>

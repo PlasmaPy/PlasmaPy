@@ -1,0 +1,2 @@
+Documented how to use the functions in `plasmapy.formulary.drifts` with multiple
+vectors.

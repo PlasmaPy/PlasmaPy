@@ -1,0 +1,4 @@
+Improved the performance of `~plasmapy.particles.atomic.known_isotopes`,
+`~plasmapy.particles.atomic.common_isotopes`, and
+`~plasmapy.particles.atomic.stable_isotopes` by looking up isotopes in a
+cached index of the isotopes of each element.

@@ -1,11 +1,11 @@
 """Functionality to store data and taxonomy information for special particles."""
 
 __all__ = [
+    "ParticleZoo",
     "antiparticles",
     "create_particles_dict",
     "data_about_special_particles",
     "particle_zoo",
-    "ParticleZoo",
     "special_ion_masses",
 ]
 
@@ -146,7 +146,6 @@ def create_particles_dict() -> dict[str, dict]:  # noqa: C901, PLR0912
     ``'mass'``, and ``'spin'`` as the keys and the corresponding atomic
     properties as symbols.
     """
-
     symbols_and_names = [
         ("e-", "electron"),
         ("e+", "positron"),
@@ -242,7 +241,10 @@ def create_particles_dict() -> dict[str, dict]:  # noqa: C901, PLR0912
             "mass": const.m_p,
             "charge number": 1,
             "periodic table": _elements.PeriodicTable(
-                group=1, period=1, block="s", category="nonmetal"
+                group=1,
+                period=1,
+                block="s",
+                category="nonmetal",
             ),
         },
         "p-": {"mass": const.m_p, "charge number": -1},

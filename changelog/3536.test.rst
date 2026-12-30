@@ -1,0 +1,5 @@
+Changed the ``skipslow``, ``lowest-direct-skipslow``, and ``cov``
+variations of the ``tests`` |Nox| session and the ``test_upstream``
+session to skip tests marked with ``network``, and added a ``network``
+variation of the ``tests`` session that runs only those tests. The tests
+marked with ``network`` continue to be included in the comprehensive tests.

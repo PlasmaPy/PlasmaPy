@@ -2,18 +2,20 @@
 
 __all__ = [
     "Maxwellian_1D",
-    "Maxwellian_velocity_2D",
-    "Maxwellian_velocity_3D",
     "Maxwellian_speed_1D",
     "Maxwellian_speed_2D",
     "Maxwellian_speed_3D",
+    "Maxwellian_velocity_2D",
+    "Maxwellian_velocity_3D",
     "kappa_velocity_1D",
     "kappa_velocity_3D",
 ]
 
+__lazy_modules__ = ["scipy.special"]
+
 import astropy.units as u
 import numpy as np
-from scipy.special import gamma
+from scipy.special import gamma, poch
 
 from plasmapy.formulary.speeds import kappa_thermal_speed, thermal_speed
 from plasmapy.particles import ParticleLike, particle_input
@@ -25,15 +27,40 @@ from plasmapy.utils._units_definitions import (
 )
 
 
-def _v_drift_conversion(v_drift: float | u.Quantity[u.m / u.s]):
+def _v_drift_conversion(v_drift: float | u.Quantity[u.m / u.s]):  # noqa: ANN202
     # Helper method to assign equivalent value in SPEED_UNITS and/or remove units
     if isinstance(v_drift, u.Quantity):
         v_drift = v_drift.to_value(SPEED_UNITS)
     return v_drift
 
 
+def _kappa_gamma_ratio(kappa: float) -> float:
+    r"""
+    Return :math:`Γ(κ + 1) / Γ(κ - 1/2)` for the kappa distributions.
+
+    The ratio of gamma functions is used for :math:`κ ≤ 170`, where
+    neither gamma function overflows. For larger :math:`κ`, the ratio
+    is computed with the Pochhammer symbol
+    :math:`(κ - 1/2)_{3/2} = Γ(κ + 1) / Γ(κ - 1/2)`, which stays
+    accurate to near machine precision as :math:`κ → ∞`.
+
+    Parameters
+    ----------
+    kappa : `float`
+        The spectral index :math:`κ`, which must be greater than 3/2.
+
+    Returns
+    -------
+    `float`
+        The ratio :math:`Γ(κ + 1) / Γ(κ - 1/2)`.
+    """
+    if kappa <= 170:
+        return gamma(kappa + 1) / gamma(kappa - 1 / 2)
+    return poch(kappa - 1 / 2, 3 / 2)
+
+
 @particle_input
-def Maxwellian_1D(
+def Maxwellian_1D(  # noqa: ANN201, PLR0917
     v,
     T,
     particle: ParticleLike = "e-",
@@ -123,7 +150,6 @@ def Maxwellian_1D(
     >>> Maxwellian_1D(v=v, T=30000 * u.K, particle="e-", v_drift=0 * u.m / u.s)
     <Quantity 5.9163...e-07 s / m>
     """
-
     if units == "units":
         # unit checks and conversions
         # checking velocity units
@@ -139,7 +165,9 @@ def Maxwellian_1D(
     if np.isnan(vTh):
         # get thermal speed
         vTh = thermal_speed(
-            T << u.K, particle=particle, method="most_probable"
+            T << u.K,
+            particle=particle,
+            method="most_probable",
         ).to_value(SPEED_UNITS)
 
     # Get thermal velocity squared
@@ -152,14 +180,13 @@ def Maxwellian_1D(
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
-def Maxwellian_velocity_2D(
+def Maxwellian_velocity_2D(  # noqa: ANN201, PLR0917
     vx,
     vy,
     T,
@@ -289,7 +316,9 @@ def Maxwellian_velocity_2D(
     if np.isnan(vTh):
         # get thermal speed
         vTh = thermal_speed(
-            T << u.K, particle=particle, method="most_probable"
+            T << u.K,
+            particle=particle,
+            method="most_probable",
         ).to_value(SPEED_UNITS)
 
     # accounting for thermal velocity in 2D
@@ -302,14 +331,13 @@ def Maxwellian_velocity_2D(
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_2D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
-def Maxwellian_velocity_3D(
+def Maxwellian_velocity_3D(  # noqa: ANN201, PLR0917
     vx,
     vy,
     vz,
@@ -430,7 +458,6 @@ def Maxwellian_velocity_3D(
     ... )
     <Quantity 2.0708...e-19 s3 / m3>
     """
-
     # When updating this function, temporarily uncomment the test_norm
     # method of Test_Maxwellian_velocity_3D. It is currently commented
     # out because it is really slow.
@@ -455,7 +482,9 @@ def Maxwellian_velocity_3D(
     if np.isnan(vTh):
         # get thermal velocity and thermal velocity squared
         vTh = thermal_speed(
-            T << u.K, particle=particle, method="most_probable"
+            T << u.K,
+            particle=particle,
+            method="most_probable",
         ).to_value(SPEED_UNITS)
 
     # accounting for thermal velocity in 3D
@@ -468,14 +497,13 @@ def Maxwellian_velocity_3D(
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_3D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
-def Maxwellian_speed_1D(
+def Maxwellian_speed_1D(  # noqa: ANN201, PLR0917
     v,
     T,
     particle: ParticleLike = "e-",
@@ -581,7 +609,9 @@ def Maxwellian_speed_1D(
     if np.isnan(vTh):
         # get thermal velocity and thermal velocity squared
         vTh = thermal_speed(
-            T << u.K, particle=particle, method="most_probable"
+            T << u.K,
+            particle=particle,
+            method="most_probable",
         ).to_value(SPEED_UNITS)
 
     # Get thermal velocity squared
@@ -594,14 +624,13 @@ def Maxwellian_speed_1D(
     distFunc = coeff * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
-def Maxwellian_speed_2D(
+def Maxwellian_speed_2D(  # noqa: ANN201, PLR0917
     v,
     T,
     particle: ParticleLike = "e-",
@@ -714,7 +743,9 @@ def Maxwellian_speed_2D(
     if np.isnan(vTh):
         # get thermal velocity and thermal velocity squared
         vTh = thermal_speed(
-            T << u.K, particle=particle, method="most_probable"
+            T << u.K,
+            particle=particle,
+            method="most_probable",
         ).to_value(SPEED_UNITS)
 
     # getting square of thermal speed
@@ -728,14 +759,13 @@ def Maxwellian_speed_2D(
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
-def Maxwellian_speed_3D(
+def Maxwellian_speed_3D(  # noqa: ANN201, PLR0917
     v,
     T,
     particle: ParticleLike = "e-",
@@ -848,7 +878,9 @@ def Maxwellian_speed_3D(
     if np.isnan(vTh):
         # get thermal velocity and thermal velocity squared
         vTh = thermal_speed(
-            T << u.K, particle=particle, method="most_probable"
+            T << u.K,
+            particle=particle,
+            method="most_probable",
         ).to_value(SPEED_UNITS)
 
     # getting square of thermal speed
@@ -862,14 +894,13 @@ def Maxwellian_speed_3D(
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
-def kappa_velocity_1D(
+def kappa_velocity_1D(  # noqa: ANN201, PLR0917
     v,
     T,
     kappa,
@@ -1003,7 +1034,7 @@ def kappa_velocity_1D(
     if np.isnan(vTh):
         # get thermal velocity and thermal velocity squared
         vTh = kappa_thermal_speed(T << u.K, kappa, particle=particle).to_value(
-            SPEED_UNITS
+            SPEED_UNITS,
         )
 
     # Get thermal velocity squared and accounting for 1D instead of 3D
@@ -1011,20 +1042,24 @@ def kappa_velocity_1D(
     # Get square of relative particle velocity
     vSq = (v - v_drift) ** 2
     # calculating distribution function
-    expTerm = (1 + vSq / (kappa * vThSq)) ** (-kappa)
+    # For large kappa, log1p avoids the loss of about kappa * eps of
+    # relative precision in (1 + x / kappa) ** (-kappa).
+    if kappa > 1000:
+        expTerm = np.exp(-kappa * np.log1p(vSq / (kappa * vThSq)))
+    else:
+        expTerm = (1 + vSq / (kappa * vThSq)) ** (-kappa)
     coeff1 = 1 / (np.sqrt(np.pi) * kappa ** (3 / 2) * vTh)
-    coeff2 = gamma(kappa + 1) / (gamma(kappa - 1 / 2))
+    coeff2 = _kappa_gamma_ratio(kappa)
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_1D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
 
 
 @particle_input
-def kappa_velocity_3D(
+def kappa_velocity_3D(  # noqa: ANN201, PLR0917
     vx,
     vy,
     vz,
@@ -1158,7 +1193,6 @@ def kappa_velocity_3D(
     ... )
     <Quantity 3.7833...e-19 s3 / m3>
     """
-
     # When updating this function, temporarily uncomment the test_norm
     # method of Test_kappa_velocity_3D. It is currently commented
     # out because it is really slow.
@@ -1185,7 +1219,7 @@ def kappa_velocity_3D(
     if np.isnan(vTh):
         # get thermal velocity and thermal velocity squared
         vTh = kappa_thermal_speed(T << u.K, kappa, particle=particle).to_value(
-            SPEED_UNITS
+            SPEED_UNITS,
         )
 
     # getting square of thermal velocity
@@ -1193,13 +1227,17 @@ def kappa_velocity_3D(
     # Get square of relative particle velocity
     vSq = (vx - vx_drift) ** 2 + (vy - vy_drift) ** 2 + (vz - vz_drift) ** 2
     # calculating distribution function
-    expTerm = (1 + vSq / (kappa * vThSq)) ** (-(kappa + 1))
+    # For large kappa, log1p avoids the loss of about kappa * eps of
+    # relative precision in (1 + x / kappa) ** (-(kappa + 1)).
+    if kappa > 1000:
+        expTerm = np.exp(-(kappa + 1) * np.log1p(vSq / (kappa * vThSq)))
+    else:
+        expTerm = (1 + vSq / (kappa * vThSq)) ** (-(kappa + 1))
     coeff1 = 1 / (2 * np.pi * (kappa * vThSq) ** (3 / 2))
-    coeff2 = gamma(kappa + 1) / (gamma(kappa - 1 / 2) * gamma(3 / 2))
+    coeff2 = _kappa_gamma_ratio(kappa) / gamma(3 / 2)
     distFunc = coeff1 * coeff2 * expTerm
     if units == "units":
         return distFunc << SPEED_DISTRIBUTION_UNITS_3D
-    elif units == "unitless":
+    if units == "unitless":
         return distFunc
-    else:
-        raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")
+    raise ValueError(f"Units must be either 'units' or 'unitless', got {units}).")

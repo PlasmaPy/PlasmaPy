@@ -1,5 +1,7 @@
 """Plasma equilibria in cylindrical geometry."""
 
+__lazy_modules__ = ["scipy.special"]
+
 import numpy as np
 import scipy.special
 

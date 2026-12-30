@@ -10,18 +10,22 @@ For more information about the PlasmaPy community, please check out
 """
 
 __all__ = [
-    "online_help",
+    "__citation__",
+    "__version__",
     "analysis",
     "diagnostics",
     "dispersion",
     "formulary",
+    "online_help",
     "particles",
     "plasma",
     "simulation",
     "utils",
-    "__version__",
-    "__citation__",
 ]
+
+# Defer importing subpackages until they are first used. This has no effect
+# on versions of Python before 3.15.
+__lazy_modules__ = ["plasmapy"]
 
 import sys
 
@@ -41,7 +45,7 @@ try:
         from plasmapy._dev.scm_version import version
     except ImportError:
         from plasmapy._version import (
-            version,  # type: ignore[import-not-found,no-redef,unused-ignore]
+            version,
         )
 except Exception:  # coverage: ignore  # noqa: BLE001
     version = "0.0.0"  # package is not installed
@@ -54,6 +58,7 @@ except Exception:  # coverage: ignore  # noqa: BLE001
             f"it was set to {version} instead. The installation may "
             "be broken."
         ),
+        stacklevel=1,
         category=ImportWarning,
     )
 

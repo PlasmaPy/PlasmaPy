@@ -1,8 +1,6 @@
 """Exceptions and warnings."""
 
 __all__ = [
-    "ParticleError",
-    "ParticleWarning",
     "ChargeError",
     "InvalidElementError",
     "InvalidIonError",
@@ -10,6 +8,8 @@ __all__ = [
     "InvalidParticleError",
     "MissingParticleDataError",
     "MissingParticleDataWarning",
+    "ParticleError",
+    "ParticleWarning",
     "UnexpectedParticleError",
 ]
 

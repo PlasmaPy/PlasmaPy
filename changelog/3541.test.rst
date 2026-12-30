@@ -1,0 +1,2 @@
+Fixed the ``tests`` |Nox| session so that doctests are not run with code
+coverage or with the lowest versions of direct dependencies.

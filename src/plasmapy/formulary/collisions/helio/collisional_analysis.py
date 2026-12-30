@@ -8,7 +8,7 @@ import numbers
 import astropy.units as u
 import numpy as np
 
-from plasmapy.particles import ParticleLike, ParticleList
+from plasmapy.particles import ParticleList, ParticleListLike
 from plasmapy.utils.decorators import validate_quantities
 
 
@@ -16,7 +16,7 @@ from plasmapy.utils.decorators import validate_quantities
     T_1={"can_be_negative": False, "equivalencies": u.temperature_energy()},
     T_2={"can_be_negative": False, "equivalencies": u.temperature_energy()},
 )
-def temp_ratio(  # noqa: C901
+def temp_ratio(  # noqa: ANN201, C901
     *,
     r_0: u.Quantity[u.au],
     r_n: u.Quantity[u.au],
@@ -25,7 +25,7 @@ def temp_ratio(  # noqa: C901
     v_1: u.Quantity[u.km / u.s],
     T_1: u.Quantity[u.K],
     T_2: u.Quantity[u.K],
-    ions: ParticleLike = ("p+", "He-4++"),
+    ions: ParticleListLike = ("p+", "He-4++"),
     n_step: int = 100,
     density_scale: float = -1.8,
     velocity_scale: float = -0.2,
@@ -91,6 +91,10 @@ def temp_ratio(  # noqa: C901
         temperature. The default value is taken from
         :cite:t:`hellinger:2011`.
 
+    verbose : `bool`, |keyword-only|, default: `False`
+        If `True`, log the percentage of the calculations that have been
+        completed using the `logging` module at the ``INFO`` level.
+
     Returns
     -------
     theta : `float`
@@ -106,6 +110,11 @@ def temp_ratio(  # noqa: C901
     ~astropy.units.UnitTypeError
         If applicable arguments do not have units convertible to the
         expected units.
+
+    `ValueError`
+        If ``n_step`` is less than 1, or if ``r_0``, ``r_n``, ``n_1``,
+        ``n_2``, ``v_1``, ``T_1``, and ``T_2`` are neither all scalars
+        nor all arrays of equal length.
 
     Notes
     -----
@@ -162,10 +171,10 @@ def temp_ratio(  # noqa: C901
 
     The thermalization is from Coulomb collisions, which assumes
     "soft", small-angle deflections mediated by the electrostatic
-    force :cite:p:`baumjohann:1997`. It is assumed that there is no
+    force :cite:p:`baumjohann:2022`. It is assumed that there is no
     relative drift between the ion species and that it is a mixed ion
     collision, and the Coulomb logarithm for a mixed ion collision is
-    given by :cite:t:`nrlformulary`.
+    given by :cite:t:`nrlformulary:2019`.
 
     The density, velocity and temperature of the primary ion can be
     radially scaled, as seen below. The values for the scaling can be
@@ -196,23 +205,22 @@ def temp_ratio(  # noqa: C901
     ... )
     [np.float64(2.78928645...), np.float64(1.04007...), np.float64(1.06914...)]
     """
-
     # Validate ions argument
     if not isinstance(ions, list | tuple | ParticleList):
-        ions = [ions]
+        ions = [ions]  # ty:ignore[invalid-assignment]
     ions = ParticleList(ions)
 
     # Validate number of ions
     if len(ions) != 2:
         raise ValueError(
             "Argument 'ions' can only take two (2) input values. "
-            f"Instead received {len(ions)} input values."
+            f"Instead received {len(ions)} input values.",
         )
 
     if not ions.is_category("ion"):
         raise ValueError(
             f"Particle(s) in 'ions' must be ions, received {ions=} "
-            "instead. Please renter the 'ions' input parameter."
+            "instead. Please renter the 'ions' input parameter.",
         )
 
     # Validate n_step argument
@@ -220,8 +228,11 @@ def temp_ratio(  # noqa: C901
         raise TypeError(
             "Argument 'n_step' is of incorrect type, type of "
             f"{type(n_step)} received instead. While 'n_step' must be "
-            "of type int."
+            "of type int.",
         )
+
+    if n_step < 1:
+        raise ValueError(f"Argument 'n_step' must be positive, but got {n_step}.")
 
     # Validate scaling arguments
     for arg in (density_scale, velocity_scale, temperature_scale):
@@ -229,11 +240,11 @@ def temp_ratio(  # noqa: C901
             raise TypeError(
                 "Scaling argument is of incorrect type, type of "
                 f"{type(arg)} received instead. Scaling argument "
-                "should be of type float or int."
+                "should be of type float or int.",
             )
 
     # Define differential equation function
-    def df_eq(
+    def df_eq(  # noqa: ANN202, PLR0917
         r_0,
         r_n,
         n_1_0,
@@ -262,7 +273,7 @@ def temp_ratio(  # noqa: C901
         B = 1 / (u.cm * u.K) ** 1.5
 
         # Define Coulomb log for mixed ion collisions, see docstring
-        def lambda_ba(
+        def lambda_ba(  # noqa: ANN202, PLR0917
             theta: float,
             T_1,
             n_1,
@@ -306,11 +317,9 @@ def temp_ratio(  # noqa: C901
 
     variables = [r_0, r_n, n_1, n_2, v_1, T_1, T_2]
 
-    d_type = [bool(hasattr(var, "__len__")) for var in variables]
+    are_scalars = [np.ndim(var) == 0 for var in variables]
 
-    var = all(d_type)
-
-    if not var:
+    if all(are_scalars):
         return df_eq(
             r_0,
             r_n,
@@ -325,34 +334,33 @@ def temp_ratio(  # noqa: C901
             velocity_scale,
             temperature_scale,
         )
-    try:
-        all(len(variables[0]) == len(z) for z in variables[1:])
-        res = []
-        for i in range(len(variables[0])):
-            res.append(
-                df_eq(
-                    r_0[i],
-                    r_n[i],
-                    n_1[i],
-                    n_2[i],
-                    v_1[i],
-                    T_1[i],
-                    T_2[i],
-                    ions,
-                    n_step,
-                    density_scale,
-                    velocity_scale,
-                    temperature_scale,
-                )
-            )
-            if verbose:
-                logging.info(f"\r {(i / len(variables[0])) * 100:.2f} %")  # noqa: G004
 
-        return res  # noqa: TRY300
-
-    except Exception as e:
+    if any(are_scalars) or len({len(var) for var in variables}) != 1:
         raise ValueError(
             "Argument(s) are of unequal lengths, the following "
             "arguments should be of equal length: 'r_0', 'r_n', "
-            "'n_1', 'n_2', 'v_1', 'T_1' and 'T_2'."
-        ) from e
+            "'n_1', 'n_2', 'v_1', 'T_1' and 'T_2'.",
+        )
+
+    res = []
+    for i in range(len(variables[0])):
+        res.append(
+            df_eq(
+                r_0[i],
+                r_n[i],
+                n_1[i],
+                n_2[i],
+                v_1[i],
+                T_1[i],
+                T_2[i],
+                ions,
+                n_step,
+                density_scale,
+                velocity_scale,
+                temperature_scale,
+            ),
+        )
+        if verbose:
+            logging.info(f"\r {(i / len(variables[0])) * 100:.2f} %")  # noqa: G004, LOG015
+
+    return res

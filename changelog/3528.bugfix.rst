@@ -1,0 +1,2 @@
+Fixed a bug in `~plasmapy.dispersion.numerical.kinetic_alfven_.kinetic_alfven`
+that caused a `TypeError` when ``theta`` was an array with one element.
