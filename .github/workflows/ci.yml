@@ -130,12 +130,12 @@ jobs:
     - name: Cache intersphinx inventories
       # Prevent an outage of another project's website from causing the
       # documentation build to fail. Sphinx downloads the inventories again
-      # when they are older than intersphinx_cache_limit in docs/conf.py.
+      # when they are older than intersphinx_cache_limit in docs/source/conf.py.
       if: ${{ matrix.nox_session == 'docs' }}
       uses: actions/cache@v6.1.0  # zizmor: ignore[cache-poisoning]
       with:
-        path: docs/_build/html/.doctrees/__intersphinx_cache__
-        key: intersphinx-${{ hashFiles('uv.lock', 'docs/conf.py') }}
+        path: docs/build/html/.doctrees/__intersphinx_cache__
+        key: intersphinx-${{ hashFiles('uv.lock', 'docs/source/conf.py') }}
 
     - name: Run Nox session ${{ matrix.nox_session }}
       shell: bash -el {0}

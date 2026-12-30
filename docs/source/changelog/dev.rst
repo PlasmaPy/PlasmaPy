@@ -5,4 +5,4 @@ Unreleased changes
 ==================
 
 .. changelog::
-   :towncrier: ../../
+   :towncrier: ../../../
