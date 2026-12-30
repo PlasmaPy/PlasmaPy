@@ -1,7 +1,7 @@
 """
-Module containing plasma simulation tools.
+Functionality related to plasma simulation and particle tracking.
 
-.. attention::
+.. important::
 
    |expect-api-changes|
 """
