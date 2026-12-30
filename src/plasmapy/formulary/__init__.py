@@ -5,79 +5,363 @@ Many of these formulas come from the NRL Plasma Formulary
 :cite:p:`nrlformulary:2019`.
 """
 
-__all__: list[str] = []
-__aliases__: list[str] = []
-__lite_funcs__: list[str] = []
+__all__ = [
+    "Alfven_speed",
+    "Bethe_stopping",
+    "Bethe_stopping_lite",
+    "Bohm_diffusion",
+    "Buchsbaum_frequency",
+    "CircularWire",
+    "ClassicalTransport",
+    "Coulomb_cross_section",
+    "Coulomb_logarithm",
+    "DB_",
+    "Debye_length",
+    "Debye_number",
+    "E0_",
+    "Ef_",
+    "ExB_drift",
+    "Fermi_energy",
+    "Fermi_integral",
+    "FiniteStraightWire",
+    "Gaussian_Rayleigh_length",
+    "Gaussian_beam_waist_radius",
+    "Gaussian_power",
+    "Gaussian_spot_size_FWHM",
+    "GeneralWire",
+    "Hall_parameter",
+    "I_",
+    "InfiniteStraightWire",
+    "Knudsen_number",
+    "Lorentz_factor",
+    "Lundquist_number",
+    "Mag_Reynolds",
+    "MagneticDipole",
+    "MagnetoStatics",
+    "MaxwellianCollisionFrequencies",
+    "Maxwellian_1D",
+    "Maxwellian_speed_1D",
+    "Maxwellian_speed_2D",
+    "Maxwellian_speed_3D",
+    "Maxwellian_velocity_2D",
+    "Maxwellian_velocity_3D",
+    "Re_",
+    "RelativisticBody",
+    "Reynolds_number",
+    "Rm_",
+    "RotatingTensorElements",
+    "Saha",
+    "SingleParticleCollisionFrequencies",
+    "Spitzer_resistivity",
+    "StixTensorElements",
+    "Thomas_Fermi_length",
+    "Wigner_Seitz_radius",
+    "Wire",
+    "Z_bal_",
+    "a0_",
+    "available_cross_section_reactions",
+    "available_reactivity_reactions",
+    "beta",
+    "betaH_",
+    "chemical_potential",
+    "cold_plasma_permittivity_LRP",
+    "cold_plasma_permittivity_SDP",
+    "collision_frequency",
+    "coupling_parameter",
+    "critical_density",
+    "cs_",
+    "cwp_",
+    "deBroglie_wavelength",
+    "diamagnetic_drift",
+    "electric_field_amplitude",
+    "electron_thermal_conductivity",
+    "electron_viscosity",
+    "em_angular_frequency",
+    "em_wavelength",
+    "force_drift",
+    "fundamental_electron_collision_freq",
+    "fundamental_ion_collision_freq",
+    "fusion_cross_section",
+    "fusion_reactivity",
+    "gyrofrequency",
+    "gyroradius",
+    "impact_parameter",
+    "impact_parameter_perp",
+    "inertial_length",
+    "intensity",
+    "ion_sound_speed",
+    "ion_thermal_conductivity",
+    "ion_viscosity",
+    "ionization_balance",
+    "kappa_thermal_speed",
+    "kappa_velocity_1D",
+    "kappa_velocity_3D",
+    "lambdaDB_",
+    "lambdaDB_th_",
+    "lambdaD_",
+    "lower_hybrid_frequency",
+    "magnetic_energy_density",
+    "magnetic_pressure",
+    "mass_density",
+    "mean_free_path",
+    "mobility",
+    "nD_",
+    "normalized_vector_potential",
+    "oc_",
+    "omega_",
+    "permittivity_1D_Maxwellian",
+    "permittivity_1D_Maxwellian_lite",
+    "plasma_frequency",
+    "plasma_frequency_lite",
+    "pmag_",
+    "pth_",
+    "quantum_theta",
+    "rc_",
+    "relativistic_energy",
+    "resistivity",
+    "rho_",
+    "rhoc_",
+    "rot_a_to_b",
+    "temp_ratio",
+    "thermal_bremsstrahlung",
+    "thermal_deBroglie_wavelength",
+    "thermal_pressure",
+    "thermal_speed",
+    "thermal_speed_coefficients",
+    "thermal_speed_lite",
+    "thermoelectric_conductivity",
+    "ub_",
+    "upper_hybrid_frequency",
+    "va_",
+    "vd_",
+    "veb_",
+    "vfd_",
+    "vth_",
+    "vth_kappa_",
+    "w0_",
+    "wc_",
+    "wlh_",
+    "wp_",
+    "wuh_",
+]
 
-from plasmapy.formulary.braginskii import *
-from plasmapy.formulary.collisions import *
-from plasmapy.formulary.densities import *
-from plasmapy.formulary.dielectric import *
-from plasmapy.formulary.dimensionless import *
-from plasmapy.formulary.distribution import *
-from plasmapy.formulary.drifts import *
-from plasmapy.formulary.frequencies import *
-from plasmapy.formulary.fusion import *
-from plasmapy.formulary.ionization import *
-from plasmapy.formulary.laser import *
-from plasmapy.formulary.lengths import *
-from plasmapy.formulary.magnetostatics import *
-from plasmapy.formulary.mathematics import *
-from plasmapy.formulary.misc import *
-from plasmapy.formulary.quantum import *
-from plasmapy.formulary.radiation import *
-from plasmapy.formulary.relativity import *
-from plasmapy.formulary.speeds import *
+__aliases__ = [
+    "DB_",
+    "E0_",
+    "Ef_",
+    "I_",
+    "Re_",
+    "Rm_",
+    "Z_bal_",
+    "a0_",
+    "betaH_",
+    "cs_",
+    "cwp_",
+    "lambdaDB_",
+    "lambdaDB_th_",
+    "lambdaD_",
+    "nD_",
+    "oc_",
+    "omega_",
+    "pmag_",
+    "pth_",
+    "rc_",
+    "rho_",
+    "rhoc_",
+    "ub_",
+    "va_",
+    "vd_",
+    "veb_",
+    "vfd_",
+    "vth_",
+    "vth_kappa_",
+    "w0_",
+    "wc_",
+    "wlh_",
+    "wp_",
+    "wuh_",
+]
 
-# auto populate __all__
-import inspect  # isort: skip
+__lite_funcs__ = [
+    "Bethe_stopping_lite",
+    "permittivity_1D_Maxwellian_lite",
+    "plasma_frequency_lite",
+    "thermal_speed_lite",
+]
 
-for obj_name in list(globals()):
-    if not (
-        obj_name.startswith("__") or obj_name.endswith("__")
-    ) and not inspect.ismodule(globals()[obj_name]):
-        __all__.append(obj_name)  # noqa: PYI056
-__all__.sort()
-
-# Put non-formulary imports here so that they don't get included in __all__
-
-import contextlib  # isort: skip
-
-# auto populate __aliases__ & __lite_funcs__
-for modname in (
-    "braginskii",
-    "collisions",
-    "fusion",
-    "densities",
-    "dielectric",
-    "dimensionless",
-    "distribution",
-    "drifts",
-    "frequencies",
-    "ionization",
-    "lengths",
-    "magnetostatics",
-    "mathematics",
-    "misc",
-    "quantum",
-    "radiation",
-    "relativity",
-    "speeds",
-    "laser",
-):
-    try:
-        obj = globals()[modname]
-    except KeyError:
-        continue
-
-    with contextlib.suppress(AttributeError):
-        __aliases__.extend(obj.__aliases__)
-
-    with contextlib.suppress(AttributeError):
-        __lite_funcs__.extend(obj.__lite_funcs__)
-
-__aliases__ = sorted(set(__aliases__))
-__lite_funcs__ = sorted(set(__lite_funcs__))
-
-# cleanup namespace
-del contextlib, inspect, modname, obj, obj_name
+from plasmapy.formulary.braginskii import (
+    ClassicalTransport,
+    electron_thermal_conductivity,
+    electron_viscosity,
+    ion_thermal_conductivity,
+    ion_viscosity,
+    resistivity,
+    thermoelectric_conductivity,
+)
+from plasmapy.formulary.collisions import (
+    Bethe_stopping,
+    Bethe_stopping_lite,
+    Coulomb_cross_section,
+    Coulomb_logarithm,
+    Knudsen_number,
+    MaxwellianCollisionFrequencies,
+    SingleParticleCollisionFrequencies,
+    Spitzer_resistivity,
+    collision_frequency,
+    coupling_parameter,
+    fundamental_electron_collision_freq,
+    fundamental_ion_collision_freq,
+    impact_parameter,
+    impact_parameter_perp,
+    mean_free_path,
+    mobility,
+    temp_ratio,
+)
+from plasmapy.formulary.densities import (
+    critical_density,
+    mass_density,
+    rho_,
+)
+from plasmapy.formulary.dielectric import (
+    RotatingTensorElements,
+    StixTensorElements,
+    cold_plasma_permittivity_LRP,
+    cold_plasma_permittivity_SDP,
+    permittivity_1D_Maxwellian,
+    permittivity_1D_Maxwellian_lite,
+)
+from plasmapy.formulary.dimensionless import (
+    Debye_number,
+    Hall_parameter,
+    Lundquist_number,
+    Mag_Reynolds,
+    Re_,
+    Reynolds_number,
+    Rm_,
+    beta,
+    betaH_,
+    nD_,
+)
+from plasmapy.formulary.distribution import (
+    Maxwellian_1D,
+    Maxwellian_speed_1D,
+    Maxwellian_speed_2D,
+    Maxwellian_speed_3D,
+    Maxwellian_velocity_2D,
+    Maxwellian_velocity_3D,
+    kappa_velocity_1D,
+    kappa_velocity_3D,
+)
+from plasmapy.formulary.drifts import (
+    ExB_drift,
+    diamagnetic_drift,
+    force_drift,
+    vd_,
+    veb_,
+    vfd_,
+)
+from plasmapy.formulary.frequencies import (
+    Buchsbaum_frequency,
+    gyrofrequency,
+    lower_hybrid_frequency,
+    oc_,
+    plasma_frequency,
+    plasma_frequency_lite,
+    upper_hybrid_frequency,
+    wc_,
+    wlh_,
+    wp_,
+    wuh_,
+)
+from plasmapy.formulary.fusion import (
+    available_cross_section_reactions,
+    available_reactivity_reactions,
+    fusion_cross_section,
+    fusion_reactivity,
+)
+from plasmapy.formulary.ionization import (
+    Saha,
+    Z_bal_,
+    ionization_balance,
+)
+from plasmapy.formulary.laser import (
+    E0_,
+    Gaussian_Rayleigh_length,
+    Gaussian_beam_waist_radius,
+    Gaussian_power,
+    Gaussian_spot_size_FWHM,
+    I_,
+    a0_,
+    electric_field_amplitude,
+    em_angular_frequency,
+    em_wavelength,
+    intensity,
+    normalized_vector_potential,
+    omega_,
+    w0_,
+)
+from plasmapy.formulary.lengths import (
+    Debye_length,
+    cwp_,
+    gyroradius,
+    inertial_length,
+    lambdaD_,
+    rc_,
+    rhoc_,
+)
+from plasmapy.formulary.magnetostatics import (
+    CircularWire,
+    FiniteStraightWire,
+    GeneralWire,
+    InfiniteStraightWire,
+    MagneticDipole,
+    MagnetoStatics,
+    Wire,
+)
+from plasmapy.formulary.mathematics import (
+    Fermi_integral,
+    rot_a_to_b,
+)
+from plasmapy.formulary.misc import (
+    Bohm_diffusion,
+    DB_,
+    magnetic_energy_density,
+    magnetic_pressure,
+    pmag_,
+    pth_,
+    thermal_pressure,
+    ub_,
+)
+from plasmapy.formulary.quantum import (
+    Ef_,
+    Fermi_energy,
+    Thomas_Fermi_length,
+    Wigner_Seitz_radius,
+    chemical_potential,
+    deBroglie_wavelength,
+    lambdaDB_,
+    lambdaDB_th_,
+    quantum_theta,
+    thermal_deBroglie_wavelength,
+)
+from plasmapy.formulary.radiation import (
+    thermal_bremsstrahlung,
+)
+from plasmapy.formulary.relativity import (
+    Lorentz_factor,
+    RelativisticBody,
+    relativistic_energy,
+)
+from plasmapy.formulary.speeds import (
+    Alfven_speed,
+    cs_,
+    ion_sound_speed,
+    kappa_thermal_speed,
+    thermal_speed,
+    thermal_speed_coefficients,
+    thermal_speed_lite,
+    thermal_speed_lite,
+    va_,
+    vth_,
+    vth_kappa_,
+)
