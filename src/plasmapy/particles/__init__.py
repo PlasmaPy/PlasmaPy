@@ -1,6 +1,6 @@
 """
 Functionality to represent and access information about atoms, isotopes,
-ions, and fundamental particles.
+ions, and other particles.
 """
 
 # __all__ will be auto populated below
