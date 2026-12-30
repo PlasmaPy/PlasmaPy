@@ -55,3 +55,14 @@ def test_aliases_match_submodules() -> None:
         for alias in getattr(module, "__aliases__", [])
     ]
     assert sorted(plasmapy.formulary.__aliases__) == sorted(expected)
+
+
+@pytest.mark.parametrize("package", [plasmapy.formulary, plasmapy.formulary.collisions])
+def test_lite_funcs_match_submodules(package: ModuleType) -> None:
+    """Test that ``__lite_funcs__`` contains each lite-function in the submodules."""
+    expected = [
+        lite_func
+        for module in _get_submodules(package)
+        for lite_func in getattr(module, "__lite_funcs__", [])
+    ]
+    assert sorted(package.__lite_funcs__) == sorted(expected)
