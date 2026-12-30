@@ -452,6 +452,22 @@ balanced with each other rather than absolute principles.
         def test_calculate_all_primes() -> None:
             calculate_all_primes()
 
+* **Avoid using the network in tests.** Tests that download data can fail
+  or be skipped because of problems unrelated to the code being tested.
+  When possible, use local data or replace the function that makes the
+  request by using pytest's ``monkeypatch`` fixture.
+
+  .. tip::
+
+     Decorate tests with :py:`@pytest.mark.network` if they need an
+     internet connection. These tests are skipped if a connection to
+     GitHub cannot be made.
+
+     .. code-block:: python
+
+        @pytest.mark.network
+        def test_download_file() -> None: ...
+
 * **Write tests that are easy to understand and change.** To fully
   understand a test failure or modify existing functionality, a
   contributor will need to understand both the code being tested and the
@@ -694,6 +710,10 @@ flags you can use with `pytest` are:
   ``@pytest.mark.slow`` marker) tests, which is
   useful when the slow tests are unrelated to your changes. To exclusively
   run slow tests, use ``-m slow``.
+
+* Use the ``-m 'not network'`` flag to skip running tests that need an
+  internet connection (defined by the ``@pytest.mark.network`` marker).
+  To skip slow tests too, use ``-m 'not slow and not network'``.
 
 * Use the ``--pdb`` flag to enter the `Python debugger`_ upon test
   failures.
