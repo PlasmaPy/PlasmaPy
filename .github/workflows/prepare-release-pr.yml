@@ -57,9 +57,9 @@ jobs:
     - name: Install uv
       uses: astral-sh/setup-uv@v10.4.2
 
-    - name: Update version and DOI in CITATION.cff and docs/about/citation.rst
+    - name: Update version and DOI in CITATION.cff and docs/source/about/citation.rst
       run: |
-        uv run .github/scripts/citation_updater.py CITATION.cff docs/about/citation.rst docs/changelog/index.rst --version=$VERSION --doi=$DOI
+        uv run .github/scripts/citation_updater.py CITATION.cff docs/source/about/citation.rst docs/source/changelog/index.rst --version=$VERSION --doi=$DOI
       env:
         VERSION: ${{ github.event.inputs.version }}
         DOI: ${{ github.event.inputs.doi }}

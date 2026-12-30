@@ -169,7 +169,7 @@ def generate_rst_author_list(authors: list[dict[str, str]]) -> str:
 
 
 def generate_rst_file(
-    cff_file="../CITATION.cff",
+    cff_file="../../CITATION.cff",
     rst_file="about/_authors.rst",
     verbose=False,  # noqa: FBT002
 ):
@@ -179,7 +179,7 @@ def generate_rst_file(
 
     Parameters
     ----------
-    cff_file : str, default: ``"../CITATION.cff"``
+    cff_file : str, default: ``"../../CITATION.cff"``
         The path to :file:`CITATION.cff`.
 
     rst_file : str, default: ``about/_authors.rst``
