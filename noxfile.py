@@ -297,10 +297,9 @@ def tests(session: nox.Session, test_specifier: nox._parametrize.Param) -> None:
     # Doctests are only run with the most recent versions of Python and
     # other dependencies because there may be subtle differences in the
     # output between different versions of Python, NumPy, and Astropy.
-    if session.python == MAXPYTHON and test_specifier not in {
-        "lowest-direct",
-        "cov",
-        "network",
+    if session.python == MAXPYTHON and test_specifier in {
+        "run all tests",
+        "skip slow tests",
     }:
         options += WITH_DOCTESTS
 
