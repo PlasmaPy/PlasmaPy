@@ -107,6 +107,25 @@ class TestModifyDocstring:
         wfunc = modify_docstring(prepend=prepend, append=append)(func)
         assert wfunc.__doc__ == expected
 
+    @pytest.mark.parametrize(
+        ("prepend", "append", "expected"),
+        [
+            ("Hello", None, "Hello"),
+            (None, "Goodbye", "Goodbye"),
+            ("Hello", "Goodbye", "Hello\n\nGoodbye"),
+        ],
+    )
+    def test_no_original_docstring(self, prepend, append, expected) -> None:
+        """Test that a function without a docstring can be decorated."""
+
+        def func(x):
+            return 2 * x
+
+        wfunc = modify_docstring(prepend=prepend, append=append)(func)
+        assert wfunc.__doc__ == expected
+        assert wfunc.__original_doc__ is None
+        assert wfunc(5) == 10
+
     def test_arguments_passed(self) -> None:
         wfunc = modify_docstring(prepend="Hello")(self.func_simple_docstring)
         assert wfunc(5, 4) == 9
