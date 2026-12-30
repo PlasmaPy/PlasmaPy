@@ -1,0 +1,5 @@
+Reduced the time needed to run ``import plasmapy`` with Python 3.15 and
+newer by using ``__lazy_modules__`` to defer importing each subpackage until
+it is first used. An error raised while importing a subpackage now occurs
+when that subpackage is first used. Behavior is unchanged for earlier
+versions of Python.

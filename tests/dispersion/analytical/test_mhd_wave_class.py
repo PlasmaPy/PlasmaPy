@@ -23,22 +23,18 @@ class TestMHDWave:
     @pytest.mark.parametrize(
         ("kwargs", "error"),
         [
-            ({**kwargs_plasma_cold, "B": "wrong type"}, TypeError),
             ({**kwargs_plasma_cold, "B": [8e-9, 8.5e-9] * u.T}, ValueError),
             ({**kwargs_plasma_cold, "B": -1 * u.T}, ValueError),
             ({**kwargs_plasma_cold, "B": 5 * u.m}, u.UnitTypeError),
             ({**kwargs_plasma_cold, "ion": {"not": "a particle"}}, TypeError),
             ({**kwargs_plasma_cold, "ion": "e-"}, InvalidIonError),
             ({**kwargs_plasma_cold, "ion": "He", "Z": "wrong type"}, TypeError),
-            ({**kwargs_plasma_cold, "density": "wrong type"}, TypeError),
             ({**kwargs_plasma_cold, "density": [5e6, 6e6] * u.m**-3}, ValueError),
             ({**kwargs_plasma_cold, "density": -5e6 * u.m**-3}, ValueError),
             ({**kwargs_plasma_cold, "density": 2 * u.s}, u.UnitTypeError),
-            ({**kwargs_plasma_cold, "T": "wrong type"}, TypeError),
             ({**kwargs_plasma_cold, "T": [1.4e6, 1.7e6] * u.K}, ValueError),
             ({**kwargs_plasma_cold, "T": -10 * u.eV}, ValueError),
             ({**kwargs_plasma_cold, "T": 2 * u.s}, u.UnitTypeError),
-            ({**kwargs_plasma_cold, "gamma": "wrong type"}, TypeError),
         ],
     )
     def test_raises_init(self, kwargs, error) -> None:
@@ -103,8 +99,15 @@ class TestMHDWave:
         for mode in range(3):
             omega = waves[mode].angular_frequency(**kwargs_wave_limits)
             v_ph = waves[mode].phase_velocity(**kwargs_wave_limits)
-            assert np.allclose(omega / kwargs_wave_limits["k"], expected[mode])
-            assert np.allclose(omega / kwargs_wave_limits["k"], v_ph)
+            np.testing.assert_allclose(
+                omega / kwargs_wave_limits["k"],
+                u.Quantity(expected[mode]),
+                rtol=1e-5,
+                atol=1e-8,
+            )
+            np.testing.assert_allclose(
+                omega / kwargs_wave_limits["k"], v_ph, rtol=1e-5, atol=1e-8
+            )
 
     @pytest.mark.parametrize(
         ("kwargs", "expected"),
@@ -144,7 +147,8 @@ class TestMHDWave:
         for mode in range(3):
             waves[mode].phase_velocity(k, theta)
             group_velocity_k, group_velocity_theta = waves[mode].group_velocity(
-                k, theta
+                k,
+                theta,
             )
 
             phase_velocity = waves[mode].phase_velocity(k, theta)
@@ -153,5 +157,12 @@ class TestMHDWave:
             # symmetric difference quotient
             dv_dtheta = (phase_velocity_p - phase_velocity_m) / (2 * dt / u.rad)
 
-            assert np.allclose(group_velocity_k, phase_velocity)
-            assert np.allclose(group_velocity_theta, dv_dtheta)
+            np.testing.assert_allclose(
+                group_velocity_k, phase_velocity, rtol=1e-5, atol=1e-8
+            )
+            np.testing.assert_allclose(
+                group_velocity_theta.flatten(),
+                dv_dtheta.flatten(),
+                rtol=1e-5,
+                atol=1e-8,
+            )

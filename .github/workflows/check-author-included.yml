@@ -1,3 +1,5 @@
+# Verify that the author of a pull request is included in CITATION.cff.
+
 name: Check metadata
 
 on:
@@ -13,12 +15,12 @@ jobs:
     steps:
 
     - name: Checkout code
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7.0.1
       with:
         persist-credentials: false
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v6
+      uses: astral-sh/setup-uv@v10.4.2
       with:
         enable-cache: true
         cache-suffix: author-cff
@@ -26,6 +28,7 @@ jobs:
     - name: Check that author usernames are in CITATION.cff
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         GITHUB_REPOSITORY: ${{ github.repository }}
         GITHUB_HEAD_REF: ${{ github.head_ref }}

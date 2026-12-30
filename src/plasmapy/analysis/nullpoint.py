@@ -1,5 +1,9 @@
 """
-Functionality to find and analyze 3D magnetic null points.
+Prototype functionality to find and analyze 3D magnetic null points in a grid.
+
+This is meant for gridded data, like the output of a simulation. For
+four-spacecraft data (e.g., MMS or Cluster), use
+`pyspedas.find_magnetic_nulls_fote` instead.
 
 .. attention::
 
@@ -23,7 +27,7 @@ from collections.abc import Callable
 
 import numpy as np
 
-# Declare Constants & global variables
+# Declare constants & global variables
 _EQUALITY_ATOL = 1e-10
 _MAX_RECURSION_LEVEL = 10
 _recursion_level = 0
@@ -66,7 +70,7 @@ class NonZeroDivergence(NullPointError):  # noqa: N818
 
     def __init__(self) -> None:
         super().__init__(
-            "The divergence constraint does not hold for the provided magnetic field."
+            "The divergence constraint does not hold for the provided magnetic field.",
         )
 
 
@@ -105,7 +109,7 @@ class Point:
     loc = property(get_loc)
 
 
-class NullPoint(Point):
+class NullPoint(Point):  # noqa: PLW1641
     """
     A class for defining a null point in 3D space.
 
@@ -133,14 +137,14 @@ class NullPoint(Point):
         d = np.sqrt(
             (self.loc[0] - point.loc[0]) ** 2
             + (self.loc[1] - point.loc[1]) ** 2
-            + (self.loc[2] - point.loc[2]) ** 2
+            + (self.loc[2] - point.loc[2]) ** 2,
         )
         return np.isclose(d, 0, atol=_EQUALITY_ATOL)
 
     classification = property(get_classification)
 
 
-def _vector_space(
+def _vector_space(  # noqa: PLR0917
     x_arr=None,
     y_arr=None,
     z_arr=None,
@@ -307,7 +311,7 @@ def _trilinear_coeff_cal(vspace, cell):
             [1, x1, y0, z1, x1 * y0, x1 * z1, y0 * z1, x1 * y0 * z1],
             [1, x0, y1, z1, x0 * y1, x0 * z1, y1 * z1, x0 * y1 * z1],
             [1, x1, y1, z1, x1 * y1, x1 * z1, y1 * z1, x1 * y1 * z1],
-        ]
+        ],
     )
     sx = np.array(
         [
@@ -319,7 +323,7 @@ def _trilinear_coeff_cal(vspace, cell):
             [u[f101[0]][f101[1]][f101[2]]],
             [u[f011[0]][f011[1]][f011[2]]],
             [u[f111[0]][f111[1]][f111[2]]],
-        ]
+        ],
     )
     sy = np.array(
         [
@@ -331,7 +335,7 @@ def _trilinear_coeff_cal(vspace, cell):
             [v[f101[0]][f101[1]][f101[2]]],
             [v[f011[0]][f011[1]][f011[2]]],
             [v[f111[0]][f111[1]][f111[2]]],
-        ]
+        ],
     )
     sz = np.array(
         [
@@ -343,7 +347,7 @@ def _trilinear_coeff_cal(vspace, cell):
             [w[f101[0]][f101[1]][f101[2]]],
             [w[f011[0]][f011[1]][f011[2]]],
             [w[f111[0]][f111[1]][f111[2]]],
-        ]
+        ],
     )
 
     ax, bx, cx, dx, ex, fx, gx, hx = np.linalg.solve(A, sx).reshape(1, 8)[0]
@@ -355,7 +359,7 @@ def _trilinear_coeff_cal(vspace, cell):
             [ax, bx, cx, dx, ex, fx, gx, hx],
             [ay, by, cy, dy, ey, fy, gy, hy],
             [az, bz, cz, dz, ez, fz, gz, hz],
-        ]
+        ],
     )
 
 
@@ -458,9 +462,9 @@ def _trilinear_jacobian(vspace, cell):
     particular coordinate in that grid cell.
     """
     # Calculating coefficients
-    ax, bx, cx, dx, ex, fx, gx, hx = _trilinear_coeff_cal(vspace, cell)[0]
-    ay, by, cy, dy, ey, fy, gy, hy = _trilinear_coeff_cal(vspace, cell)[1]
-    az, bz, cz, dz, ez, fz, gz, hz = _trilinear_coeff_cal(vspace, cell)[2]
+    _ax, bx, cx, dx, ex, fx, gx, hx = _trilinear_coeff_cal(vspace, cell)[0]
+    _ay, by, cy, dy, ey, fy, gy, hy = _trilinear_coeff_cal(vspace, cell)[1]
+    _az, bz, cz, dz, ez, fz, gz, hz = _trilinear_coeff_cal(vspace, cell)[2]
 
     def jacobian_func(xInput, yInput, zInput):
         dBxdx = bx + ex * yInput + fx * zInput + hx * yInput * zInput
@@ -473,16 +477,16 @@ def _trilinear_jacobian(vspace, cell):
         dBzdy = cz + ez * xInput + gz * zInput + hz * xInput * yInput
         dBzdz = dz + fz * xInput + gz * yInput + hz * xInput * yInput
 
-        def get_scalar(v: float | np.ndarray):
+        def get_scalar(v: float | np.ndarray):  # noqa: ANN202
             """
             If a `float`, return the argument. If a `numpy.ndarray` with
             a single element, return that element.
             """
             if not hasattr(v, "__len__"):
                 return v
-            if len(v) != 1:
+            if len(v) != 1:  # ty:ignore[invalid-argument-type]
                 raise ValueError("Unable to get scalar from multi-element array.")
-            return v[0]  # type: ignore[index]
+            return v[0]  # ty:ignore[not-subscriptable]
 
         return np.array(
             [
@@ -495,7 +499,7 @@ def _trilinear_jacobian(vspace, cell):
                 get_scalar(dBzdx),
                 get_scalar(dBzdy),
                 get_scalar(dBzdz),
-            ]
+            ],
         ).reshape(3, 3)
 
     return jacobian_func
@@ -567,7 +571,7 @@ def _reduction(vspace, cell):
     return passX and passY and passZ
 
 
-def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0912
+def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0917
     r"""
     Return the roots of a pair of bilinear equations of the following
     format.
@@ -578,14 +582,11 @@ def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0
 
     Parameters
     ----------
-    a1: float
-    b1: float
-    c1: float
-    d1: float
-    a2: float
-    b2: float
-    c2: float
-    d2: float
+    a1, b1, c1, d1 : float
+        The coefficients of the first equation.
+
+    a2, b2, c2, d2 : float
+        The coefficients of the second equation.
 
     Returns
     -------
@@ -604,14 +605,14 @@ def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0
     if np.isclose(a, 0, atol=_EQUALITY_ATOL):
         if np.isclose(b, 0, atol=_EQUALITY_ATOL):
             return np.array([])
-        x1 = (-1.0 * c) / b
-        x2 = (-1.0 * c) / b
+        x1 = -c / b
+        x2 = -c / b
 
     else:
         if (b**2 - 4.0 * a * c) < 0:
             return np.array([])
-        x1 = (-1.0 * b + (b**2 - 4.0 * a * c) ** 0.5) / (2.0 * a)
-        x2 = (-1.0 * b - (b**2 - 4.0 * a * c) ** 0.5) / (2.0 * a)
+        x1 = (-b + (b**2 - 4.0 * a * c) ** 0.5) / (2.0 * a)
+        x2 = (-b - (b**2 - 4.0 * a * c) ** 0.5) / (2.0 * a)
 
     y1 = None
     y2 = None
@@ -626,16 +627,14 @@ def _bilinear_root(a1, b1, c1, d1, a2, b2, c2, d2):  # noqa: C901, PLR0911, PLR0
 
     if y1 is y2 is None:
         return np.array([])
-    elif y1 is None:
+    if y1 is None:
         return np.array([(x2, y2)])
-    elif y2 is None:
+    if y2 is None:
         return np.array([(x1, y1)])
-    else:
-        d = np.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
-        if np.isclose(d, 0, atol=_EQUALITY_ATOL):
-            return np.array([(x1, y1)])
-        else:
-            return np.array([(x1, y1), (x2, y2)])
+    d = np.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2)
+    if np.isclose(d, 0, atol=_EQUALITY_ATOL):
+        return np.array([(x1, y1)])
+    return np.array([(x1, y1), (x2, y2)])
 
 
 def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
@@ -673,7 +672,6 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
         If there is a possible lack of grid resolution, so
         that a grid cell may contain more than one null point.
     """
-
     # Critical Cell Corners
     f000 = cell
     f111 = [cell[0] + 1, cell[1] + 1, cell[2] + 1]
@@ -689,7 +687,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             vspace[0][0][f000[0]][f000[1]][f000[2]],
             vspace[0][1][f000[0]][f000[1]][f000[2]],
             vspace[0][2][f000[0]][f000[1]][f000[2]],
-        ]
+        ],
     )
 
     # Arrays holding the endpoints
@@ -729,7 +727,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], yConst1, root[1])
             for root in root_list
             if not is_root_in_list((root[0], yConst1, root[1]), BxByEndpoints)
-        ]
+        ],
     )
 
     # Bx=Bz=0 Curve Endpoint
@@ -749,7 +747,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], yConst1, root[1])
             for root in root_list
             if not is_root_in_list((root[0], yConst1, root[1]), BxBzEndpoints)
-        ]
+        ],
     )
 
     # By=Bz=0 Curve Endpoint
@@ -769,7 +767,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], yConst1, root[1])
             for root in root_list
             if not is_root_in_list((root[0], yConst1, root[1]), ByBzEndpoints)
-        ]
+        ],
     )
 
     # Back Surface
@@ -793,7 +791,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], yConst2, root[1])
             for root in root_list
             if not is_root_in_list((root[0], yConst2, root[1]), BxByEndpoints)
-        ]
+        ],
     )
 
     # Bx=Bz=0 Curve Endpoint
@@ -813,7 +811,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], yConst2, root[1])
             for root in root_list
             if not is_root_in_list((root[0], yConst2, root[1]), BxBzEndpoints)
-        ]
+        ],
     )
 
     # By=Bz=0 Curve Endpoint
@@ -833,7 +831,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], yConst2, root[1])
             for root in root_list
             if not is_root_in_list((root[0], yConst2, root[1]), ByBzEndpoints)
-        ]
+        ],
     )
 
     # Right Surface
@@ -855,7 +853,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (xConst1, root[0], root[1])
             for root in root_list
             if not is_root_in_list((xConst1, root[0], root[1]), BxByEndpoints)
-        ]
+        ],
     )
 
     # Bx=BZ=0 Curve Endpoint
@@ -875,7 +873,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (xConst1, root[0], root[1])
             for root in root_list
             if not is_root_in_list((xConst1, root[0], root[1]), BxBzEndpoints)
-        ]
+        ],
     )
 
     # By=Bz=0 Curve Endpoint
@@ -895,7 +893,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (xConst1, root[0], root[1])
             for root in root_list
             if not is_root_in_list((xConst1, root[0], root[1]), ByBzEndpoints)
-        ]
+        ],
     )
 
     # Left Surface
@@ -917,7 +915,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (xConst2, root[0], root[1])
             for root in root_list
             if not is_root_in_list((xConst2, root[0], root[1]), BxByEndpoints)
-        ]
+        ],
     )
 
     # Bx=BZ=0 Curve Endpoint
@@ -937,7 +935,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (xConst2, root[0], root[1])
             for root in root_list
             if not is_root_in_list((xConst2, root[0], root[1]), BxBzEndpoints)
-        ]
+        ],
     )
 
     # By=Bz=0 Curve Endpoint
@@ -957,7 +955,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (xConst2, root[0], root[1])
             for root in root_list
             if not is_root_in_list((xConst2, root[0], root[1]), ByBzEndpoints)
-        ]
+        ],
     )
 
     # Up Surface
@@ -979,7 +977,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], root[1], zConst1)
             for root in root_list
             if not is_root_in_list((root[0], root[1], zConst1), BxByEndpoints)
-        ]
+        ],
     )
 
     # Bx=Bz=0 Curve Endpoint
@@ -999,7 +997,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], root[1], zConst1)
             for root in root_list
             if not is_root_in_list((root[0], root[1], zConst1), BxBzEndpoints)
-        ]
+        ],
     )
 
     # By=Bz=0 Curve Endpoint
@@ -1019,7 +1017,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], root[1], zConst1)
             for root in root_list
             if not is_root_in_list((root[0], root[1], zConst1), ByBzEndpoints)
-        ]
+        ],
     )
 
     # Down Surface
@@ -1041,7 +1039,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], root[1], zConst2)
             for root in root_list
             if not is_root_in_list((root[0], root[1], zConst2), BxByEndpoints)
-        ]
+        ],
     )
 
     # Bx=Bz=0 Curve Endpoint
@@ -1061,7 +1059,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], root[1], zConst2)
             for root in root_list
             if not is_root_in_list((root[0], root[1], zConst2), BxBzEndpoints)
-        ]
+        ],
     )
 
     # By=Bz=0 Curve Endpoint
@@ -1081,7 +1079,7 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             (root[0], root[1], zConst2)
             for root in root_list
             if not is_root_in_list((root[0], root[1], zConst2), ByBzEndpoints)
-        ]
+        ],
     )
 
     xbound = vspace[0][0][f111[0]][f111[1]][f111[2]]
@@ -1133,13 +1131,14 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
         warnings.warn(
             "Multiple null points suspected. Trilinear method may not work as intended.",
             MultipleNullPointWarning,
+            stacklevel=2,
         )
         return False
 
     if len(BxByEndpoints) != 2 or len(BxBzEndpoints) != 2 or len(ByBzEndpoints) != 2:
         return False
 
-    def endpoint_sign_check(curve_endpoints, curve_name: str):
+    def endpoint_sign_check(curve_endpoints, curve_name: str):  # noqa: ANN202
         if curve_name == "x":
             index = 0
         elif curve_name == "y":
@@ -1148,13 +1147,19 @@ def _trilinear_analysis(vspace, cell):  # noqa: C901, PLR0915
             index = 2
 
         first_endpoint = tlApprox(
-            curve_endpoints[0][0], curve_endpoints[0][1], curve_endpoints[0][2]
+            curve_endpoints[0][0],
+            curve_endpoints[0][1],
+            curve_endpoints[0][2],
         )[index]
         second_endpoint = tlApprox(
-            curve_endpoints[1][0], curve_endpoints[1][1], curve_endpoints[1][2]
+            curve_endpoints[1][0],
+            curve_endpoints[1][1],
+            curve_endpoints[1][2],
         )[index]
         if np.isclose(first_endpoint, 0, atol=_EQUALITY_ATOL) or np.isclose(
-            second_endpoint, 0, atol=_EQUALITY_ATOL
+            second_endpoint,
+            0,
+            atol=_EQUALITY_ATOL,
         ):
             return True
         return np.sign(first_endpoint) * np.sign(second_endpoint) <= 0
@@ -1240,14 +1245,14 @@ def _locate_null_point(vspace, cell, n, err):
             vspace[0][0][f000[0]][f000[1]][f000[2]],
             vspace[0][1][f000[0]][f000[1]][f000[2]],
             vspace[0][2][f000[0]][f000[1]][f000[2]],
-        ]
+        ],
     )
     pos_111 = np.array(
         [
             vspace[0][0][f111[0]][f111[1]][f111[2]],
             vspace[0][1][f111[0]][f111[1]][f111[2]],
             vspace[0][2][f111[0]][f111[1]][f111[2]],
-        ]
+        ],
     )
 
     def in_bound(pos):
@@ -1288,7 +1293,7 @@ def _locate_null_point(vspace, cell, n, err):
             vspace[0][0][f000[0]][f000[1]][f000[2]] + deltax / 2.0,
             vspace[0][1][f000[0]][f000[1]][f000[2]] + deltay / 2.0,
             vspace[0][2][f000[0]][f000[1]][f000[2]] + deltaz / 2.0,
-        ]
+        ],
     )
     # Newton Iteration
     for x0 in starting_pos:
@@ -1303,11 +1308,14 @@ def _locate_null_point(vspace, cell, n, err):
             prev_norm = np.linalg.norm(x0)
             # Too many null points if the determinant of the Jacobian is zero
             if np.isclose(
-                np.linalg.det(jcb(x0[0], x0[1], x0[2])), 0, atol=_EQUALITY_ATOL
+                np.linalg.det(jcb(x0[0], x0[1], x0[2])),
+                0,
+                atol=_EQUALITY_ATOL,
             ):
                 warnings.warn(
                     "Multiple null points suspected. Trilinear method may not work as intended.",
                     MultipleNullPointWarning,
+                    stacklevel=2,
                 )
                 if (
                     np.isclose(locx, 0, atol=_EQUALITY_ATOL)
@@ -1315,24 +1323,27 @@ def _locate_null_point(vspace, cell, n, err):
                     and np.isclose(locz, 0, atol=_EQUALITY_ATOL)
                 ):
                     return x0
-                else:
-                    break
+                break
             # Adjust position
             x0 = np.subtract(  # noqa: PLW2901
-                x0, np.matmul(np.linalg.inv(jcb(x0[0], x0[1], x0[2])), Bx0)
+                x0,
+                np.matmul(np.linalg.inv(jcb(x0[0], x0[1], x0[2])), Bx0),
             )
             norm = np.linalg.norm(x0)
             if np.abs((norm - prev_norm) / (prev_norm + 1e-10)) < err and in_bound(x0):
                 return x0
         if in_bound(x0):
-            warnings.warn("Max Iterations Reached without Convergence")
+            warnings.warn("Max Iterations Reached without Convergence", stacklevel=2)
             if (
                 np.isclose(locx, 0, atol=_EQUALITY_ATOL)
                 and np.isclose(locy, 0, atol=_EQUALITY_ATOL)
                 and np.isclose(locz, 0, atol=_EQUALITY_ATOL)
             ):
                 return x0
-    warnings.warn("Various starting points did not locate possible null point.")
+    warnings.warn(
+        "Various starting points did not locate possible null point.",
+        stacklevel=2,
+    )
     # Generate new starting points localized into 8 small cells?
     return None
 
@@ -1362,6 +1373,10 @@ def _classify_null_point(vspace, cell, loc):
         A grid cell, represented by a 1 by 3 array of integers, which
         correspond to a grid cell in the vector space.
 
+    loc: |array_like| of floats
+        The coordinates of the null point, as returned by
+        ``_locate_null_point``.
+
     Returns
     -------
     str
@@ -1381,13 +1396,13 @@ def _classify_null_point(vspace, cell, loc):
     M = jcb(loc[0], loc[1], loc[2])
     if not np.isclose(np.trace(M), 0, atol=_EQUALITY_ATOL):
         raise NonZeroDivergence
-    eigen_vals, eigen_vectors = np.linalg.eig(M)
+    _eigenvalues, _eigenvectors = np.linalg.eig(M)
     # using the notation from Parnell et al. (1996)
-    R = -1.0 * np.linalg.det(M)
+    R = -np.linalg.det(M)
     Q = -0.5 * np.trace(np.matmul(M, M))
 
     discriminant = (Q**3 / 27.0) + (R**2 / 4.0)
-    determinant = -1.0 * R
+    determinant = -R
     if np.isclose(discriminant, 0, atol=_EQUALITY_ATOL):
         if np.allclose(M, M.T, atol=_EQUALITY_ATOL):  # Checking if M is symmetric
             null_point_type = "Proper radial null"
@@ -1415,7 +1430,7 @@ def _classify_null_point(vspace, cell, loc):
     return null_point_type
 
 
-def _vspace_iterator(vspace, maxiter: int = 500, err: float = 1e-10):
+def _vspace_iterator(vspace, maxiter: int = 500, err: float = 1e-10):  # noqa: ANN202
     r"""
     Returns an array of null point objects, representing the null points
     of the given vector space.
@@ -1447,7 +1462,8 @@ def _vspace_iterator(vspace, maxiter: int = 500, err: float = 1e-10):
         for j in range(len(vspace[0][0][0]) - 1):
             for k in range(len(vspace[0][0][0][0]) - 1):
                 if _reduction(vspace, [i, j, k]) and _trilinear_analysis(
-                    vspace, [i, j, k]
+                    vspace,
+                    [i, j, k],
                 ):
                     loc = _locate_null_point(vspace, [i, j, k], maxiter, err)
                     if loc is not None:
@@ -1458,7 +1474,7 @@ def _vspace_iterator(vspace, maxiter: int = 500, err: float = 1e-10):
     return nullpoints
 
 
-def null_point_find(
+def null_point_find(  # noqa: ANN201, PLR0917
     x_arr=None,
     y_arr=None,
     z_arr=None,
@@ -1543,7 +1559,7 @@ def null_point_find(
     return _vspace_iterator(vspace, maxiter, err)
 
 
-def uniform_null_point_find(
+def uniform_null_point_find(  # noqa: ANN201, PLR0917
     x_range,
     y_range,
     z_range,
@@ -1583,6 +1599,13 @@ def uniform_null_point_find(
     precision: |array_like|, default: ``[0.05, 0.05, 0.05]``
         A 1 by 3 array containing the approximate precision values for
         each dimension, in the case where uniform arrays are being used.
+
+    maxiter: int, default: 500
+        The maximum iterations of the Newton-Raphson method.
+
+    err: float, default: ``1e-10``
+        The threshold/error that determines if convergence has occurred
+        using the Newton-Raphson method.
 
     Returns
     -------

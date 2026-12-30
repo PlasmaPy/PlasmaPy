@@ -1,0 +1,6 @@
+Fixed `~plasmapy.formulary.quantum.chemical_potential` for array arguments,
+so that it now returns the chemical potential for each element. Previously,
+it returned a single value that was fit to the whole array. This also
+corrects the results of
+`~plasmapy.formulary.collisions.dimensionless.coupling_parameter` for array
+arguments when ``method="quantum"``.

@@ -1,0 +1,3 @@
+Added the definition of plasma beta for multiple species to the docstring
+for `~plasmapy.formulary.dimensionless.beta`, and clarified which
+temperature the ``T`` parameter represents.

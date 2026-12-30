@@ -56,7 +56,9 @@ class TestModifyDocstring:
     def test_raises(self, prepend, append, expected) -> None:
         with pytest.raises(expected):
             modify_docstring(
-                prepend=prepend, append=append, func=self.func_simple_docstring
+                prepend=prepend,
+                append=append,
+                func=self.func_simple_docstring,
             )
 
     def test_preserve_signature(self) -> None:
@@ -99,11 +101,30 @@ class TestModifyDocstring:
         func = getattr(self, func_name)
 
         expected = "\n".join(
-            additions[0] + inspect.cleandoc(func.__doc__).splitlines() + additions[1]
+            additions[0] + inspect.cleandoc(func.__doc__).splitlines() + additions[1],
         )
 
         wfunc = modify_docstring(prepend=prepend, append=append)(func)
         assert wfunc.__doc__ == expected
+
+    @pytest.mark.parametrize(
+        ("prepend", "append", "expected"),
+        [
+            ("Hello", None, "Hello"),
+            (None, "Goodbye", "Goodbye"),
+            ("Hello", "Goodbye", "Hello\n\nGoodbye"),
+        ],
+    )
+    def test_no_original_docstring(self, prepend, append, expected) -> None:
+        """Test that a function without a docstring can be decorated."""
+
+        def func(x):
+            return 2 * x
+
+        wfunc = modify_docstring(prepend=prepend, append=append)(func)
+        assert wfunc.__doc__ == expected
+        assert wfunc.__original_doc__ is None
+        assert wfunc(5) == 10
 
     def test_arguments_passed(self) -> None:
         wfunc = modify_docstring(prepend="Hello")(self.func_simple_docstring)

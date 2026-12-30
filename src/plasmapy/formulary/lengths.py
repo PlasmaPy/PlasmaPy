@@ -1,4 +1,4 @@
-"""Functions to calculate fundamental plasma length parameters."""
+"""Characteristic length scales in plasmas."""
 
 __all__ = ["Debye_length", "gyroradius", "inertial_length"]
 __aliases__ = ["cwp_", "lambdaD_", "rc_", "rhoc_"]
@@ -145,11 +145,18 @@ def gyroradius(
     lorentzfactor : `float` or `~numpy.ndarray`, |keyword-only|, optional
         The :wikipedia:`Lorentz factor` of the particle corresponding to
         the direction perpendicular to the magnetic field. Cannot be
-        provided if ``Vperp`` or ``T`` is provided.
+        provided if ``Vperp`` or ``T`` is provided. If this is a
+        `~astropy.units.Quantity`, then it must be dimensionless.
 
     relativistic : `bool`, |keyword-only|, default: `True`
         If `True`, the relativistic formula for gyroradius will be used.
         If `False`, the non-relativistic formula will be used.
+
+    mass_numb : integer, |keyword-only|, optional
+        The mass number, if not provided in ``particle``.
+
+    Z : real number, |keyword-only|, optional
+        The |charge number|, if not provided in ``particle``.
 
     Returns
     -------
@@ -159,14 +166,6 @@ def gyroradius(
         perpendicular component of particle velocity as inputted, or
         the most probable speed for a particle within a Maxwellian
         distribution for the particle temperature.
-
-    Other Parameters
-    ----------------
-    mass_numb : integer, |keyword-only|, optional
-        The mass number, if not provided in ``particle``.
-
-    Z : real number, |keyword-only|, optional
-        The |charge number|, if not provided in ``particle``.
 
     Raises
     ------
@@ -250,12 +249,18 @@ def gyroradius(
     >>> gyroradius(B=10 * u.uG, particle="p+", lorentzfactor=3e6).to("pc")
     <Quantity 0.30428378 pc>
     """
-
     if T is None:
         T = np.nan * u.K
 
+    try:
+        lorentzfactor = u.Quantity(lorentzfactor, u.dimensionless_unscaled).value
+    except u.UnitConversionError as exc:
+        raise u.UnitConversionError(
+            "The Lorentz factor must be dimensionless."
+        ) from exc
+
     # Determine output shape and broadcast inputs accordingly
-    target_shape = np.broadcast(T, Vperp, lorentzfactor, particle).shape  # type: ignore[arg-type]
+    target_shape = np.broadcast(T, Vperp, lorentzfactor, particle).shape  # ty:ignore[invalid-argument-type]
     lorentzfactor_in = lorentzfactor
     lorentzfactor = np.array(np.broadcast_to(lorentzfactor, target_shape))
     Vperp = np.array(np.broadcast_to(Vperp, target_shape, subok=True), subok=True)
@@ -266,27 +271,21 @@ def gyroradius(
     isfinite_lorentzfactor = np.isfinite(lorentzfactor)
 
     # Check if lorentzfactor is given despite relativistic being false
-    if not relativistic and not np.isnan(lorentzfactor):
+    if (not relativistic) and np.any(~np.isnan(lorentzfactor_in)):
         raise ValueError("Lorentz factor is provided but relativistic is set to false")
 
     # Check if V and T are both given at the same time at any position
     if np.any(isfinite_Vperp & isfinite_T):
         raise ValueError(
-            "Must give Vperp or T, but not both, as arguments to gyroradius"
+            "Must give Vperp or T, but not both, as arguments to gyroradius",
         )
 
     # Check if V or T and lorentzfactor are both given at the same time at any position
     if np.any(isfinite_lorentzfactor & (isfinite_Vperp | isfinite_T)):
         warnings.warn(
             "lorentzfactor is given along with Vperp or T, will lead "
-            "to inaccurate predictions unless they correspond"
-        )
-
-    # Check if V and T are both missing at any position but lorentzfactor is not scalar
-    if np.any(~isfinite_Vperp & ~isfinite_T) and not np.isscalar(lorentzfactor_in):
-        raise ValueError(
-            "Inferring velocity(s) from more than one Lorentz "
-            "factor is not currently supported"
+            "to inaccurate predictions unless they correspond",
+            stacklevel=2,
         )
 
     # In the positions where Vperp is missing but T is given, calculate the thermal speed
@@ -297,15 +296,17 @@ def gyroradius(
     # In the positions where Vperp is still missing, calculate Vperp from lorentzfactor
     if np.any(~isfinite_Vperp):
         Vperp[~isfinite_Vperp] = RelativisticBody(
-            particle, lorentz_factor=lorentzfactor_in
-        ).velocity
+            particle,
+            lorentz_factor=np.where(isfinite_Vperp, np.nan, lorentzfactor),
+        ).velocity[~isfinite_Vperp]
 
     # Calculate the final lorentzfactor
     if relativistic:
         # Fill in missing entries of lorentzfactor by calculating it using Vperp
         lorentzfactor[~isfinite_lorentzfactor] = RelativisticBody(
-            particle, V=Vperp
-        ).lorentz_factor[~isfinite_lorentzfactor]
+            particle,
+            V=Vperp,
+        ).lorentz_factor[~isfinite_lorentzfactor]  # ty:ignore[not-subscriptable]
     else:
         lorentzfactor = 1.0
 
@@ -357,18 +358,16 @@ def inertial_length(
         Representation of the particle species (e.g., 'p+' for protons,
         'D+' for deuterium, or 'He-4 +1' for singly ionized helium-4).
 
-    Returns
-    -------
-    d : `~astropy.units.Quantity`
-        The particle's inertial length in meters.
-
-    Other Parameters
-    ----------------
     mass_numb : integer, |keyword-only|, optional
         The mass number, if not provided in ``particle``.
 
     Z : real number, |keyword-only|, optional
         The |charge number|, if not provided in ``particle``.
+
+    Returns
+    -------
+    d : `~astropy.units.Quantity`
+        The particle's inertial length in meters.
 
     Raises
     ------

@@ -1,0 +1,1 @@
+Excluded files that are only useful in the git repository, such as :file:`.github` and configuration files for AI coding assistants, from source distributions of PlasmaPy.

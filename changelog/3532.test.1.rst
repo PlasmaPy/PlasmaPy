@@ -1,0 +1,2 @@
+Tests that need PlasmaPy's data repository now check for a connection to
+GitHub when they are run, instead of whenever tests are collected.

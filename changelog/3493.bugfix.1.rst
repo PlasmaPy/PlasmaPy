@@ -1,0 +1,7 @@
+Fixed `~plasmapy.formulary.drifts.ExB_drift`,
+`~plasmapy.formulary.drifts.force_drift`, and
+`~plasmapy.formulary.drifts.diamagnetic_drift` for arrays that contain
+multiple magnetic field vectors. Each drift velocity is now divided by the
+square of its own magnetic field strength. Previously, arrays of three
+vectors gave incorrect results when the magnetic field strength varied,
+and most other numbers of vectors raised an exception.

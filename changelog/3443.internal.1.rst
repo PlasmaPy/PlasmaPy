@@ -1,0 +1,1 @@
+Added a configuration for ``bump-minimum-dependencies`` in :file:`pyproject.toml`.

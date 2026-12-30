@@ -1,0 +1,6 @@
+Added missing parameter descriptions to the docstrings of
+`~plasmapy.analysis.nullpoint.uniform_null_point_find`,
+`~plasmapy.diagnostics.langmuir.swept_probe_analysis`,
+`~plasmapy.formulary.collisions.helio.collisional_analysis.temp_ratio`, and
+`ParticleList.is_category
+<plasmapy.particles.particle_collections.ParticleList.is_category>`.

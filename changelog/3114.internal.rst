@@ -1,0 +1,1 @@
+Reordered and renamed some |pre-commit| hooks in :file:`.pre-commit-config.yaml`.

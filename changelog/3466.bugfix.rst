@@ -1,0 +1,5 @@
+Fixed a bug in `plasmapy.utils.data.downloader.Downloader` where multiple
+processes using the same download directory could corrupt the file that
+stores information about downloaded files, which caused later uses of
+functions such as `~plasmapy.particles.atomic.stopping_power` to raise a
+`~json.JSONDecodeError`.

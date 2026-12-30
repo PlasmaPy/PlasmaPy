@@ -1,0 +1,5 @@
+Fixed the validation of array lengths in
+`~plasmapy.formulary.collisions.helio.collisional_analysis.temp_ratio`.
+Previously, results were silently truncated when ``r_0`` was the shortest
+array, scalar arguments always raised a `ValueError`, and unrelated errors were
+reported as arguments having unequal lengths.

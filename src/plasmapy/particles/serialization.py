@@ -1,14 +1,14 @@
 """Functionality for JSON deserialization of particle objects."""
 
 __all__ = [
+    "ParticleJSONDecoder",
     "json_load_particle",
     "json_loads_particle",
-    "ParticleJSONDecoder",
 ]
 
 import json
 
-from plasmapy.particles.exceptions import InvalidElementError
+from plasmapy.particles.exceptions import InvalidParticleError
 from plasmapy.particles.particle_class import (
     AbstractParticle,
     CustomParticle,
@@ -35,7 +35,7 @@ class ParticleJSONDecoder(json.JSONDecoder):
         Any keyword accepted by `~json.JSONDecoder`.
     """
 
-    def __init__(self, *, object_hook=None, **kwargs) -> None:
+    def __init__(self, *, object_hook=None, **kwargs) -> None:  # noqa: ANN003
         if object_hook is None:
             object_hook = self.particle_hook
         json.JSONDecoder.__init__(self, object_hook=object_hook, **kwargs)
@@ -62,16 +62,20 @@ class ParticleJSONDecoder(json.JSONDecoder):
             return json_dict
         try:
             pardict = json_dict["plasmapy_particle"]
-            partype = pardict["type"]
+            particle_type = particle_types[pardict["type"]]
             args = pardict["__init__"]["args"]
             kwargs = pardict["__init__"]["kwargs"]
-
-        except KeyError as ex:
-            raise InvalidElementError(
-                "json file does not define a valid plasmapy particle"
+        except (KeyError, TypeError) as ex:
+            raise InvalidParticleError(
+                "json file does not define a valid plasmapy particle",
             ) from ex
-        else:
-            return particle_types[partype](*args, **kwargs)
+
+        if not isinstance(args, list) or not isinstance(kwargs, dict):
+            raise InvalidParticleError(
+                "json file does not define a valid plasmapy particle",
+            )
+
+        return particle_type(*args, **kwargs)
 
 
 def json_load_particle(fp, *, cls=ParticleJSONDecoder, **kwargs):

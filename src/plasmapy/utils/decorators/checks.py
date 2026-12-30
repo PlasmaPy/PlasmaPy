@@ -3,18 +3,19 @@ Decorator for checking input/output arguments of functions.
 """
 
 __all__ = [
-    "check_values",
-    "check_units",
-    "check_relativistic",
     "CheckBase",
     "CheckUnits",
     "CheckValues",
+    "check_relativistic",
+    "check_units",
+    "check_values",
 ]
 
 import collections
 import functools
 import inspect
 import warnings
+from collections.abc import Mapping
 from functools import reduce
 from operator import add
 from typing import Any, ClassVar
@@ -30,6 +31,8 @@ from plasmapy.utils.exceptions import (
     RelativityWarning,
 )
 
+type _Units = u.UnitBase | list[u.UnitBase | str | None]
+
 
 class CheckBase:
     """
@@ -44,7 +47,7 @@ class CheckBase:
         specified checks on the input arguments of the wrapped function
     """
 
-    def __init__(self, checks_on_return=None, **checks) -> None:
+    def __init__(self, checks_on_return=None, **checks) -> None:  # noqa: ANN003
         self._checks = checks
         if checks_on_return is not None:
             self._checks["checks_on_return"] = checks_on_return
@@ -179,16 +182,20 @@ class CheckValues(CheckBase):
 
                 # check argument
                 self._check_value(
-                    bound_args.arguments[arg_name], arg_name, checks[arg_name]
+                    bound_args.arguments[arg_name],
+                    arg_name,
+                    checks[arg_name],
                 )
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # check function return
             if "checks_on_return" in checks:
                 self._check_value(
-                    _return, "checks_on_return", checks["checks_on_return"]
+                    _return,
+                    "checks_on_return",
+                    checks["checks_on_return"],
                 )
 
             return _return
@@ -196,7 +203,8 @@ class CheckValues(CheckBase):
         return wrapper
 
     def _get_value_checks(
-        self, bound_args: inspect.BoundArguments
+        self,
+        bound_args: inspect.BoundArguments,
     ) -> dict[str, dict[str, bool]]:
         """
         Review :attr:`checks` and function bound arguments to build a
@@ -256,7 +264,8 @@ class CheckValues(CheckBase):
             for v_name, v_default in self.__check_defaults.items():
                 try:
                     out_checks[param.name][v_name] = param_in_checks.get(
-                        v_name, v_default
+                        v_name,
+                        v_default,
                     )
                 except AttributeError:
                     # for the case that checks are defined for an argument,
@@ -271,8 +280,9 @@ class CheckValues(CheckBase):
             warnings.warn(
                 PlasmaPyWarning(
                     f"Expected to value check parameters {params_str} but they "
-                    f"are missing from the call to {self.f.__name__}"
-                )
+                    f"are missing from the call to {self.f.__name__}",
+                ),
+                stacklevel=2,
             )
 
         return out_checks
@@ -338,7 +348,7 @@ class CheckValues(CheckBase):
             elif ckey == "none_shall_pass":
                 if arg is None and arg_checks[ckey]:
                     break
-                elif arg is None:  # noqa: RET508
+                if arg is None:
                     raise ValueError(f"{valueerror_msg} Nones.")
 
 
@@ -467,8 +477,8 @@ class CheckUnits(CheckBase):
 
     def __init__(
         self,
-        checks_on_return: u.Unit | list[u.Unit] | dict[str, Any] = None,
-        **checks: u.Unit | list[u.Unit] | dict[str, Any],
+        checks_on_return: _Units | Mapping[str, Any] | None = None,
+        **checks: _Units | Mapping[str, Any],
     ) -> None:
         super().__init__(checks_on_return=checks_on_return, **checks)
 
@@ -507,16 +517,20 @@ class CheckUnits(CheckBase):
 
                 # check argument
                 self._check_unit(
-                    bound_args.arguments[arg_name], arg_name, checks[arg_name]
+                    bound_args.arguments[arg_name],
+                    arg_name,
+                    checks[arg_name],
                 )
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # check output
             if "checks_on_return" in checks:
                 self._check_unit(
-                    _return, "checks_on_return", checks["checks_on_return"]
+                    _return,
+                    "checks_on_return",
+                    checks["checks_on_return"],
                 )
 
             return _return
@@ -524,7 +538,8 @@ class CheckUnits(CheckBase):
         return wrapper
 
     def _get_unit_checks(  # noqa: C901, PLR0912, PLR0915
-        self, bound_args: inspect.BoundArguments
+        self,
+        bound_args: inspect.BoundArguments,
     ) -> dict[str, dict[str, Any]]:
         """
         Review :attr:`checks` and function bound arguments to build a complete 'checks'
@@ -623,7 +638,7 @@ class CheckUnits(CheckBase):
             if _units is _units_anno is param_checks is None:
                 # no checks specified and no unit annotations defined
                 continue
-            elif _units is _units_anno is None:  # noqa: RET507
+            if _units is _units_anno is None:
                 # checks specified, but NO unit checks
                 msg = "No astropy.units specified for "
                 if param.name == "checks_on_return":
@@ -632,7 +647,7 @@ class CheckUnits(CheckBase):
                     msg += f"argument {param.name} "
                 msg += f"of function {self.f.__name__}()."
                 raise ValueError(msg)
-            elif _units is None:
+            if _units is None:
                 _units = _units_anno
                 _units_are_from_anno = True
                 _units_anno = None
@@ -657,10 +672,12 @@ class CheckUnits(CheckBase):
             # define 'units' for unit checks &
             # define 'none_shall_pass' check
             _units = self._condition_target_units(
-                _units, from_annotations=_units_are_from_anno
+                _units,  # ty:ignore[invalid-argument-type]
+                from_annotations=_units_are_from_anno,
             )
             _units_anno = self._condition_target_units(
-                _units_anno, from_annotations=True
+                _units_anno,  # ty:ignore[invalid-argument-type]
+                from_annotations=True,
             )
             if any(_u not in _units for _u in _units_anno):
                 raise ValueError(
@@ -669,12 +686,12 @@ class CheckUnits(CheckBase):
                     f"specified by decorator arguments ({_units}).  Use either "
                     f"decorator arguments or function annotations to defined unit "
                     f"types, or make sure annotation specifications match decorator "
-                    f"argument specifications."
+                    f"argument specifications.",
                 )
             if not _units and not _units_anno and param_checks is None:
                 # annotations did not specify units
                 continue
-            elif not _units and not _units_anno:  # noqa: RET507
+            if not _units and not _units_anno:
                 # checks specified, but NO unit checks
                 msg = "No astropy.units specified for "
                 if param.name == "checks_on_return":
@@ -697,7 +714,7 @@ class CheckUnits(CheckBase):
             #
             # initialize equivalencies
             try:
-                _equivs = param_checks["equivalencies"]
+                _equivs = param_checks["equivalencies"]  # ty:ignore[not-subscriptable]
             except (KeyError, TypeError):
                 _equivs = self.__check_defaults["equivalencies"]
 
@@ -726,7 +743,7 @@ class CheckUnits(CheckBase):
                 else:
                     _equivs = self._normalize_equivalencies(_equivs)
 
-            out_checks[param.name]["equivalencies"] = _equivs
+            out_checks[param.name]["equivalencies"] = _equivs  # ty:ignore[invalid-assignment]
 
             # -- Determine if equivalent units pass --
             try:
@@ -737,7 +754,7 @@ class CheckUnits(CheckBase):
             except (AttributeError, TypeError):
                 peu = self.__check_defaults["pass_equivalent_units"]
 
-            out_checks[param.name]["pass_equivalent_units"] = peu
+            out_checks[param.name]["pass_equivalent_units"] = peu  # ty:ignore[invalid-assignment]
 
         # Does `self.checks` indicate arguments not used by f?
         if missing_params := list(set(self.checks.keys()) - set(out_checks.keys())):
@@ -745,8 +762,9 @@ class CheckUnits(CheckBase):
             warnings.warn(
                 PlasmaPyWarning(
                     f"Expected to unit check parameters {params_str} but they "
-                    f"are missing from the call to {self.f.__name__}"
-                )
+                    f"are missing from the call to {self.f.__name__}",
+                ),
+                stacklevel=2,
             )
 
         return out_checks
@@ -777,12 +795,15 @@ class CheckUnits(CheckBase):
         :class:`astropy.units.UnitTypeError`
             If the units of ``arg`` do not satisfy conditions of ``arg_checks``
         """
-        arg, unit, equiv, err = self._check_unit_core(arg, arg_name, arg_checks)
+        arg, _unit, _equiv, err = self._check_unit_core(arg, arg_name, arg_checks)
         if err is not None:
             raise err
 
     def _check_unit_core(  # noqa: C901, PLR0912, PLR0915
-        self, arg, arg_name: str, arg_checks: dict[str, Any]
+        self,
+        arg,
+        arg_name: str,
+        arg_checks: dict[str, Any],
     ) -> tuple[
         u.Quantity | None,
         u.Unit | None,
@@ -826,25 +847,28 @@ class CheckUnits(CheckBase):
         # initialize ValueError message
         valueerror_msg = f"{err_msg} can not contain"
 
-        # initialize TypeError message
-        typeerror_msg = f"{err_msg} should be an astropy Quantity with "
-        if len(arg_checks["units"]) == 1:
-            typeerror_msg += f"the following unit: {arg_checks['units'][0]}"
-        else:
-            typeerror_msg += "one of the following units: "
-            for unit in arg_checks["units"]:
-                typeerror_msg += str(unit)
-                if unit != arg_checks["units"][-1]:
-                    typeerror_msg += ", "
-        if arg_checks["none_shall_pass"]:
-            typeerror_msg += "or None "
+        # Formatting units is slow, so create the TypeError message only if
+        # it is needed.
+        def get_typeerror_msg() -> str:
+            allowed_units = arg_checks["units"]
+            msg = f"{err_msg} should be an astropy Quantity with "
+            if len(allowed_units) == 1:
+                msg += f"the following unit: {allowed_units[0]}"
+            else:
+                msg += "one of the following units: "
+                for allowed_unit in allowed_units:
+                    msg += str(allowed_unit)
+                    if allowed_unit != allowed_units[-1]:
+                        msg += ", "
+            if arg_checks["none_shall_pass"]:
+                msg += " or None"
+            return msg
 
         # pass Nones if allowed
         if arg is None:
             if arg_checks["none_shall_pass"]:
                 return arg, None, None, None
-            else:
-                return None, None, None, ValueError(f"{valueerror_msg} Nones")
+            return None, None, None, ValueError(f"{valueerror_msg} Nones")
 
         # check units
         in_acceptable_units = []
@@ -852,7 +876,7 @@ class CheckUnits(CheckBase):
         for unit in arg_checks["units"]:
             try:
                 in_acceptable_units.append(
-                    arg.unit.is_equivalent(unit, equivalencies=equiv)
+                    arg.unit.is_equivalent(unit, equivalencies=equiv),
                 )
             except AttributeError:
                 if hasattr(arg, "unit"):
@@ -873,7 +897,7 @@ class CheckUnits(CheckBase):
         if nacceptable == 0:
             # NO equivalent units
             arg = None
-            err = u.UnitTypeError(typeerror_msg)
+            err = u.UnitTypeError(get_typeerror_msg())
         else:
             # is there an exact match?
             units_arr = np.array(arg_checks["units"])
@@ -888,17 +912,17 @@ class CheckUnits(CheckBase):
                 unit = units_arr[in_acceptable_units][0]
                 equiv = arg_checks["equivalencies"]
                 if not arg_checks["pass_equivalent_units"]:
-                    err = u.UnitTypeError(typeerror_msg)
+                    err = u.UnitTypeError(get_typeerror_msg())
             elif not arg_checks["pass_equivalent_units"]:
                 # there is a match to more than 1 equivalent units
                 arg = None
-                err = u.UnitTypeError(typeerror_msg)
+                err = u.UnitTypeError(get_typeerror_msg())
         return arg, unit, equiv, err
 
     @staticmethod
     def _condition_target_units(
         targets: list[str | u.Unit | u.Quantity],
-        from_annotations: bool = False,
+        from_annotations: bool = False,  # noqa: FBT001, FBT002
     ) -> list:
         """
         From a `list` of target objects that have or represent units,
@@ -1050,7 +1074,7 @@ class CheckUnits(CheckBase):
         return new_list
 
 
-def check_units(
+def check_units(  # noqa: ANN201
     func=None,
     checks_on_return: dict[str, Any] | None = None,
     **checks: dict[str, Any],
@@ -1175,7 +1199,7 @@ def check_units(
     return CheckUnits(**checks)(func) if func is not None else CheckUnits(**checks)
 
 
-def check_values(
+def check_values(  # noqa: ANN201
     func=None,
     checks_on_return: dict[str, bool] | None = None,
     **checks: dict[str, bool],
@@ -1255,7 +1279,7 @@ def check_values(
     return CheckValues(**checks) if func is None else CheckValues(**checks)(func)
 
 
-def check_relativistic(func=None, betafrac: float = 0.05):
+def check_relativistic(func=None, betafrac: float = 0.05):  # noqa: ANN201
     """
     Warns or raises an exception when the output of the decorated
     function is greater than ``betafrac`` times the speed of light.
@@ -1370,8 +1394,7 @@ def _check_relativistic(
     >>> _check_relativistic(1 * u.m / u.s, "function_calling_this")
 
     """
-
-    # TODO: Replace `funcname` with func.__name__?
+    # TODO: Replace `funcname` with func.__name__?  # noqa: FIX002
 
     errmsg = "V must be a Quantity with units of velocity in _check_relativistic"
 
@@ -1387,15 +1410,16 @@ def _check_relativistic(
 
     if beta == np.inf:
         raise RelativityError(f"{funcname} is yielding an infinite velocity.")
-    elif beta >= 1:
+    if beta >= 1:
         raise RelativityError(
             f"{funcname} is yielding a velocity that is {round(beta, 3)} "
-            f"times the speed of light."
+            f"times the speed of light.",
         )
-    elif beta >= betafrac:
+    if beta >= betafrac:
         warnings.warn(
             f"{funcname} is yielding a velocity that is "
             f"{round(beta * 100, 3)}% of the speed of "
             f"light. Relativistic effects may be important.",
             RelativityWarning,
+            stacklevel=2,
         )

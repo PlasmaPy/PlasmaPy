@@ -5,7 +5,7 @@ import warnings
 import astropy.units as u
 import numpy as np
 import pytest
-from astropy.constants import m_p
+from astropy.constants import c, e, m_p
 from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.lengths import (
@@ -18,8 +18,9 @@ from plasmapy.formulary.lengths import (
     rhoc_,
 )
 from plasmapy.formulary.speeds import thermal_speed
+from plasmapy.particles import Particle
 from plasmapy.particles.exceptions import InvalidParticleError
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
+from tests._helpers import assert_can_handle_nparray
 
 Z = 1
 n_i = 5e19 * u.m**-3
@@ -53,7 +54,8 @@ mu = m_p.to(u.u).value
         ([0, 1] * u.eV, [1, 0] * u.cm**-3, [0, np.inf] * u.m),
     ],
 )
-@pytest.mark.filterwarnings("ignore::astropy.units.UnitsWarning")
+@pytest.mark.filterwarnings("ignore:.*no specified units.*:astropy.units.UnitsWarning")
+@pytest.mark.filterwarnings("ignore:.*divide by zero.*:RuntimeWarning")
 def test_Debye_length(T_e, n_e, expected) -> None:
     result = Debye_length(T_e=T_e, n_e=n_e)
     assert_quantity_allclose(result, expected, rtol=1e-6, equal_nan=True, verbose=True)
@@ -124,12 +126,7 @@ class TestGyroradius:
             ((B_arr, "e-"), {"Vperp": V_arr, "T": T_i}, ValueError),
             ((B_arr, "e-"), {"Vperp": V, "T": T_nanarr}, ValueError),
             ((B_arr, "e-"), {"Vperp": V_nanarr, "T": T_i}, ValueError),
-            ((B_arr, "e-"), {"lorentzfactor": [3.0, 2.0]}, ValueError),
-            (
-                (B_arr, "e-"),
-                {"Vperp": [25, np.nan] * u.m / u.s, "lorentzfactor": [3.0, 2.0]},
-                ValueError,
-            ),
+            ((B_arr, "e-"), {"lorentzfactor": [3.0, 0.5]}, ValueError),
             (
                 (1 * u.T,),
                 {"particle": "e-", "lorentzfactor": 2.0, "relativistic": False},
@@ -139,7 +136,6 @@ class TestGyroradius:
     )
     def test_raises(self, args, kwargs, _error) -> None:
         """Test scenarios that raise an exception."""
-
         with warnings.catch_warnings(), pytest.raises(_error):
             # we don't care about warnings for these tests
             warnings.simplefilter("ignore")
@@ -310,7 +306,7 @@ class TestGyroradius:
             atol = 1e-8
 
         rc = gyroradius(*args, **kwargs)
-        assert np.allclose(rc, expected, atol=atol)
+        np.testing.assert_allclose(rc, expected, atol=atol, rtol=1e-5)
         assert rc.unit == u.m
 
     @pytest.mark.parametrize(
@@ -332,8 +328,8 @@ class TestGyroradius:
     def test_warns(self, args, kwargs, expected, _warns) -> None:
         with pytest.warns(_warns):
             rc = gyroradius(*args, **kwargs)
-            if expected is not None:
-                assert np.allclose(rc, expected)
+        if expected is not None:
+            np.testing.assert_allclose(rc, expected, rtol=1e-5, atol=1e-8)
 
     def test_keeps_arguments_unchanged(self) -> None:
         Vperp1 = u.Quantity([np.nan, 1], unit=u.m / u.s)
@@ -356,22 +352,27 @@ class TestGyroradius:
         vperp = thermal_speed(T, particle=particle, method="most_probable", ndim=3)
 
         assert gyroradius(B, particle=particle, T=T) == gyroradius(
-            B, particle=particle, Vperp=vperp
+            B,
+            particle=particle,
+            Vperp=vperp,
         )
 
 
 def test_inertial_length() -> None:
     r"""Test the inertial_length function in lengths.py."""
-
     assert inertial_length(n_i, particle="p+").unit.is_equivalent(u.m)
 
-    assert np.isclose(
-        inertial_length(mu * u.cm**-3, particle="p+").cgs.value, 2.28e7, rtol=0.01
+    np.testing.assert_allclose(
+        inertial_length(mu * u.cm**-3, particle="p+").cgs.value,
+        2.28e7,
+        rtol=0.01,
+        atol=1e-8,
     )
 
     inertial_length_electron_plus = inertial_length(5.351 * u.m**-3, particle="e+")
     assert inertial_length_electron_plus == inertial_length(
-        5.351 * u.m**-3, particle="e-"
+        5.351 * u.m**-3,
+        particle="e-",
     )
 
     assert inertial_length(n_i, particle="p+") == inertial_length(n_i, particle="p+")
@@ -390,13 +391,13 @@ def test_inertial_length() -> None:
 
     with pytest.warns(u.UnitsWarning):
         inertial_length_no_units = inertial_length(1e19, particle="p+")
-        assert inertial_length_no_units == inertial_length(
-            1e19 * u.m**-3, particle="p+"
-        )
+    assert inertial_length_no_units == inertial_length(1e19 * u.m**-3, particle="p+")
 
     assert inertial_length(n_e, "e-").unit.is_equivalent(u.m)
 
-    assert np.isclose(inertial_length(1 * u.cm**-3, "e-").cgs.value, 5.31e5, rtol=1e-3)
+    np.testing.assert_allclose(
+        inertial_length(1 * u.cm**-3, "e-").cgs.value, 5.31e5, rtol=1e-3, atol=1e-8
+    )
 
     with pytest.warns(u.UnitsWarning):
         inertial_length(5, "e-")
@@ -421,7 +422,93 @@ def test_inertial_length() -> None:
         (rc_, gyroradius),
         (rhoc_, gyroradius),
     ],
+    ids=["cwp_", "lambdaD_", "rc_", "rhoc "],
 )
 def test_aliases(alias, parent) -> None:
     """Test all aliases defined in lengths.py"""
     assert alias is parent
+
+
+@pytest.mark.parametrize("lorentzfactor", [2.0, np.inf])
+def test_gyroradius_lorentzfactor_relativistic_false_broadcast_regression(
+    lorentzfactor,
+) -> None:
+    """
+    Regression test for a bug where lorentzfactor is broadcast to an array, and
+    then checked using `not np.isnan(lorentzfactor)`, which raises NumPy's
+    'truth value of an array is ambiguous' ValueError.
+
+    Expected behavior (after fix): when relativistic=False and lorentzfactor is
+    provided (even if it broadcasts), gyroradius should raise a clear ValueError
+    with PlasmaPy's own message.
+    """
+    with pytest.raises(
+        ValueError,
+        match="Lorentz factor is provided but relativistic is set to false",
+    ):
+        gyroradius(
+            1 * u.T,
+            particle=[
+                "e-",
+                "e-",
+            ],  # forces broadcasting -> lorentzfactor becomes an array
+            lorentzfactor=lorentzfactor,
+            relativistic=False,
+        )
+
+
+@pytest.mark.parametrize(
+    ("particle", "lorentzfactor"),
+    [
+        ("e-", np.array([3.0, 2.0])),
+        ("e-", np.array([3, 2])),
+        ("e-", [3.0, 2.0] * u.dimensionless_unscaled),
+        ("e-", np.array([[3.0], [2.0], [1.5]])),
+        (["p+", "e-"], np.array([3.0, 2.0])),
+        (["p+", "e-"], np.array([[3.0], [2.0], [1.5]])),
+    ],
+)
+def test_gyroradius_array_of_lorentz_factors(particle, lorentzfactor) -> None:
+    r"""Test against :math:`m c \sqrt{γ^2 - 1} / |q| B`."""
+    B = [0.1, 0.2] * u.T
+    mass = u.Quantity([Particle(p).mass for p in np.atleast_1d(particle)])
+    expected = mass * c * np.sqrt(lorentzfactor**2 - 1) / (e.si * B)
+    result = gyroradius(B, particle, lorentzfactor=lorentzfactor)
+    assert_quantity_allclose(result, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"Vperp": [2e7, np.nan] * u.m / u.s}, {"T": [1e6, np.nan] * u.K}]
+)
+def test_gyroradius_lorentz_factor_for_missing_elements(kwargs) -> None:
+    """Test that velocities are found from Lorentz factors only where needed."""
+    result = gyroradius(0.2 * u.T, "e-", lorentzfactor=[np.nan, 2.0], **kwargs)
+    given = {name: value[0] for name, value in kwargs.items()}
+    expected = [
+        gyroradius(0.2 * u.T, "e-", **given),
+        gyroradius(0.2 * u.T, "e-", lorentzfactor=2.0),
+    ]
+    assert_quantity_allclose(result, u.Quantity(expected), rtol=1e-12)
+
+
+_gyroradius_velocities = [{}, {"Vperp": 2e7 * u.m / u.s}, {"T": 1e6 * u.K}]
+
+
+@pytest.mark.parametrize("kwargs", _gyroradius_velocities)
+@pytest.mark.parametrize("lorentzfactor", [200 * u.percent, [300, 200] * u.percent])
+@pytest.mark.filterwarnings("ignore:lorentzfactor is given along with:UserWarning")
+def test_gyroradius_lorentz_factor_with_scaled_units(lorentzfactor, kwargs) -> None:
+    """Test that Lorentz factors in scaled dimensionless units are converted."""
+    result = gyroradius(0.2 * u.T, "e-", lorentzfactor=lorentzfactor, **kwargs)
+    expected = gyroradius(
+        0.2 * u.T, "e-", lorentzfactor=lorentzfactor.value / 100, **kwargs
+    )
+    assert_quantity_allclose(result, expected, rtol=1e-12)
+
+
+@pytest.mark.parametrize("kwargs", _gyroradius_velocities)
+@pytest.mark.parametrize("lorentzfactor", [2 * u.m, [3, 2] * u.m])
+def test_gyroradius_lorentz_factor_with_invalid_units(lorentzfactor, kwargs) -> None:
+    """Test that the Lorentz factor must be dimensionless."""
+    with pytest.raises(u.UnitConversionError, match="must be dimensionless"):
+        gyroradius(0.2 * u.T, "e-", lorentzfactor=lorentzfactor, **kwargs)

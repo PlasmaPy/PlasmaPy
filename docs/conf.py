@@ -56,11 +56,11 @@ if "dev" in version:
     git_hash = version.split("dev")[-1].split("+")[-1].split(".")[0]
     version = f"{now.year}.{now.month}.0.dev+{git_hash}"
     version_info_message = f"Setting {version = !r}"
-    logging.info(version_info_message)
+    logging.info(version_info_message)  # noqa: LOG015
 
 if version.startswith("0"):
     version_warning_message = f"Incorrect {version = !r}"
-    logging.warning(version_warning_message)
+    logging.warning(version_warning_message)  # noqa: LOG015
 
 release = version
 
@@ -85,7 +85,6 @@ extensions = [
     "plasmapy_sphinx.ext.autodoc",
     "plasmapy_sphinx.ext.directives",
     # other 3rd party extensions
-    "hoverxref.extension",
     "IPython.sphinxext.ipython_console_highlighting",
     "nbsphinx",
     "notfound.extension",
@@ -98,13 +97,13 @@ extensions = [
     "sphinx.ext.todo",
     "sphinx.ext.viewcode",
     "sphinx_changelog",
-    "sphinx_codeautolink",
     "sphinx_copybutton",
     "sphinx_gallery.load_style",
     "sphinx_issues",
     "sphinx_reredirects",
     "sphinx_tabs.tabs",
-    "sphinx_collapse",
+    "sphinx_toolbox.collapse",
+    "sphinx_toolbox.rest_example",
     "sphinxcontrib.bibtex",
     "sphinxemoji.sphinxemoji",
     "sphinxcontrib.globalsubs",
@@ -182,6 +181,9 @@ nitpick_ignore_regex = [
     # utils
     (python_role, "docstring of"),
     (python_role, "validation specifications"),
+    # type parameters and private type aliases in type annotations
+    (python_role, r"(typing\.)?(F|P|R)"),
+    (python_role, r"plasmapy\.utils\.decorators\.validators\._ValidationSpec"),
     # for reStructuredText workarounds to allow nested inline literals
     (python_role, "git"),
     (python_role, "h5py"),
@@ -189,18 +191,8 @@ nitpick_ignore_regex = [
     (python_role, "lmfit"),
     (python_role, "mpmath"),
     (python_role, "nbsphinx"),
+    (python_role, "sphinx.*"),
     (python_role, "xarray"),
-    # plasmapy_sphinx
-    (python_role, "automod.*"),
-    (python_role, "Builder"),
-    (python_role, "docutils.*"),
-    (python_role, "Documenter"),
-    (python_role, "Node"),
-    (python_role, "level"),
-    (python_role, ".*member.*"),
-    (python_role, "OptionSpec"),
-    (python_role, "py"),
-    (python_role, "[Ss]phinx.*"),  # also for reStructuredText workarounds
     # The following patterns still need to be fixed.
     (python_role, "json.decoder.JSONDecoder"),
     (python_role, "plasmapy.analysis.swept_langmuir.find_floating_potential"),
@@ -209,7 +201,15 @@ nitpick_ignore_regex = [
     # undocumented astropy objects
     # - astropy has no index for u.dimensionless_unscaled, which we
     #   referenced in our type annotations
-    ("py:class", "dimensionless"),
+    (python_role, "dimensionless"),
+    # Warnings from update to Sphinx 9 which we should probably address
+    # Issue: https://github.com/PlasmaPy/PlasmaPy/issues/3312
+    (python_role, "dict.*str.*"),
+    (python_role, "numpy._typing.DTypeLike"),
+    (python_role, "numpy.typing.DTypeLike"),
+    (python_role, "numpy._typing._array_like.NDArray"),
+    (python_role, "numpy._typing._dtype_like.DTypeLike"),
+    (python_role, "typing.Annotated.*Quantity.*"),
 ]
 
 # The Sphinx configuration variables rst_prolog and rst_epilog contain
@@ -244,12 +244,6 @@ bibtex_default_style = "plain"
 bibtex_reference_style = "author_year"
 bibtex_cite_id = "{key}"
 
-# sphinx-codeautolink
-
-codeautolink_concat_default = True
-codeautolink_warn_on_failed_resolve = False  # turn on for debugging
-codeautolink_warn_on_missing_inventory = False  # turn on for debugging
-
 # intersphinx
 
 intersphinx_mapping = {
@@ -259,9 +253,11 @@ intersphinx_mapping = {
     "numpy": ("https://numpy.org/doc/stable/", None),
     "pandas": ("https://pandas.pydata.org/pandas-docs/stable/", None),
     "plasmapy_sphinx": ("https://plasmapy-sphinx.readthedocs.io/en/latest/", None),
+    "pyspedas": ("https://pyspedas.readthedocs.io/en/stable/", None),
     "pytest": ("https://docs.pytest.org/en/stable/", None),
     "python": ("https://docs.python.org/3/", None),
     "readthedocs": ("https://docs.readthedocs.io/en/stable/", None),
+    "requests": ("https://requests.readthedocs.io/en/latest/", None),
     "scipy": ("https://docs.scipy.org/doc/scipy/", None),
     "sphinx": ("https://www.sphinx-doc.org/en/master/", None),
     "sphinx_automodapi": (
@@ -270,44 +266,13 @@ intersphinx_mapping = {
     ),
 }
 
-# hoverxref
+# Number of days before cached inventories are downloaded again. The cache is
+# kept between runs of the documentation job in .github/workflows/ci.yml.
+intersphinx_cache_limit = 10
 
-hoverxref_intersphinx = list(intersphinx_mapping.keys())
-
-hoverxref_auto_ref = True
-hoverxref_domains = ["py", "cite"]
-hoverxref_mathjax = True
-hoverxref_roles = ["confval", "term"]
-hoverxref_sphinxtabs = True
-hoverxref_tooltip_maxwidth = 600  # RTD main window is 696px
-
-hoverxref_role_types = {
-    # roles with cite domain
-    "p": "tooltip",
-    "t": "tooltip",
-    # roles with py domain
-    "attr": "tooltip",
-    "class": "tooltip",
-    "const": "tooltip",
-    "data": "tooltip",
-    "exc": "tooltip",
-    "func": "tooltip",
-    "meth": "tooltip",
-    "mod": "tooltip",
-    "obj": "tooltip",
-    # roles with std domain
-    "confval": "tooltip",
-    "hoverxref": "tooltip",
-    "ref": "tooltip",
-    "term": "tooltip",
-}
-
-if building_on_readthedocs := os.environ.get("READTHEDOCS"):
-    # Using the proxied API endpoint is a Read the Docs strategy to
-    # avoid a cross-site request forgery block for docs using a custom
-    # domain. See conf.py for sphinx-hoverxref.
-    use_proxied_api_endpoint = os.environ.get("PROXIED_API_ENDPOINT")
-    hoverxref_api_host = "/_" if use_proxied_api_endpoint else "https://readthedocs.org"
+# Number of seconds to wait for a response when downloading an inventory. By
+# default, there is no limit.
+intersphinx_timeout = 30
 
 # sphinx-issues
 
@@ -436,6 +401,7 @@ linkcheck_ignore = [
     r"https://doi\.org/10\.1371/journal\.pcbi\.1005510",
     r"https://doi\.org/10\.2172/5259641",
     r"https://doi\.org/10\.3847/1538-4357/accc32",
+    r"https://doi\.org/10\.5170/CERN-2016-001\.51",
     r"https://doi\.org/10\.5281/zenodo\.1436011",
     r"https://doi\.org/10\.5281/zenodo\.1460977",
     r"https://doi\.org/10\.5281/zenodo\.3406803",
@@ -445,6 +411,8 @@ linkcheck_ignore = [
     r"https://doi\.org/10\.5281/zenodo\.8015753",
     r"https://doi\.org/10\.18434/T4NC7P",
     r"https://github\.com/PlasmaPy/PlasmaPy/settings/secrets/actions",
+    r"https://www\.gnu\.org/software/make",
+    r"https://hdl\.handle\.net/10037/29416",
     r"https://orcid\.org/0000-0001-5050-6606",
     r"https://orcid\.org/0000-0001-5270-7487",
     r"https://orcid\.org/0000-0001-5308-6870",
@@ -507,12 +475,16 @@ linkcheck_ignore = [
     r"https://orcid\.org/0009-0008-3588-0497",
     r"https://orcid\.org/0009-0008-5134-6171",
     r"https://orcid\.org/0009-0009-9490-5284",
-    r"https://hdl\.handle\.net/10037/29416",
-    r"https://www\.iter\.org/",
+    r"https://www\.iter\.org",
+    r"https://www\.pppl\.gov",
     r"https://www\.sciencedirect\.com/book/9780123748775/.*",
 ]
 
 # nbsphinx
+
+# Hide the warning that kernels use unencrypted TCP, since notebooks are
+# executed on the same machine that builds the documentation.
+nbsphinx_execute_arguments = ["--IPKernelApp.log_level=ERROR"]
 
 nbsphinx_thumbnails = {
     "notebooks/*": "_static/graphic-circular.png",
@@ -586,7 +558,7 @@ automodapi_custom_groups = {
         "description": (
             """
             :term:`Lite-functions` are optimized versions of existing
-            `plasmapy` functions that are intended for applications where
+            PlasmaPy functions that are intended for applications where
             computational efficiency matters most. Lite-functions accept
             numbers and NumPy arrays that are implicitly assumed to be
             in SI units, and do not accept |Quantity| objects as inputs.
@@ -628,5 +600,5 @@ if os.environ.get("READTHEDOCS", "") == "True":
 
 
 def setup(app: Sphinx) -> None:
-    app.add_config_value("revision", "", rebuild=True)
+    app.add_config_value("revision", "", rebuild=True)  # ty:ignore[invalid-argument-type]
     app.add_css_file("css/overrides.css", priority=600)

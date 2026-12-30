@@ -1,0 +1,6 @@
+Removed the redundant use of
+`~plasmapy.utils.decorators.helpers.preserve_signature` from
+`~plasmapy.utils.decorators.validators.ValidateQuantities`. Functions decorated
+with `~plasmapy.utils.decorators.validators.validate_quantities` have the same
+signature as before when inspected with `inspect.signature`, but no longer have
+their own ``__signature__`` attribute.

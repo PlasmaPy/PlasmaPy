@@ -1,0 +1,5 @@
+Added type annotations to
+`~plasmapy.utils.decorators.helpers.preserve_signature`, so that static type
+checkers can now find the types of the functions that it decorates, such as
+:term:`lite-functions <lite-function>`. Corrected the type annotations of
+`~plasmapy.formulary.speeds.thermal_speed_lite` to show that it accepts arrays.

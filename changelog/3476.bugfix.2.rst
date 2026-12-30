@@ -1,0 +1,4 @@
+Changed `~plasmapy.particles.nuclear.nuclear_reaction_energy` to raise a
+`~plasmapy.particles.exceptions.ParticleError` instead of a `ValueError` for
+reactions with more than one arrow (e.g., ``"D + T -> n -> alpha"``) or an
+invalid multiplier (e.g., ``"2x*D --> n"``).

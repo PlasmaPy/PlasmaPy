@@ -1,0 +1,4 @@
+Reduced the time needed to import PlasmaPy's subpackages with Python 3.15
+and newer by using ``__lazy_modules__`` to defer importing dependencies such
+as SciPy, pandas, xarray, Matplotlib, and lmfit until they are first used.
+Behavior is unchanged for earlier versions of Python.

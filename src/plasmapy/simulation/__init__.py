@@ -9,9 +9,9 @@ Module containing plasma simulation tools.
 __all__ = [
     "AbstractSimulation",
     "AbstractTimeDependentSimulation",
-    "particle_tracker",
     "CFL_limit_electromagnetic_yee",
     "MHDNormalizations",
+    "particle_tracker",
 ]
 
 from plasmapy.simulation import normalizations, particle_tracker

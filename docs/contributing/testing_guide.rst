@@ -27,13 +27,13 @@ install |Nox| and |uv|:
 
       .. code-block:: bash
 
-         python -m pip install nox uv
+         python -m pip install uv nox nox-uv
 
    .. group-tab:: Windows
 
-      .. code-block:: bash
+      .. code-block:: PowerShell
 
-         py -m pip install nox uv
+         py -m pip install uv nox nox-uv
 
 To run tests, navigate to a directory within your local clone of
 PlasmaPy and run:
@@ -42,8 +42,7 @@ PlasmaPy and run:
 
    nox
 
-This command will invoke `pytest` to run PlasmaPy's tests, excluding the
-tests marked as slow.
+This command will invoke `pytest` to run PlasmaPy's tests.
 
 Writing tests
 -------------
@@ -188,12 +187,12 @@ message to help us find the cause of a particular test failure.
 
    Use `f-strings`_ to improve error message readability.
 
-Type hint annotations
----------------------
+Type annotations
+----------------
 
-PlasmaPy has begun using |mypy| to perform |static type checking| on
-|type hint annotations|. Adding a :py:`-> None` return annotation lets
-|mypy| verify that tests do not have :py:`return` statements.
+PlasmaPy uses |ty| to perform |static type checking| on
+|type annotations|. Adding a :py:`-> None` return annotation lets
+|ty| verify that tests do not have :py:`return` statements.
 
 .. code-block:: python
 
@@ -346,7 +345,7 @@ positional arguments (``a`` and ``b``) and one optional keyword argument
 
 .. hint::
 
-   This function uses |type hint annotations| to indicate that ``a`` and
+   This function uses |type annotations| to indicate that ``a`` and
    ``b`` can be either a `float` or `str`, :py:`reverse_order` should be
    a `bool`, and :py:`add` should return a `float` or `str`.
 
@@ -389,7 +388,7 @@ and unpacking_ them inside of the test function.
 
 .. hint::
 
-   This function uses |type hint annotations| to indicate that ``args``
+   This function uses |type annotations| to indicate that ``args``
    should be a `list` containing `str` objects, ``kwargs`` should be a
    `dict` containing `str` objects that map to `bool` objects,
    ``expected`` should be a `str`, and that there should be no
@@ -452,6 +451,24 @@ balanced with each other rather than absolute principles.
         @pytest.mark.slow
         def test_calculate_all_primes() -> None:
             calculate_all_primes()
+
+* **Avoid using the network in tests.** Tests that download data can fail
+  or be skipped because of problems unrelated to the code being tested.
+  When possible, use local data or replace the function that makes the
+  request by using pytest's ``monkeypatch`` fixture.
+
+  .. tip::
+
+     Decorate tests with :py:`@pytest.mark.network` if they need an
+     internet connection. Tests without this marker raise an exception if
+     they attempt to use the network. Tests with this marker are skipped
+     if a connection to GitHub cannot be made, except that they fail in
+     GitHub Actions.
+
+     .. code-block:: python
+
+        @pytest.mark.network
+        def test_download_file() -> None: ...
 
 * **Write tests that are easy to understand and change.** To fully
   understand a test failure or modify existing functionality, a
@@ -633,8 +650,8 @@ and usually invoke |Nox| sessions defined in |noxfile.py|_.
 * The **CI / Packaging** check verifies that no errors arise that would
   prevent an official release of PlasmaPy from being made.
 
-* The **CI / Static type checking with mypy** check performs
-  |static type checking| of |type hint annotations| with |mypy|.
+* The **CI / Static type checking with ty** check performs
+  |static type checking| of |type annotations| with |ty|.  !!!!!!!
 
 .. note::
 
@@ -696,6 +713,10 @@ flags you can use with `pytest` are:
   useful when the slow tests are unrelated to your changes. To exclusively
   run slow tests, use ``-m slow``.
 
+* Use the ``-m 'not network'`` flag to skip running tests that need an
+  internet connection (defined by the ``@pytest.mark.network`` marker).
+  To skip slow tests too, use ``-m 'not slow and not network'``.
+
 * Use the ``--pdb`` flag to enter the `Python debugger`_ upon test
   failures.
 
@@ -716,8 +737,9 @@ testing with `pytest` alone because Nox creates its own virtual
 environments and ensures that tests are run locally the same way as in
 CI.
 
-To run PlasmaPy's tests (except for those marked as slow), enter the
-top-level directory of the repository and run:
+To run PlasmaPy's tests (except for those that are marked as slow or that
+need an internet connection), enter the top-level directory of the
+repository and run:
 
 .. code-block:: bash
 
@@ -739,11 +761,24 @@ where ``<session>`` is replaced with the name of the Nox session. The
 quotes are only needed if ``<session>`` contains special characters like
 parentheses.
 
-For example, static type checking with |mypy| can be run locally with
+Tests decorated with :py:`@pytest.mark.network` are run by the ``all``,
+``lowest-direct``, and ``network`` variations of the ``tests`` session,
+such as ``tests-3.14(all)``. These tests are not run in the standard
+continuous integration checks for pull requests, but are included in the
+weekly comprehensive tests. They are also run for pull requests that
+change the files listed in :file:`.github/workflows/ci-network.yml`. If
+you add a test with this marker, add any relevant files to that list.
+To run these tests locally, use:
 
 .. code-block:: bash
 
-   nox -s mypy
+   nox -s 'tests-3.14(network)'
+
+For example, static type checking with |ty| can be run locally with
+
+.. code-block:: bash
+
+   nox -s ty
 
 Commands using Nox must be run in the top-level directory of the
 PlasmaPy repository, which is the directory containing

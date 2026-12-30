@@ -7,6 +7,8 @@ plasma frequency.
 - `~plasmapy.formulary.frequencies.wp_`
 """
 
+from typing import Any
+
 import astropy.units as u
 import numpy as np
 import pytest
@@ -15,7 +17,7 @@ from astropy.constants.si import m_p
 from plasmapy.formulary.frequencies import plasma_frequency, plasma_frequency_lite, wp_
 from plasmapy.particles._factory import _physical_particle_factory
 from plasmapy.particles.exceptions import InvalidParticleError
-from plasmapy.utils._pytest_helpers import assert_can_handle_nparray
+from tests._helpers import assert_can_handle_nparray
 
 
 @pytest.mark.parametrize(
@@ -60,7 +62,6 @@ class TestPlasmaFrequency:
     @pytest.mark.parametrize(
         ("args", "kwargs", "_error"),
         [
-            (("not a density", "e-"), {}, TypeError),
             ((5 * u.s, "e-"), {}, u.UnitTypeError),
             ((5 * u.m**-2, "e-"), {}, u.UnitTypeError),
             (
@@ -96,17 +97,19 @@ class TestPlasmaFrequency:
         """
         with pytest.warns(_warning):
             wp = plasma_frequency(*args, **kwargs)
-            assert isinstance(wp, u.Quantity)
-            assert wp.unit == u.rad / u.s
+        assert isinstance(wp, u.Quantity)
+        assert wp.unit == u.rad / u.s
 
         if expected is not None:
-            assert np.allclose(wp, expected)
+            np.testing.assert_allclose(wp, expected, rtol=1e-5, atol=1e-8)
 
     @pytest.mark.parametrize(
         ("args", "kwargs", "expected", "rtol"),
         [
             ((1 * u.cm**-3, "e-"), {}, 5.64e4, 1e-2),
+            ((1 * u.cm**-3, "e+"), {}, 5.64e4, 1e-2),
             ((1 * u.cm**-3, "N+"), {}, 3.53e2, 1e-1),
+            ((1 * u.cm**-3, "N-"), {}, 3.53e2, 1e-1),
             ((1e17 * u.cm**-3, "H-1"), {"Z": 0.8}, 333045427357.53955, 1e-6),
             (
                 (5e19 * u.m**-3, "p"),
@@ -123,7 +126,7 @@ class TestPlasmaFrequency:
 
         assert isinstance(wp, u.Quantity)
         assert wp.unit == u.rad / u.s
-        assert np.allclose(wp.value, expected, rtol=rtol)
+        np.testing.assert_allclose(wp.value, expected, rtol=rtol, atol=1e-8)
 
     @pytest.mark.parametrize(
         ("args", "kwargs"),
@@ -154,6 +157,7 @@ class TestPlasmaFrequencyLite:
             {"n": 1e12 * u.cm**-3, "particle": "e-"},
             {"n": 1e12 * u.cm**-3, "particle": "e-", "to_hz": True},
             {"n": 1e11 * u.cm**-3, "particle": "He", "Z": 0.8},
+            {"n": 1e11 * u.cm**-3, "particle": "He", "Z": -0.8},
         ],
     )
     def test_normal_vs_lite_values(self, inputs) -> None:
@@ -164,10 +168,10 @@ class TestPlasmaFrequencyLite:
         Z = inputs.get("Z", None)
         particle = _physical_particle_factory(inputs["particle"], Z=Z)
 
-        inputs_unitless = {
+        inputs_unitless: dict[str, Any] = {
             "n": inputs["n"].to(u.m**-3).value,
             "mass": particle.mass.value,
-            "Z": np.abs(particle.charge_number),
+            "Z": particle.charge_number,
         }
 
         if "to_hz" in inputs:
@@ -176,4 +180,4 @@ class TestPlasmaFrequencyLite:
         lite = plasma_frequency_lite(**inputs_unitless)
 
         normal = plasma_frequency(**inputs)
-        assert np.allclose(normal.value, lite)
+        np.testing.assert_allclose(normal.value, lite, rtol=1e-5, atol=1e-8)

@@ -1,6 +1,6 @@
 """Classes to represent normalizations of plasma equations."""
 
-__all__ = ["NormalizationError", "MHDNormalizations"]
+__all__ = ["MHDNormalizations", "NormalizationError"]
 
 from collections.abc import Iterable
 
