@@ -14,7 +14,8 @@ def modify_docstring(func=None, prepend: str | None = None, append: str | None =
     r"""
     A decorator which programmatically prepends and/or appends the docstring
     of the decorated method/function.  The unmodified/original docstring is
-    saved as the ``__original_doc__`` attribute.
+    saved as the ``__original_doc__`` attribute, which is `None` if the
+    method/function does not have a docstring.
 
     Parameters
     ----------
@@ -65,12 +66,13 @@ def modify_docstring(func=None, prepend: str | None = None, append: str | None =
 
         # save the original docstring
         wrapper.__original_doc__ = wrapper.__doc__
-        doclines = inspect.cleandoc(wrapper.__doc__).splitlines()  # ty:ignore[invalid-argument-type]
+        doclines = inspect.cleandoc(wrapper.__doc__ or "").splitlines()
 
         # prepend docstring lines
         if isinstance(prepend, str):
             prependlines = inspect.cleandoc(prepend).splitlines()
-            prependlines.append("")
+            if doclines:
+                prependlines.append("")
         elif prepend is None:
             prependlines = []
         else:
@@ -81,7 +83,8 @@ def modify_docstring(func=None, prepend: str | None = None, append: str | None =
         # append docstring lines
         if isinstance(append, str):
             appendlines = inspect.cleandoc(append).splitlines()
-            appendlines = ["", *appendlines]
+            if prependlines or doclines:
+                appendlines = ["", *appendlines]
         elif append is None:
             appendlines = []
         else:
