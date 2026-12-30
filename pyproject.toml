@@ -558,7 +558,7 @@ addopts = [
   "--durations-min=0.4",
   "--tb=short",
   "--numprocesses=auto",
-  "--dist=loadfile",
+  "--dist=worksteal",
   "--keep-duplicates",
   "--ignore=src/plasmapy/_dev",
   "--ignore=src/plasmapy/version.py",
@@ -588,6 +588,7 @@ filterwarnings = [
   "once:XDG_CONFIG_HOME:astropy.utils.exceptions.AstropyUserWarning",
 ]
 markers = [
+  "network: marks tests that need an internet connection (deselect with '-m \"not network\"')",
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
 ]
 strict = true
@@ -602,6 +603,7 @@ run.omit = [
 run.branch = true
 report.exclude_lines = [
   "@abstractmethod",
+  "@overload",
   "coverage: ignore",
   "if TYPE_CHECKING",
   "if typing.TYPE_CHECKING",

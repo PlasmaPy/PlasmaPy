@@ -9,11 +9,6 @@ import requests
 
 from plasmapy.utils.data.downloader import Downloader, _api_connection_established
 
-check_database_connection = pytest.mark.skipif(
-    not _api_connection_established(),
-    reason="failed to connect to data repository",
-)
-
 
 @pytest.mark.parametrize(("status_code", "expected"), [(200, True), (403, False)])
 def test_api_connection_established(
@@ -26,6 +21,33 @@ def test_api_connection_established(
 
     # Use __wrapped__ to bypass the cache, which other tests rely on
     assert _api_connection_established.__wrapped__() is expected
+
+
+@pytest.mark.parametrize(
+    ("github_actions", "expected"),
+    [("true", "Bearer not-a-real-token"), (None, None)],
+)
+def test_api_connection_token(
+    github_actions: str | None, expected: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that the connection check uses ``GH_TOKEN`` only in GitHub Actions."""
+    sent_headers = {}
+
+    def get(_url: str, *, headers: dict[str, str], **_kwargs) -> requests.Response:
+        sent_headers.update(headers)
+        response = requests.Response()
+        response.status_code = 200
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setenv("GH_TOKEN", "not-a-real-token")
+    if github_actions is None:
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    else:
+        monkeypatch.setenv("GITHUB_ACTIONS", github_actions)
+
+    assert _api_connection_established.__wrapped__() is True
+    assert sent_headers.get("authorization") == expected
 
 
 @pytest.mark.parametrize(
@@ -313,8 +335,7 @@ def downloader_validated(tmpdir_factory) -> Downloader:
     return Downloader(directory=path, api_token=api_token)
 
 
-@pytest.mark.slow
-@check_database_connection
+@pytest.mark.network
 @pytest.mark.skipif(
     not in_ci(),
     reason="Tests only use authenticated API calls when run in CI.",
@@ -343,8 +364,7 @@ test_urls = [
 ]
 
 
-@check_database_connection
-@pytest.mark.slow
+@pytest.mark.network
 @pytest.mark.parametrize(("url", "expected"), test_urls)
 def test_http_request(
     downloader_validated: Downloader,
@@ -361,8 +381,6 @@ def test_http_request(
             downloader_validated._http_request(url)
 
 
-@check_database_connection
-@pytest.mark.slow
 def test_blob_file(downloader_validated: Downloader) -> None:
     """
     Test the read and write blob file routines
@@ -413,8 +431,6 @@ def test_blob_file_in_use(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     assert Downloader(directory=tmp_path, validate=False)._blob_dict == {}
 
 
-@check_database_connection
-@pytest.mark.slow
 def test_update_blob_entry(downloader_validated) -> None:
     """
     Test the logic in the _update_blob_entry function
@@ -448,13 +464,12 @@ test_files = [
 ]
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize(
     "downloader",
     ["downloader_validated", "downloader_unvalidated"],
 )
 @pytest.mark.parametrize(("filename", "expected"), test_files)
-@check_database_connection
+@pytest.mark.network
 def test_get_file(
     filename: str,
     expected: Exception | None,
@@ -481,12 +496,11 @@ def test_get_file(
         assert dl.get_file(filename) == filepath
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize(
     "downloader",
     ["downloader_validated", "downloader_unvalidated"],
 )
-@check_database_connection
+@pytest.mark.network
 def test_get_local_only_file(downloader: Downloader, request) -> None:
     """
     Test various file retrieval modes
@@ -522,8 +536,7 @@ def test_get_local_only_file(downloader: Downloader, request) -> None:
         dl.get_file("not_anywhere.txt")
 
 
-@pytest.mark.slow
-@check_database_connection
+@pytest.mark.network
 def test_get_file_NIST_PSTAR_datafile(downloader_validated) -> None:
     """Test getting a particular file and checking for known contents"""
     # Silence warnings from files not found on the repository
@@ -542,8 +555,7 @@ def test_get_file_NIST_PSTAR_datafile(downloader_validated) -> None:
     "This test fails intermittently, but should be un-skipped when "
     "updating the downloader.",
 )
-@pytest.mark.slow
-@check_database_connection
+@pytest.mark.network
 def test_at_most_one_api_call(downloader_validated) -> None:
     """
     Test that at most one API call is made over multiple queries
@@ -563,8 +575,7 @@ def test_at_most_one_api_call(downloader_validated) -> None:
     assert used1 <= used0 + 1
 
 
-@pytest.mark.slow
-@check_database_connection
+@pytest.mark.network
 def test_creating_another_downloader(downloader_validated) -> None:
     """
     Test creating a second downloader in the same directory.
@@ -578,8 +589,7 @@ def test_creating_another_downloader(downloader_validated) -> None:
     assert dl2.get_file(filename) == filepath
 
 
-@pytest.mark.slow
-@check_database_connection
+@pytest.mark.network
 def test_ensure_update_blob_dict_runs(downloader_validated: Downloader) -> None:
     """
     Ensure the _update_blob_dict method gets run if it hasn't already.

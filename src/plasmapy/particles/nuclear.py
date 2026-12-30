@@ -1,4 +1,4 @@
-"""Functions that are related to nuclear reactions."""
+"""Functionality related to nuclear reactions."""
 
 __all__ = ["mass_energy", "nuclear_binding_energy", "nuclear_reaction_energy"]
 

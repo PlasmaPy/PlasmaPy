@@ -1,5 +1,13 @@
 # Define thorough continuous integration checks that can be skipped for
 # most pull requests.
+#
+# The `all` and `lowest-direct` variations of the `tests` session include
+# tests marked with `@pytest.mark.network`, which ci.yml skips.
+#
+# The macOS jobs use Intel runners because jobs on arm64 runners, including
+# `macos-latest`, are often cancelled due to a shortage of those runners.
+# Switch back to `macos-latest` after the shortage has been resolved. See
+# https://github.com/actions/runner-images/issues/15291.
 
 name: comprehensive tests
 
@@ -48,7 +56,7 @@ jobs:
           nox_session: tests-3.15(all)
 
         - name: Tests, Python 3.14, macOS
-          os: macos-latest
+          os: macos-15-intel
           python: '3.14'
           nox_session: tests-3.14(all)
 
@@ -68,7 +76,7 @@ jobs:
           nox_session: tests-3.14(lowest-direct)
 
         - name: Tests, Python 3.13, lowest direct dependencies, macOS
-          os: macos-latest
+          os: macos-15-intel
           python: '3.13'
           nox_session: tests-3.13(lowest-direct)
 
@@ -83,12 +91,12 @@ jobs:
           nox_session: build
 
         - name: Packaging, Python 3.12, macOS
-          os: macos-latest
+          os: macos-15-intel
           python: '3.12'
           nox_session: build
 
         - name: Import PlasmaPy, Python 3.14, macOS
-          os: macos-latest
+          os: macos-15-intel
           python: '3.14'
           nox_session: import
 

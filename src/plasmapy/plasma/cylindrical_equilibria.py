@@ -1,4 +1,4 @@
-"""Classes for representing cylindrical equilibria."""
+"""Plasma equilibria in cylindrical geometry."""
 
 __lazy_modules__ = ["scipy.special"]
 

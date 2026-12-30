@@ -1,6 +1,4 @@
-"""
-Decorator for checking input/output arguments of functions.
-"""
+"""Decorators for checking arguments and return values of functions."""
 
 __all__ = [
     "CheckBase",
@@ -15,6 +13,7 @@ import collections
 import functools
 import inspect
 import warnings
+from collections.abc import Mapping
 from functools import reduce
 from operator import add
 from typing import Any, ClassVar
@@ -29,6 +28,8 @@ from plasmapy.utils.exceptions import (
     RelativityError,
     RelativityWarning,
 )
+
+type _Units = u.UnitBase | list[u.UnitBase | str | None]
 
 
 class CheckBase:
@@ -185,7 +186,7 @@ class CheckValues(CheckBase):
                 )
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # check function return
             if "checks_on_return" in checks:
@@ -474,8 +475,8 @@ class CheckUnits(CheckBase):
 
     def __init__(
         self,
-        checks_on_return: u.Unit | list[u.Unit] | dict[str, Any] = None,  # ty:ignore[invalid-parameter-default]
-        **checks: u.Unit | list[u.Unit] | dict[str, Any],
+        checks_on_return: _Units | Mapping[str, Any] | None = None,
+        **checks: _Units | Mapping[str, Any],
     ) -> None:
         super().__init__(checks_on_return=checks_on_return, **checks)
 
@@ -520,7 +521,7 @@ class CheckUnits(CheckBase):
                 )
 
             # call function
-            _return = f(**bound_args.arguments)
+            _return = f(*bound_args.args, **bound_args.kwargs)
 
             # check output
             if "checks_on_return" in checks:
@@ -844,18 +845,22 @@ class CheckUnits(CheckBase):
         # initialize ValueError message
         valueerror_msg = f"{err_msg} can not contain"
 
-        # initialize TypeError message
-        typeerror_msg = f"{err_msg} should be an astropy Quantity with "
-        if len(arg_checks["units"]) == 1:
-            typeerror_msg += f"the following unit: {arg_checks['units'][0]}"
-        else:
-            typeerror_msg += "one of the following units: "
-            for unit in arg_checks["units"]:
-                typeerror_msg += str(unit)
-                if unit != arg_checks["units"][-1]:
-                    typeerror_msg += ", "
-        if arg_checks["none_shall_pass"]:
-            typeerror_msg += "or None "
+        # Formatting units is slow, so create the TypeError message only if
+        # it is needed.
+        def get_typeerror_msg() -> str:
+            allowed_units = arg_checks["units"]
+            msg = f"{err_msg} should be an astropy Quantity with "
+            if len(allowed_units) == 1:
+                msg += f"the following unit: {allowed_units[0]}"
+            else:
+                msg += "one of the following units: "
+                for allowed_unit in allowed_units:
+                    msg += str(allowed_unit)
+                    if allowed_unit != allowed_units[-1]:
+                        msg += ", "
+            if arg_checks["none_shall_pass"]:
+                msg += " or None"
+            return msg
 
         # pass Nones if allowed
         if arg is None:
@@ -890,7 +895,7 @@ class CheckUnits(CheckBase):
         if nacceptable == 0:
             # NO equivalent units
             arg = None
-            err = u.UnitTypeError(typeerror_msg)
+            err = u.UnitTypeError(get_typeerror_msg())
         else:
             # is there an exact match?
             units_arr = np.array(arg_checks["units"])
@@ -905,11 +910,11 @@ class CheckUnits(CheckBase):
                 unit = units_arr[in_acceptable_units][0]
                 equiv = arg_checks["equivalencies"]
                 if not arg_checks["pass_equivalent_units"]:
-                    err = u.UnitTypeError(typeerror_msg)
+                    err = u.UnitTypeError(get_typeerror_msg())
             elif not arg_checks["pass_equivalent_units"]:
                 # there is a match to more than 1 equivalent units
                 arg = None
-                err = u.UnitTypeError(typeerror_msg)
+                err = u.UnitTypeError(get_typeerror_msg())
         return arg, unit, equiv, err
 
     @staticmethod

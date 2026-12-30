@@ -9,18 +9,23 @@ documentation, and perform other checks. Nox sessions are defined in
 noxfile.py.
 
 Running `nox` without arguments will run tests with the version of
-Python that `nox` is installed under, skipping slow tests. To invoke a
-nox session, enter the top-level directory of this repository and run
-`nox -s "<session>"`, where <session> is replaced with the name of the
-session. To list available sessions, run `nox -l`.
+Python that `nox` is installed under, skipping slow tests and tests that
+need an internet connection. To invoke a nox session, enter the
+top-level directory of this repository and run `nox -s "<session>"`,
+where <session> is replaced with the name of the session. To list
+available sessions, run `nox -l`.
 
 The tests can be run with the following options:
 
 * "all": run all tests
 * "skipslow": run tests, except tests decorated with `@pytest.mark.slow`
-* "cov": run all tests with code coverage checks
+  or `@pytest.mark.network`
+* "cov": run tests with code coverage checks, except tests decorated
+  with `@pytest.mark.network`
+* "network": run only tests decorated with `@pytest.mark.network`, which
+  need an internet connection
 * "lowest-direct" : run all tests with lowest versions of direct dependencies
-* "lowest-direct-skipslow" : run non-slow tests with lowest versions of direct dependencies
+* "lowest-direct-skipslow" : run the same tests as "skipslow" with lowest versions of direct dependencies
 
 Doctests are run only for the most recent versions of Python and
 PlasmaPy dependencies, and not when code coverage checks are performed.
@@ -63,7 +68,7 @@ DEFAULT_TEST_PYTHON = (
     CURRENT_PYTHON if CURRENT_PYTHON in SUPPORTED_PYTHON_VERSIONS else MAXPYTHON
 )
 
-nox.options.sessions = [f"tests-{DEFAULT_TEST_PYTHON}(all)"]
+nox.options.sessions = [f"tests-{DEFAULT_TEST_PYTHON}(skipslow)"]
 
 # The documentation should be build always using the same version of
 # Python, which should be the latest version of Python supported by Read
@@ -252,12 +257,18 @@ WITH_COVERAGE: tuple[str, ...] = (
 
 REPORT_WARNINGS_ONCE = ("-W", "once")
 
-SKIPSLOW: tuple[str, ...] = ("-m", "not slow")
+# If pytest is given multiple -m flags, then it uses only the last one, so
+# conditions on markers must be combined into a single expression.
+
+SKIP_SLOW_AND_NETWORK: tuple[str, ...] = ("-m", "not slow and not network")
+SKIP_NETWORK: tuple[str, ...] = ("-m", "not network")
+ONLY_NETWORK: tuple[str, ...] = ("-m", "network")
 
 test_specifiers: list[nox._parametrize.Param] = [
     nox.param("run all tests", id="all"),
     nox.param("skip slow tests", id="skipslow"),
     nox.param("with code coverage", id="cov"),
+    nox.param("network", id="network"),
     nox.param("lowest-direct", id="lowest-direct"),
     nox.param("lowest-direct-skipslow", id="lowest-direct-skipslow"),
 ]
@@ -270,10 +281,14 @@ def tests(session: nox.Session, test_specifier: nox._parametrize.Param) -> None:
     options: list[str] = []
 
     if test_specifier in {"skip slow tests", "lowest-direct-skipslow"}:
-        options += SKIPSLOW
+        options += SKIP_SLOW_AND_NETWORK
 
     if test_specifier == "with code coverage":
         options += WITH_COVERAGE
+        options += SKIP_NETWORK
+
+    if test_specifier == "network":
+        options += ONLY_NETWORK
 
     # There may be some warnings that got fixed later with the oldest
     # allowed versions of dependencies
@@ -283,7 +298,10 @@ def tests(session: nox.Session, test_specifier: nox._parametrize.Param) -> None:
     # Doctests are only run with the most recent versions of Python and
     # other dependencies because there may be subtle differences in the
     # output between different versions of Python, NumPy, and Astropy.
-    if session.python == MAXPYTHON and test_specifier not in {"lowest-direct", "cov"}:
+    if session.python == MAXPYTHON and test_specifier in {
+        "run all tests",
+        "skip slow tests",
+    }:
         options += WITH_DOCTESTS
 
     if gh_token := os.getenv("GH_TOKEN"):
@@ -330,6 +348,7 @@ def test_upstream(session: nox.Session, package: str) -> None:
 
     Testing against unreleased versions of upstream dependencies helps
     us catch problems before they make it into an official release.
+    Tests that need an internet connection are skipped.
     """
     if package.startswith("https"):
         session.install(f"git+{package}")
@@ -348,7 +367,7 @@ def test_upstream(session: nox.Session, package: str) -> None:
         )
         session.run("uv", "pip", "show", package)
 
-    session.run("pytest", *session.posargs)
+    session.run("pytest", *SKIP_NETWORK, *session.posargs)
 
 
 if RUNNING_ON_RTD:

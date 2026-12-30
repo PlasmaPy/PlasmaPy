@@ -1,0 +1,6 @@
+Added type annotations to
+`~plasmapy.utils.decorators.validators.validate_quantities`, so that static type
+checkers and editors can now find the parameters and return types of functions
+and methods that it decorates, and can detect misspelled validation options.
+Previously, type checkers treated these functions as having an unknown type, so
+type checking may now find errors that were hidden.

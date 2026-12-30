@@ -3,6 +3,7 @@ Tests for proton radiography functions
 """
 
 from pathlib import Path
+from typing import Any
 
 import astropy.constants as const
 import astropy.units as u
@@ -664,52 +665,72 @@ class TestSyntheticRadiograph:
     `plasmapy.diagnostics.charged_particle_radiography.synthetic_radiograph`.
     """
 
-    tracker_obj_not_simulated = create_tracker_obj()
-    tracker_obj_simulated = create_tracker_obj(field_weighting="nearest neighbor")
-    tracker_obj_simulated.run()
-    sim_results = tracker_obj_simulated.results_dict.copy()
+    # Run the simulation in a fixture rather than in the class body, which
+    # would be executed by every pytest-xdist worker during test collection.
+
+    @pytest.fixture(scope="class")
+    @classmethod
+    def tracker_obj_not_simulated(cls) -> cpr.Tracker:
+        return create_tracker_obj()
+
+    @pytest.fixture(scope="class")
+    @classmethod
+    def tracker_obj_simulated(cls) -> cpr.Tracker:
+        sim = create_tracker_obj(field_weighting="nearest neighbor")
+        sim.run()
+        return sim
+
+    @pytest.fixture(scope="class")
+    @classmethod
+    def sim_results(cls, tracker_obj_simulated) -> dict[str, Any]:
+        return tracker_obj_simulated.results_dict.copy()
+
+    # In the parametrized tests, a string is the name of a fixture.
 
     @pytest.mark.parametrize(
-        ("args", "kwargs", "_raises"),
+        ("obj", "kwargs", "_raises"),
         [
             # obj wrong type
-            ((5,), {}, TypeError),
+            (5, {}, TypeError),
             # size wrong type
-            ((tracker_obj_simulated,), {"size": "not a Quantity"}, TypeError),
+            ("tracker_obj_simulated", {"size": "not a Quantity"}, TypeError),
             # size not convertible to meters
-            ((sim_results,), {"size": 5 * u.ms}, ValueError),
+            ("sim_results", {"size": 5 * u.ms}, ValueError),
             # size wrong shape
-            ((sim_results,), {"size": [-1, 1] * u.cm}, ValueError),
+            ("sim_results", {"size": [-1, 1] * u.cm}, ValueError),
             # simulation was never run
-            ((tracker_obj_not_simulated,), {}, RuntimeError),
+            ("tracker_obj_not_simulated", {}, RuntimeError),
         ],
     )
-    def test_raises(self, args, kwargs, _raises) -> None:
+    def test_raises(self, request, obj, kwargs, _raises) -> None:
         """Test scenarios the raise an Exception."""
-        with pytest.raises(_raises):
-            cpr.synthetic_radiograph(*args, **kwargs)
+        if isinstance(obj, str):
+            obj = request.getfixturevalue(obj)
 
-    def test_warns(self) -> None:
+        with pytest.raises(_raises):
+            cpr.synthetic_radiograph(obj, **kwargs)
+
+    def test_warns(self, sim_results) -> None:
         """
         Test warning when less than half the particles reach the detector plane.
         """
-        sim_results = self.sim_results.copy()
+        sim_results = sim_results.copy()
         sim_results["num_particles"] = 3 * sim_results["num_particles"]
         with pytest.warns(RuntimeWarning):
             cpr.synthetic_radiograph(sim_results)
 
-    def test_ignore_grid(self) -> None:
+    def test_ignore_grid(self, sim_results) -> None:
         """
         Verifies that the no grid option runs - no good tests for whether it is correct currently
         """
-        _x, _y, _i = cpr.synthetic_radiograph(self.sim_results, ignore_grid=True)
+        _x, _y, _i = cpr.synthetic_radiograph(sim_results, ignore_grid=True)
 
     @pytest.mark.parametrize(
-        ("args", "kwargs", "expected"),
+        ("obj", "kwargs", "expected"),
         [
             (
                 # From a Tracker object
-                (tracker_obj_simulated,),
+                "tracker_obj_simulated",
                 {},
                 {
                     "xrange": [-0.036934532101889815, 0.03702186098974771] * u.m,
@@ -719,7 +740,7 @@ class TestSyntheticRadiograph:
             ),
             (
                 # From a dict
-                (sim_results,),
+                "sim_results",
                 {},
                 {
                     "xrange": [-0.036934532101889815, 0.03702186098974771] * u.m,
@@ -729,7 +750,7 @@ class TestSyntheticRadiograph:
             ),
             (
                 # From a dict
-                (sim_results,),
+                "sim_results",
                 {"size": np.array([[-1, 1], [-1, 1]]) * 30 * u.cm, "bins": (200, 60)},
                 {
                     "xrange": [-0.3, 0.3] * u.m,
@@ -739,9 +760,9 @@ class TestSyntheticRadiograph:
             ),
         ],
     )
-    def test_intensity_histogram(self, args, kwargs, expected) -> None:
+    def test_intensity_histogram(self, request, obj, kwargs, expected) -> None:
         """Test several valid use cases."""
-        results = cpr.synthetic_radiograph(*args, **kwargs)
+        results = cpr.synthetic_radiograph(request.getfixturevalue(obj), **kwargs)
 
         assert len(results) == 3
 

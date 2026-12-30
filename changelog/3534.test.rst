@@ -1,0 +1,2 @@
+Enabled tests that use NIST stopping power data to run without an
+internet connection.

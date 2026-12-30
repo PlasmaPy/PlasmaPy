@@ -1,0 +1,2 @@
+Reduced the time needed to load the isotope and ionization energy data in
+`plasmapy.particles`.

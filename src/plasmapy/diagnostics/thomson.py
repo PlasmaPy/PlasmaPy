@@ -1,7 +1,4 @@
-"""
-Defines the Thomson scattering analysis module as part of
-`plasmapy.diagnostics`.
-"""
+"""Thomson scattering data analysis."""
 
 __all__ = [
     "spectral_density",
@@ -606,7 +603,7 @@ def spectral_density(  # noqa: C901, PLR0912, PLR0915
         T_i.to(u.K).value,
         efract=efract,
         ifract=ifract,
-        ion_z=ions.charge_number,
+        ion_z=ions.charge_number,  # ty:ignore[invalid-argument-type]
         ion_mass=ions.mass.to(u.kg).value,
         ion_vel=ion_vel.to(u.m / u.s).value,
         electron_vel=electron_vel.to(u.m / u.s).value,
