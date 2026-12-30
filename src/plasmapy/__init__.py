@@ -67,6 +67,8 @@ except Exception:  # coverage: ignore  # noqa: BLE001
 __version__ = version
 """The version of PlasmaPy."""
 
+del version
+
 
 __citation__ = (
     "Instructions on how to cite and acknowledge PlasmaPy are provided "
