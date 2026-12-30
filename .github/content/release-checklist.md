@@ -9,7 +9,7 @@ This issue is created from the [release checklist] for releasing a new version o
 ### Quality assurance checks (low priority)
 
 - [ ] Run the [GitHub workflow for checking hyperlinks], and update
-  broken links. Use `linkcheck_allowed_redirects` in [`docs/conf.py`] to
+  broken links. Use `linkcheck_allowed_redirects` in [`docs/source/conf.py`] to
   allow redirects (e.g., from `doi.org`). Update or delete the `alias`
   field for authors in [`CITATION.cff`] who have changed their GitHub
   username. [![linkcheck](https://github.com/PlasmaPy/PlasmaPy/actions/workflows/linkcheck.yml/badge.svg)](https://github.com/PlasmaPy/PlasmaPy/actions/workflows/linkcheck.yml)
@@ -87,7 +87,7 @@ This issue is created from the [release checklist] for releasing a new version o
 >
 > ```shell
 > git diff v2024.7.0:CITATION.cff v2024.10.0:CITATION.cff
-> git diff v2024.7.0:docs/bibliography.bib v2024.10.0:docs/bibliography.bib
+> git diff v2024.10.0:docs/bibliography.bib main:docs/source/bibliography.bib
 > ```
 
 ### Documentation
@@ -155,7 +155,7 @@ Within a day, an automated PR will be made to PlasmaPy's [conda-forge feedstock]
 [`.mailmap`]: https://github.com/PlasmaPy/PlasmaPy/blob/main/.mailmap
 [`.pre-commit-config.yaml`]: https://github.com/PlasmaPy/PlasmaPy/blob/main/.pre-commit-config.yaml
 [`citation.cff`]: https://github.com/PlasmaPy/PlasmaPy/blob/main/CITATION.cff
-[`docs/conf.py`]: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/conf.py
+[`docs/source/conf.py`]: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/source/conf.py
 [`pyproject.toml`]: https://github.com/PlasmaPy/PlasmaPy/blob/main/pyproject.toml
 [`recipe/meta.yaml`]: https://github.com/conda-forge/plasmapy-feedstock/blob/main/recipe/meta.yaml
 [`stable`]: https://github.com/PlasmaPy/PlasmaPy/tree/stable

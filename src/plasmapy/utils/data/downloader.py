@@ -1,6 +1,7 @@
 """
-Contains functionality for downloading files from a URL. Intended for
-downloading files from |PlasmaPy's data repository|.
+Functionality for downloading files from a URL.
+
+Intended for downloading files from |PlasmaPy's data repository|.
 """
 
 __lazy_modules__ = ["requests"]
@@ -39,9 +40,17 @@ def _api_connection_established() -> bool:
     Return `True` if the GitHub API can be reached, and `False` otherwise.
 
     The result is cached so that at most one request is made per process.
+
+    The ``GH_TOKEN`` environment variable is used in GitHub Actions, where
+    the rate limit for requests without a token may already have been
+    exceeded because runners can share IP addresses.
     """
+    headers = {}
+    if os.getenv("GITHUB_ACTIONS") == "true" and (token := os.getenv("GH_TOKEN")):
+        headers["authorization"] = f"Bearer {token}"
+
     try:
-        response = requests.get("https://api.github.com/", timeout=10)
+        response = requests.get("https://api.github.com/", headers=headers, timeout=10)
     except (
         requests.exceptions.ConnectionError,
         requests.exceptions.ReadTimeout,

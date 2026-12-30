@@ -1,0 +1,4 @@
+Added `~plasmapy.formulary.collisions.misc.Bethe_stopping_lite` to the
+lists of :term:`lite-functions` in `plasmapy.formulary` and
+`plasmapy.formulary.collisions`, so that it is now included with the other
+lite-functions in the documentation of these subpackages.

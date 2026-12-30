@@ -1,5 +1,5 @@
 """
-A class for storing ionization state data for multiple elements or
+Objects for storing ionization state data for multiple elements or
 isotopes.
 """
 
@@ -137,7 +137,7 @@ class IonizationStateCollection:  # noqa: PLW1641
     @validate_quantities(T_e={"equivalencies": u.temperature_energy()})
     def __init__(
         self,
-        inputs: dict[str, np.ndarray] | list | tuple,
+        inputs: dict | list | tuple,
         *,
         T_e: u.Quantity[u.K] = np.nan * u.K,
         abundances: dict[str, float] | None = None,

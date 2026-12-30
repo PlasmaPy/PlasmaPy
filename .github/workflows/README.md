@@ -7,7 +7,8 @@ The [`.github/workflows`](.) directory contains [YAML] files that describe the [
 ### CI
 
 - [`ci.yml`](./ci.yml) — perform standard continuous integration (CI) checks on PRs
-- [`ci-comprehensive.yml`](./ci-comprehensive.yml) — run comprehensive tests
+- [`ci-comprehensive.yml`](./ci-comprehensive.yml) — run comprehensive tests, including tests that need an internet connection
+- [`ci-network.yml`](./ci-network.yml) — run tests that need an internet connection on PRs that change relevant files
 - [`upstream-tests.yml`](./upstream-tests.yml) — test against unreleased versions of upstream dependencies to find breaking changes before they make their way into a release
 - [`upstream-docs.yml`](./upstream-docs.yml) — build documentation against unreleased versions of upstream dependencies
 - [`linkcheck.yml`](./linkcheck.yml) — check the documentation for broken hyperlinks

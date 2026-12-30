@@ -1,5 +1,6 @@
 import itertools
 from numbers import Real
+from typing import Any
 
 import astropy.units as u
 import numpy as np
@@ -46,7 +47,7 @@ def has_attribute(attribute, tests_dict):
     raise ValueError(f"No cases with attribute {attribute}")
 
 
-tests = {
+tests: dict[str, dict[str, Any]] = {
     "basic": {
         "inputs": {"H": [0.1, 0.9], "helium": (0.2, 0.3, 0.5)},
         "T_e": 1e6 * u.K,
@@ -109,30 +110,31 @@ test_names = tests.keys()
 
 @pytest.mark.slow
 class TestIonizationStateCollection:
-    @classmethod
-    def setup_class(cls) -> None:
-        cls.instances = {}
+    @pytest.fixture
+    def instance(self, test_name: str) -> IonizationStateCollection:
+        """Create a new instance for each test, since tests may change it."""
+        return IonizationStateCollection(**tests[test_name])
 
     @pytest.mark.parametrize("test_name", test_names)
     def test_instantiation(self, test_name: str) -> None:
         try:
-            self.instances[test_name] = IonizationStateCollection(**tests[test_name])
+            IonizationStateCollection(**tests[test_name])
         except Exception:  # noqa: BLE001
             pytest.fail(
                 f"Cannot create IonizationStateCollection instance for test='{test_name}'",
             )
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_no_exceptions_from_str(self, test_name: str) -> None:
-        self.instances[test_name].__str__()
+    def test_no_exceptions_from_str(self, instance: IonizationStateCollection) -> None:
+        instance.__str__()
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_no_exceptions_from_repr(self, test_name: str) -> None:
-        self.instances[test_name].__repr__()
+    def test_no_exceptions_from_repr(self, instance: IonizationStateCollection) -> None:
+        instance.__repr__()
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_no_exceptions_from_info(self, test_name: str) -> None:
-        self.instances[test_name].summarize()
+    def test_no_exceptions_from_info(self, instance: IonizationStateCollection) -> None:
+        instance.summarize()
 
     @pytest.mark.parametrize("test_name", test_names)
     def test_simple_equality(self, test_name: str) -> None:
@@ -154,11 +156,13 @@ class TestIonizationStateCollection:
             if isinstance(tests[test_name]["inputs"], dict)
         ],
     )
-    def test_that_particles_were_set_correctly(self, test_name: str) -> None:
+    def test_that_particles_were_set_correctly(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
         input_particles = tests[test_name]["inputs"].keys()
         particles = [Particle(input_particle) for input_particle in input_particles]
         expected_particles = {p.symbol for p in particles}
-        actual_particles = set(self.instances[test_name].ionic_fractions)
+        actual_particles = set(instance.ionic_fractions)
 
         assert actual_particles == expected_particles, (
             f"For test='{test_name}', the following should be equal:\n"
@@ -167,13 +171,15 @@ class TestIonizationStateCollection:
         )
 
     @pytest.mark.parametrize("test_name", has_attribute("abundances", tests))
-    def test_that_abundances_kwarg_sets_abundances(self, test_name: str) -> None:
+    def test_that_abundances_kwarg_sets_abundances(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
         try:
-            actual_abundances = self.instances[test_name].abundances
+            actual_abundances = instance.abundances
         except Exception:  # noqa: BLE001
             pytest.fail("Unable to access abundances.")
 
-        elements = set(self.instances[test_name].base_particles)
+        elements = set(instance.base_particles)
         elements_from_abundances = set(actual_abundances.keys())
 
         if not elements.issubset(elements_from_abundances):
@@ -185,8 +191,10 @@ class TestIonizationStateCollection:
             )
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_that_elements_and_isotopes_are_sorted(self, test_name: str) -> None:
-        elements = self.instances[test_name].base_particles
+    def test_that_elements_and_isotopes_are_sorted(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
+        elements = instance.base_particles
         before_sorting = []
         for element in elements:
             atomic_numb = atomic_number(element)
@@ -205,10 +213,12 @@ class TestIonizationStateCollection:
         )
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_that_ionic_fractions_are_set_correctly(self, test_name: str):
+    def test_that_ionic_fractions_are_set_correctly(
+        self, test_name: str, instance: IonizationStateCollection
+    ):
         errmsg = ""
 
-        elements_actual = self.instances[test_name].base_particles
+        elements_actual = instance.base_particles
         inputs = tests[test_name]["inputs"]
 
         if isinstance(inputs, dict):
@@ -220,12 +230,12 @@ class TestIonizationStateCollection:
             input_keys = sorted(input_keys, key=sort_key)
 
             for element, input_key in zip(elements_actual, input_keys, strict=False):
-                expected = tests[test_name]["inputs"][input_key]  # ty:ignore[not-subscriptable, invalid-argument-type]
+                expected = tests[test_name]["inputs"][input_key]
 
                 if isinstance(expected, u.Quantity):
                     expected = np.array(expected.value / np.sum(expected.value))
 
-                actual = self.instances[test_name].ionic_fractions[element]
+                actual = instance.ionic_fractions[element]
 
                 if not np.allclose(actual, expected):
                     errmsg += (
@@ -240,20 +250,18 @@ class TestIonizationStateCollection:
                         f"\n\nNot a numpy.ndarray: ({test_name}, {element})",
                     )
         else:
-            elements_expected = {particle_symbol(element) for element in inputs}  # ty:ignore[not-iterable]
+            elements_expected = {particle_symbol(element) for element in inputs}
 
-            assert set(self.instances[test_name].base_particles) == elements_expected
+            assert set(instance.base_particles) == elements_expected
 
             for element in elements_expected:
-                assert all(np.isnan(self.instances[test_name].ionic_fractions[element]))
+                assert all(np.isnan(instance.ionic_fractions[element]))
         if errmsg:
             pytest.fail(errmsg)
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_getitem_element(self, test_name: str):
+    def test_getitem_element(self, test_name: str, instance: IonizationStateCollection):
         """Test that __get_item__ returns an IonizationState instance"""
-        instance = self.instances[test_name]
-
         for key in instance.base_particles:
             try:
                 expected = instance.ionic_fractions[key]
@@ -287,8 +295,9 @@ class TestIonizationStateCollection:
                 )
 
     @pytest.mark.parametrize("test_name", test_names)
-    def test_getitem_element_intcharge(self, test_name: str) -> None:
-        instance = self.instances[test_name]
+    def test_getitem_element_intcharge(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
         for particle in instance.base_particles:
             for int_charge in range(atomic_number(particle) + 1):
                 actual = instance[particle, int_charge].ionic_fraction
@@ -309,8 +318,9 @@ class TestIonizationStateCollection:
             if isinstance(tests[test_name]["inputs"], dict)
         ],
     )
-    def test_normalization(self, test_name: str) -> None:
-        instance = self.instances[test_name]
+    def test_normalization(
+        self, test_name: str, instance: IonizationStateCollection
+    ) -> None:
         instance.normalize()
         not_normalized_elements = []
         for element in instance.base_particles:
@@ -459,11 +469,17 @@ class TestIonizationStateCollectionDensities:
 
 
 class TestIonizationStateCollectionAttributes:
-    @classmethod
-    def setup_class(cls) -> None:
-        cls.elements = ["H", "He", "Li", "Fe"]
-        cls.instance = IonizationStateCollection(cls.elements)
-        cls.new_n = 5.153 * u.cm**-3
+    def setup_method(self) -> None:
+        """Create a new instance for each test, since tests may change it."""
+        self.elements = ["H", "He", "Li", "Fe"]
+        self.instance = IonizationStateCollection(self.elements)
+        self.new_n = 5.153 * u.cm**-3
+
+    def define_number_densities(self) -> None:
+        """Set the attributes needed for hydrogen to have number densities."""
+        self.instance.n0 = self.new_n
+        self.instance.abundances = {"H": 1, "He": 0.1, "Li": 1e-4, "Fe": 1e-5}
+        self.instance["H"] = [0.3, 0.7]
 
     @pytest.mark.parametrize("uninitialized_attribute", ["T_e", "n0", "n_e"])
     def test_attribute_defaults_to_nan(self, uninitialized_attribute) -> None:
@@ -700,6 +716,7 @@ class TestIonizationStateCollectionAttributes:
         Test that item assignment can be used to set number densities
         that preserve the total element number density.
         """
+        self.define_number_densities()
         element = "H"
         valid_ionic_fractions = [0.54, 0.46]
         original_n_elem = np.sum(self.instance.number_densities[element])
@@ -729,6 +746,7 @@ class TestIonizationStateCollectionAttributes:
         Test that item assignment with number densities that would
         change the total element number density raises an exception.
         """
+        self.define_number_densities()
         element = "H"
         original_n_elem = np.sum(self.instance.number_densities[element])
         invalid_number_densities = np.array([1.0001, 0]) * original_n_elem
@@ -736,11 +754,13 @@ class TestIonizationStateCollectionAttributes:
             self.instance[element] = invalid_number_densities
 
     def test_elemental_abundances_not_quantities(self) -> None:
+        self.define_number_densities()
         for element in self.instance.base_particles:
             assert not isinstance(self.instance.abundances[element], u.Quantity)  # ty:ignore[not-subscriptable]
 
     @pytest.mark.parametrize("element", ["H", "He", "Fe"])
     def test_ionic_fractions_not_quantities(self, element) -> None:
+        self.define_number_densities()
         ionic_fractions = self.instance.ionic_fractions[element]
         if isinstance(ionic_fractions, u.Quantity):
             pytest.fail(
@@ -748,6 +768,7 @@ class TestIonizationStateCollectionAttributes:
             )
 
     def test_that_iron_ionic_fractions_are_still_undefined(self) -> None:
+        self.define_number_densities()
         assert "Fe" in self.instance.ionic_fractions
         iron_fractions = self.instance.ionic_fractions["Fe"]
         assert len(iron_fractions) == atomic_number("Fe") + 1
@@ -756,12 +777,14 @@ class TestIonizationStateCollectionAttributes:
     def test_base_particles(self) -> None:
         """
         Test that the original base particles remain as the base
-        particles after performing a bunch of operations that should not
-        change them.
+        particles after performing operations that should not change
+        them.
         """
+        self.define_number_densities()
         assert self.instance.base_particles == self.elements
 
     def test_base_particles_equal_ionic_fraction_particles(self) -> None:
+        self.define_number_densities()
         assert self.instance.base_particles == list(
             self.instance.ionic_fractions.keys(),
         )
@@ -791,7 +814,7 @@ class TestIonizationStateCollectionDensityEqualities:
         # yield the number_densities attribute, whereas the keys that
         # begin with "no_ndens" do not.
 
-        cls.dict_of_kwargs = {
+        dict_of_kwargs: dict[str, dict[str, Any]] = {
             "ndens1": {
                 "inputs": cls.ionic_fractions,
                 "abundances": cls.abundances,
@@ -803,9 +826,11 @@ class TestIonizationStateCollectionDensityEqualities:
             "no_ndens5": {"inputs": cls.ionic_fractions, "n0": cls.n},
         }
 
+        cls.dict_of_kwargs = dict_of_kwargs
+
         cls.instances = {
-            key: IonizationStateCollection(**cls.dict_of_kwargs[key])
-            for key in cls.dict_of_kwargs
+            key: IonizationStateCollection(**kwargs)
+            for key, kwargs in dict_of_kwargs.items()
         }
 
     @pytest.mark.parametrize("test_key", ["ndens1", "ndens2"])
@@ -960,7 +985,7 @@ def test_comparison_to_equivalent_particle_list(
         "He-4": [0.2, 0.3, 0.5],
     }
 
-    abundances = {"H-1": 1, "He-4": 2}
+    abundances: dict[str, float] = {"H-1": 1, "He-4": 2}
     ionization_state_collection = IonizationStateCollection(
         ionic_fractions,
         abundances=abundances,

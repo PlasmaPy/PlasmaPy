@@ -4,17 +4,23 @@ when possible).
 """
 
 import inspect
+import re
+import warnings
+from typing import Any, assert_type
 from unittest import mock
 
 import astropy.units as u
 import pytest
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.utils.decorators.checks import CheckUnits, CheckValues
 from plasmapy.utils.decorators.validators import (
     ValidateQuantities,
+    _ValidationDict,
     validate_class_attributes,
     validate_quantities,
 )
+from plasmapy.utils.exceptions import PlasmaPyWarning
 
 
 class TestValidateQuantities:
@@ -39,6 +45,10 @@ class TestValidateQuantities:
     def test_inheritance(self) -> None:
         assert issubclass(ValidateQuantities, CheckUnits)
         assert issubclass(ValidateQuantities, CheckValues)
+
+    def test_validation_dict_keys(self) -> None:
+        """Test that the annotated validation options match the actual options."""
+        assert _ValidationDict.__annotations__.keys() == self.check_defaults.keys()
 
     def test_vq_method__get_validations(self) -> None:
         # method must exist
@@ -206,7 +216,7 @@ class TestValidateQuantities:
                 return_value={},
             ) as mock_cv_get,
         ):
-            vq = ValidateQuantities(x=u.cm)  # ty:ignore[invalid-argument-type]
+            vq = ValidateQuantities(x=u.cm)
             vq.f = self.foo
             sig = inspect.signature(self.foo)
             bound_args = sig.bind(5)
@@ -350,8 +360,7 @@ class TestValidateQuantities:
     def test_vq_preserves_signature(self) -> None:
         """Test `ValidateQuantities` preserves signature of wrapped function."""
         wfoo = ValidateQuantities()(self.foo_anno)
-        assert hasattr(wfoo, "__signature__")
-        assert wfoo.__signature__ == inspect.signature(self.foo_anno)
+        assert inspect.signature(wfoo) == inspect.signature(self.foo_anno)
 
     def test_vq_called_as_decorator(self) -> None:
         """
@@ -444,7 +453,7 @@ class TestValidateQuantities:
         default_validations["equivalencies"] = [
             default_validations.pop("equivalencies"),
         ]
-        validations = {
+        validations: dict[str, Any] = {
             "x": {**default_validations, "units": [u.cm]},
             "validations_on_return": {**default_validations, "units": [u.cm]},
         }
@@ -467,7 +476,7 @@ class TestValidateQuantities:
 
         # validation 'checks_on_return' not allowed
         with pytest.raises(TypeError):
-            ValidateQuantities(checks_on_return=u.cm)  # ty:ignore[invalid-argument-type]
+            ValidateQuantities(checks_on_return=u.cm)
 
         # test on class method
         class Foo:
@@ -678,3 +687,289 @@ def test_validate_quantities_return_type_annotation() -> None:
 
     assert u.isclose(actual, expected)
     assert actual.unit == expected.unit
+
+
+def test_validate_quantities_variadic_arguments() -> None:
+    """
+    Test that |validate_quantities| passes ``*args`` and ``**kwargs`` to
+    the decorated function unchanged.
+    """
+
+    @validate_quantities
+    def f(x: u.Quantity[u.m], *args, y: u.Quantity[u.s], **kwargs):  # noqa: ANN002, ANN003, ANN202
+        return x, args, y, kwargs
+
+    x, args, y, kwargs = f(300 * u.cm, 7, "a", y=2 * u.min, b=4)
+
+    assert_quantity_allclose(x, 3 * u.m)
+    assert x.unit == u.m
+    assert args == (7, "a")
+    assert_quantity_allclose(y, 120 * u.s)
+    assert y.unit == u.s
+    assert kwargs == {"b": 4}
+
+
+def test_validate_quantities_variadic_arguments_omitted() -> None:
+    """
+    Test that |validate_quantities| does not add arguments when none are
+    provided for ``*args`` and ``**kwargs``.
+    """
+
+    @validate_quantities
+    def f(x: u.Quantity[u.m], *args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+        return x, args, kwargs
+
+    x, args, kwargs = f(300 * u.cm)
+
+    assert_quantity_allclose(x, 3 * u.m)
+    assert args == ()
+    assert kwargs == {}
+
+
+def test_validate_quantities_positional_only_argument() -> None:
+    """Test that |validate_quantities| works with positional-only parameters."""
+
+    @validate_quantities
+    def f(x: u.Quantity[u.m], /, y: u.Quantity[u.s]) -> u.Quantity[u.m / u.s]:
+        return x / y
+
+    actual = f(300 * u.cm, y=2 * u.s)
+
+    assert_quantity_allclose(actual, 1.5 * u.m / u.s)
+    assert actual.unit == u.m / u.s
+
+
+def test_validate_quantities_method_with_variadic_arguments() -> None:
+    """
+    Test that |validate_quantities| passes ``self``, ``*args``, and
+    ``**kwargs`` to a decorated method.
+    """
+
+    class C:
+        @validate_quantities
+        def f(self, x: u.Quantity[u.m], *args, **kwargs):  # noqa: ANN002, ANN003, ANN202
+            return self, x, args, kwargs
+
+    instance = C()
+    self_, x, args, kwargs = instance.f(300 * u.cm, 7, b=4)
+
+    assert self_ is instance
+    assert_quantity_allclose(x, 3 * u.m)
+    assert args == (7,)
+    assert kwargs == {"b": 4}
+
+
+def test_validate_quantities_static_types() -> None:
+    """
+    Test that static type checkers can find the return types of functions
+    and methods decorated with |validate_quantities|.
+
+    The calls to `~typing.assert_type` are checked by ty, and have no
+    effect when the test is run.
+    """
+
+    @validate_quantities
+    def without_arguments(x: u.Quantity[u.m], n: int = 2) -> int:  # noqa: ARG001
+        return n
+
+    @validate_quantities(x={"can_be_negative": False})
+    def with_arguments(x: u.Quantity[u.m], name: str) -> str:  # noqa: ARG001
+        return name
+
+    class C:
+        @validate_quantities
+        def method(self, x: u.Quantity[u.m], n: int) -> list[int]:  # noqa: ARG002
+            return [n]
+
+    assert assert_type(without_arguments(3 * u.m), int) == 2
+    assert assert_type(with_arguments(3 * u.m, name="a"), str) == "a"
+    assert assert_type(C().method(3 * u.m, 5), list[int]) == [5]
+
+
+def test_validate_quantities_repeated_calls() -> None:
+    """
+    Test that each call to a decorated function is validated, regardless
+    of the arguments and outcomes of earlier calls.
+    """
+
+    @validate_quantities(x={"can_be_negative": False})
+    def f(x: u.Quantity[u.m], y: u.Quantity[u.s] = None) -> u.Quantity[u.km]:
+        return x if y is None else 3 * x
+
+    assert_quantity_allclose(f(200 * u.cm), 0.002 * u.km, rtol=1e-12)
+
+    with pytest.raises(u.UnitTypeError):
+        f(200 * u.kg)
+
+    with pytest.raises(ValueError, match="negative"):
+        f(-200 * u.cm)
+
+    with pytest.raises(u.UnitTypeError):
+        f(200 * u.cm, y=5 * u.kg)
+
+    result = f(0.5 * u.km, y=5 * u.ms)
+    assert_quantity_allclose(result, 1.5 * u.km, rtol=1e-12)
+    assert result.unit == u.km
+
+
+def test_validate_quantities_instance_used_for_multiple_functions() -> None:
+    """
+    Test that functions decorated with the same `ValidateQuantities`
+    instance are each validated according to their own annotations.
+    """
+    decorator = ValidateQuantities()
+
+    @decorator
+    def length(x: u.Quantity[u.m]) -> u.Quantity[u.m]:
+        return x
+
+    @decorator
+    def duration(x: u.Quantity[u.s]) -> u.Quantity[u.s]:
+        return x
+
+    for _ in range(2):
+        assert_quantity_allclose(length(200 * u.cm), 2 * u.m, rtol=1e-12)
+        assert_quantity_allclose(duration(300 * u.ms), 0.3 * u.s, rtol=1e-12)
+
+        with pytest.raises(u.UnitTypeError):
+            length(5 * u.s)
+
+        with pytest.raises(u.UnitTypeError):
+            duration(5 * u.m)
+
+
+def test_validate_quantities_missing_parameter_warning() -> None:
+    """
+    Test that validations for a parameter that does not exist cause a
+    warning the first time that the decorated function is called.
+    """
+
+    @validate_quantities(missing={"can_be_negative": False})
+    def f(x: u.Quantity[u.m]) -> u.Quantity[u.m]:
+        return x
+
+    with pytest.warns(PlasmaPyWarning, match="missing"):
+        f(200 * u.cm)
+
+    # Turn warnings into errors to check that the warning is not repeated.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = f(200 * u.cm)
+
+    assert_quantity_allclose(result, 2 * u.m, rtol=1e-12)
+
+
+def test_validate_quantities_none_shall_pass_on_return() -> None:
+    """Test that ``none_shall_pass=True`` allows `None` to be returned."""
+
+    @validate_quantities(
+        validations_on_return={"units": u.m, "none_shall_pass": True},
+    )
+    def f(x: u.Quantity[u.m]) -> u.Quantity[u.m] | None:
+        return x if x > 0 * u.m else None
+
+    assert f(-200 * u.cm) is None
+    assert_quantity_allclose(f(200 * u.cm), 2 * u.m, rtol=1e-12)
+
+
+def test_validate_quantities_none_on_return_not_allowed() -> None:
+    """Test that `None` cannot be returned when ``none_shall_pass=False``."""
+
+    @validate_quantities(
+        validations_on_return={"units": u.m, "none_shall_pass": False},
+    )
+    def f() -> None:
+        return None
+
+    with pytest.raises(ValueError, match=r"return value.*can not contain Nones"):
+        f()
+
+
+def test_validate_quantities_inconsistent_none_shall_pass_on_return() -> None:
+    """
+    Test that an exception is raised when ``none_shall_pass=False`` is
+    inconsistent with `None` being in the units for the return value.
+    """
+
+    @validate_quantities(
+        validations_on_return={"units": [u.m, None], "none_shall_pass": False},
+    )
+    def f() -> u.Quantity:
+        return 2 * u.m
+
+    with pytest.raises(ValueError, match="'none_shall_pass' for the return value"):
+        f()
+
+
+@pytest.mark.parametrize(
+    ("units", "argument", "exception", "expected_message"),
+    [
+        pytest.param(
+            u.m,
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with the following unit: m",
+            id="one unit, incompatible Quantity",
+        ),
+        pytest.param(
+            [u.m, u.s],
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with one of the following units: m, s",
+            id="two units, incompatible Quantity",
+        ),
+        pytest.param(
+            [u.m, None],
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with the following unit: m or None",
+            id="one unit or None, incompatible Quantity",
+        ),
+        pytest.param(
+            [u.m, u.s, None],
+            5 * u.kg,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with one of the following units: m, s or None",
+            id="two units or None, incompatible Quantity",
+        ),
+        pytest.param(
+            [u.m, u.cm],
+            5 * u.km,
+            u.UnitTypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with one of the following units: m, cm",
+            id="ambiguous conversion",
+        ),
+        pytest.param(
+            u.m,
+            {"a": 5},
+            TypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with units equivalent to one of [m]",
+            id="one unit, not a number",
+        ),
+        pytest.param(
+            [u.m, u.s],
+            5,
+            TypeError,
+            "The argument 'x' to function f() should be an astropy Quantity "
+            "with units equivalent to one of [m, s]",
+            id="two units, no units on argument",
+        ),
+    ],
+)
+def test_validate_quantities_error_messages(
+    units, argument, exception, expected_message
+) -> None:
+    """Test the error messages for arguments with invalid types or units."""
+
+    @validate_quantities(x=units)
+    def f(x):
+        return x
+
+    with pytest.raises(exception, match=f"^{re.escape(expected_message)}$"):
+        f(argument)

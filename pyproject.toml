@@ -173,7 +173,7 @@ exclude-newer-package = { plasmapy-sphinx = false }
 
 [tool.ruff]
 target-version = "py312"
-namespace-packages = [ ".github/workflows", "docs" ]
+namespace-packages = [ ".github/workflows", "docs/source" ]
 extend-exclude = [
   ".hypothesis",
   ".idea",
@@ -340,33 +340,39 @@ lint.extend-per-file-ignores."**/*.ipynb" = [ "T201", "T203" ]
 lint.extend-per-file-ignores.".github/scripts/*.py" = [ "D103", "INP001" ]
 lint.extend-per-file-ignores.".github/scripts/tests/test_*.py" = [ "S101" ]
 lint.extend-per-file-ignores."__init__.py" = [ "D104", "E402", "F401", "F402", "F403" ]  # ignore import errors
-lint.extend-per-file-ignores."docs/conf.py" = [ "D100", "D103", "E402", "EXE001", "EXE005", "F401" ]
+lint.extend-per-file-ignores."docs/source/conf.py" = [ "D100", "D103", "E402", "EXE001", "EXE005", "F401" ]
 # Most ruff rule violations in the following files should eventually be fixed
-lint.extend-per-file-ignores."docs/notebooks/analysis/fit_functions.ipynb" = [ "NPY002" ]
-lint.extend-per-file-ignores."docs/notebooks/analysis/nullpoint.ipynb" = [ "D103" ]
-lint.extend-per-file-ignores."docs/notebooks/analysis/swept_langmuir/find_floating_potential.ipynb" = [ "FBT003" ]
-lint.extend-per-file-ignores."docs/notebooks/diagnostics/charged_particle_radiography_film_stacks.ipynb" = [
+lint.extend-per-file-ignores."docs/source/notebooks/analysis/fit_functions.ipynb" = [ "NPY002" ]
+lint.extend-per-file-ignores."docs/source/notebooks/analysis/nullpoint.ipynb" = [ "D103" ]
+lint.extend-per-file-ignores."docs/source/notebooks/analysis/swept_langmuir/find_floating_potential.ipynb" = [
+  "FBT003",
+]
+lint.extend-per-file-ignores."docs/source/notebooks/diagnostics/charged_particle_radiography_film_stacks.ipynb" = [
   "B007",
   "PTH123",
 ]
-lint.extend-per-file-ignores."docs/notebooks/diagnostics/charged_particle_radiography_particle_tracing.ipynb" = [
+lint.extend-per-file-ignores."docs/source/notebooks/diagnostics/charged_particle_radiography_particle_tracing.ipynb" = [
   "D103",
   "E741",
 ]
-lint.extend-per-file-ignores."docs/notebooks/diagnostics/charged_particle_radiography_particle_tracing_custom_source.ipynb" = [
+lint.extend-per-file-ignores."docs/source/notebooks/diagnostics/charged_particle_radiography_particle_tracing_custom_source.ipynb" = [
   "NPY002",
 ]
-lint.extend-per-file-ignores."docs/notebooks/diagnostics/charged_particle_radiography_particle_tracing_wire_mesh.ipynb" = [
+lint.extend-per-file-ignores."docs/source/notebooks/diagnostics/charged_particle_radiography_particle_tracing_wire_mesh.ipynb" = [
   "D103",
 ]
-lint.extend-per-file-ignores."docs/notebooks/diagnostics/thomson_fitting.ipynb" = [ "NPY002", "PD011" ]
-lint.extend-per-file-ignores."docs/notebooks/dispersion/dispersion_function.ipynb" = [ "D103" ]
-lint.extend-per-file-ignores."docs/notebooks/dispersion/stix_dispersion.ipynb" = [ "FBT003" ]
-lint.extend-per-file-ignores."docs/notebooks/formulary/cold_plasma_tensor_elements.ipynb" = [ "FBT003" ]
-lint.extend-per-file-ignores."docs/notebooks/formulary/ExB_drift.ipynb" = [ "B008", "D103" ]
-lint.extend-per-file-ignores."docs/notebooks/langmuir_samples/_generate_noisy.ipynb" = [ "ANN202", "NPY002", "PTH123" ]
-lint.extend-per-file-ignores."docs/notebooks/plasma/grids_cartesian.ipynb" = [ "NPY002", "PLW2901" ]
-lint.extend-per-file-ignores."docs/notebooks/plasma/grids_nonuniform.ipynb" = [ "NPY002" ]
+lint.extend-per-file-ignores."docs/source/notebooks/diagnostics/thomson_fitting.ipynb" = [ "NPY002", "PD011" ]
+lint.extend-per-file-ignores."docs/source/notebooks/dispersion/dispersion_function.ipynb" = [ "D103" ]
+lint.extend-per-file-ignores."docs/source/notebooks/dispersion/stix_dispersion.ipynb" = [ "FBT003" ]
+lint.extend-per-file-ignores."docs/source/notebooks/formulary/cold_plasma_tensor_elements.ipynb" = [ "FBT003" ]
+lint.extend-per-file-ignores."docs/source/notebooks/formulary/ExB_drift.ipynb" = [ "B008", "D103" ]
+lint.extend-per-file-ignores."docs/source/notebooks/langmuir_samples/_generate_noisy.ipynb" = [
+  "ANN202",
+  "NPY002",
+  "PTH123",
+]
+lint.extend-per-file-ignores."docs/source/notebooks/plasma/grids_cartesian.ipynb" = [ "NPY002", "PLW2901" ]
+lint.extend-per-file-ignores."docs/source/notebooks/plasma/grids_nonuniform.ipynb" = [ "NPY002" ]
 lint.extend-per-file-ignores."setup.py" = [ "D100" ]
 lint.extend-per-file-ignores."src/plasmapy/analysis/fit_functions.py" = [ "D301" ]
 lint.extend-per-file-ignores."src/plasmapy/analysis/swept_langmuir/__init__.py" = [ "E402" ]
@@ -510,7 +516,7 @@ tru,
 ue,
 ue,
 windo"""
-skip = "*.png,*cache*,*egg*,.git,.hypothesis,.idea,.nox,.tox,_build,*charged_particle*.ipynb,venv"
+skip = "*.png,*cache*,*egg*,.git,.hypothesis,.idea,.nox,.tox,build,*charged_particle*.ipynb,venv"
 
 [tool.check-manifest]
 ignore = [
@@ -520,7 +526,7 @@ ignore = [
   "*checkpoint*",
   "*TEMP*",
   ".mailmap",
-  "docs/*build/**",
+  "docs/build/**",
   "src/plasmapy/_version.py",
   "Untitled*",
 ]
@@ -528,18 +534,18 @@ ignore = [
 [tool.ty]
 # Ignore ty errors in certain notebooks until these can be fixed later
 src.exclude = [
-  "docs/notebooks/analysis/fit_functions.ipynb",
-  "docs/notebooks/analysis/nullpoint.ipynb",
-  "docs/notebooks/analysis/swept_langmuir/find_floating_potential.ipynb",
-  "docs/notebooks/diagnostics/charged_particle_radiography_film_stacks.ipynb",
-  "docs/notebooks/diagnostics/charged_particle_radiography_particle_tracing.ipynb",
-  "docs/notebooks/diagnostics/charged_particle_radiography_particle_tracing_custom_source.ipynb",
-  "docs/notebooks/diagnostics/charged_particle_radiography_particle_tracing_wire_mesh.ipynb",
-  "docs/notebooks/diagnostics/thomson.ipynb",
-  "docs/notebooks/dispersion/dispersion_function.ipynb",
-  "docs/notebooks/dispersion/two_fluid_dispersion.ipynb",
-  "docs/notebooks/plasma/grids_cartesian.ipynb",
-  "docs/notebooks/plasma/grids_nonuniform.ipynb",
+  "docs/source/notebooks/analysis/fit_functions.ipynb",
+  "docs/source/notebooks/analysis/nullpoint.ipynb",
+  "docs/source/notebooks/analysis/swept_langmuir/find_floating_potential.ipynb",
+  "docs/source/notebooks/diagnostics/charged_particle_radiography_film_stacks.ipynb",
+  "docs/source/notebooks/diagnostics/charged_particle_radiography_particle_tracing.ipynb",
+  "docs/source/notebooks/diagnostics/charged_particle_radiography_particle_tracing_custom_source.ipynb",
+  "docs/source/notebooks/diagnostics/charged_particle_radiography_particle_tracing_wire_mesh.ipynb",
+  "docs/source/notebooks/diagnostics/thomson.ipynb",
+  "docs/source/notebooks/dispersion/dispersion_function.ipynb",
+  "docs/source/notebooks/dispersion/two_fluid_dispersion.ipynb",
+  "docs/source/notebooks/plasma/grids_cartesian.ipynb",
+  "docs/source/notebooks/plasma/grids_nonuniform.ipynb",
 ]
 environment.python-platform = "all"
 # Because astropy.units.Quantity[u.kg] is not recognized
@@ -558,7 +564,7 @@ addopts = [
   "--durations-min=0.4",
   "--tb=short",
   "--numprocesses=auto",
-  "--dist=loadfile",
+  "--dist=worksteal",
   "--keep-duplicates",
   "--ignore=src/plasmapy/_dev",
   "--ignore=src/plasmapy/version.py",
@@ -588,6 +594,7 @@ filterwarnings = [
   "once:XDG_CONFIG_HOME:astropy.utils.exceptions.AstropyUserWarning",
 ]
 markers = [
+  "network: marks tests that need an internet connection (deselect with '-m \"not network\"')",
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
 ]
 strict = true
@@ -602,6 +609,7 @@ run.omit = [
 run.branch = true
 report.exclude_lines = [
   "@abstractmethod",
+  "@overload",
   "coverage: ignore",
   "if TYPE_CHECKING",
   "if typing.TYPE_CHECKING",
@@ -632,8 +640,8 @@ type = [
 ]
 
 [tool.build_docs]
-source-dir = "docs"
-build-dir = "docs/_build"
+source-dir = "docs/source"
+build-dir = "docs/build"
 all_files = "1"
 
 [tool.bump-minimum-dependencies]

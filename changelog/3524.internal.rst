@@ -1,0 +1,2 @@
+Added type annotations to the remaining unannotated method and property of
+`~plasmapy.utils.decorators.validators.ValidateQuantities`.

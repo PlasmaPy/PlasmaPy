@@ -1,6 +1,4 @@
-"""
-Functionality for determining the ion-saturation current of a Langmuir sweep.
-"""
+"""Finding the ion saturation current of a Langmuir sweep."""
 
 __all__ = ["ISatExtras", "find_ion_saturation_current"]
 __aliases__ = ["find_isat_"]

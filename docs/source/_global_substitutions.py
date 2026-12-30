@@ -4,7 +4,7 @@ reStructuredText documentation, using the sphinxcontrib-globalsubs
 extension to Sphinx.
 
 The substitutions are defined in ``global_substitutions``, which is then
-imported in :file:`docs/conf.py` so that sphinxcontrib-globalsubs can
+imported in :file:`docs/source/conf.py` so that sphinxcontrib-globalsubs can
 use it to define substitutions.
 
 The key to the dictionary is the name of the substitution. For example,
@@ -141,6 +141,7 @@ links_to_become_subs: dict[str, str] = {
     "nbsphinx": "https://nbsphinx.readthedocs.io",
     "Nox": "https://nox.thea.codes",
     "NumPy": "https://numpy.org",
+    "OpenPMD": "https://www.openpmd.org",
     "pandas": "https://pandas.pydata.org",
     "pip": "https://pip.pypa.io",
     "Plasma Hack Week": "https://hack.plasmapy.org",
@@ -183,7 +184,7 @@ def make_global_substitutions_table(
 ) -> None:
     """
     Create a file containing a table of global reStructuredText substitutions
-    for inclusion in :file:`docs/contributing/doc_guide.rst`.
+    for inclusion in :file:`docs/source/contributing/doc_guide.rst`.
     """
     headers = ("substitution", "replaces", "example")
     Row = collections.namedtuple("Row", headers)

@@ -12,10 +12,10 @@ src/plasmapy/utils/data/downloads/
 tools/*.json
 
 # Generated files from documentation builds
-docs/about/_authors.rst
-docs/api/
-docs/changelog/index.rst
-docs/contributing/_global_substitutions_table.rst
+docs/source/about/_authors.rst
+docs/source/api/
+docs/source/changelog/index.rst
+docs/source/contributing/_global_substitutions_table.rst
 
 # Allow contributors to create a custom requirements.txt file for
 # their own use.
@@ -134,7 +134,7 @@ instance/
 .scrapy
 
 # Sphinx documentation
-docs/_build/
+docs/build/
 
 # PyBuilder
 .pybuilder/

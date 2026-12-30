@@ -32,7 +32,7 @@ from sphinx.application import Sphinx
 from plasmapy import __version__ as version
 
 # isort: off
-sys.path.insert(0, os.path.abspath(".."))  # noqa: PTH100
+sys.path.insert(0, os.path.abspath("../.."))  # noqa: PTH100
 sys.path.insert(0, os.path.abspath("."))  # noqa: PTH100
 # isort: on
 
@@ -64,7 +64,7 @@ if version.startswith("0"):
 
 release = version
 
-# Define global substitutions in docs/_global_substitutions.py
+# Define global substitutions in docs/source/_global_substitutions.py
 
 _global_substitutions.make_global_substitutions_table()
 global_substitutions = _global_substitutions.global_substitutions
@@ -115,7 +115,6 @@ exclude_patterns = [
     ".DS_Store",
     ".nox",
     ".tox",
-    "_build",
     "notebooks/langmuir_samples",
     "Thumbs.db",
 ]
@@ -133,7 +132,7 @@ sphinxemoji_style = "twemoji"
 
 # Specify patterns to ignore when doing a nitpicky documentation build.
 # These may include common expressions like "real number" as well as
-# workarounds for nested inline literals as defined in docs/common_links.py
+# workarounds for nested inline literals as defined in docs/source/_global_substitutions.py
 
 python_role = "py:.*"
 
@@ -181,6 +180,9 @@ nitpick_ignore_regex = [
     # utils
     (python_role, "docstring of"),
     (python_role, "validation specifications"),
+    # type parameters and private type aliases in type annotations
+    (python_role, r"(typing\.)?(F|P|R)"),
+    (python_role, r"plasmapy\.utils\.decorators\.validators\._ValidationSpec"),
     # for reStructuredText workarounds to allow nested inline literals
     (python_role, "git"),
     (python_role, "h5py"),
@@ -213,7 +215,7 @@ nitpick_ignore_regex = [
 # text that gets prepended or appended to all reStructuredText sources.
 # These variables can be used to make global definitions; however, long
 # values of these variables can greatly slow down the documentation
-# build, so use them in moderation!  Use docs/_global_substitutions.py
+# build, so use them in moderation!  Use docs/source/_global_substitutions.py
 # to define substitutions.
 
 rst_prolog = """
@@ -509,7 +511,7 @@ nbsphinx_thumbnails = {
 
 # This is processed by Jinja2 and inserted before each notebook
 nbsphinx_prolog = r"""
-{% set docname = 'docs/' + env.doc2path(env.docname, base=None) | string %}
+{% set docname = 'docs/source/' + env.doc2path(env.docname, base=None) | string %}
 {% set nb_base = 'tree' if env.config.revision else 'blob' %}
 {% set nb_where = env.config.revision if env.config.revision else 'main' %}
 

@@ -452,6 +452,24 @@ balanced with each other rather than absolute principles.
         def test_calculate_all_primes() -> None:
             calculate_all_primes()
 
+* **Avoid using the network in tests.** Tests that download data can fail
+  or be skipped because of problems unrelated to the code being tested.
+  When possible, use local data or replace the function that makes the
+  request by using pytest's ``monkeypatch`` fixture.
+
+  .. tip::
+
+     Decorate tests with :py:`@pytest.mark.network` if they need an
+     internet connection. Tests without this marker raise an exception if
+     they attempt to use the network. Tests with this marker are skipped
+     if a connection to GitHub cannot be made, except that they fail in
+     GitHub Actions.
+
+     .. code-block:: python
+
+        @pytest.mark.network
+        def test_download_file() -> None: ...
+
 * **Write tests that are easy to understand and change.** To fully
   understand a test failure or modify existing functionality, a
   contributor will need to understand both the code being tested and the
@@ -695,6 +713,10 @@ flags you can use with `pytest` are:
   useful when the slow tests are unrelated to your changes. To exclusively
   run slow tests, use ``-m slow``.
 
+* Use the ``-m 'not network'`` flag to skip running tests that need an
+  internet connection (defined by the ``@pytest.mark.network`` marker).
+  To skip slow tests too, use ``-m 'not slow and not network'``.
+
 * Use the ``--pdb`` flag to enter the `Python debugger`_ upon test
   failures.
 
@@ -715,8 +737,9 @@ testing with `pytest` alone because Nox creates its own virtual
 environments and ensures that tests are run locally the same way as in
 CI.
 
-To run PlasmaPy's tests (except for those marked as slow), enter the
-top-level directory of the repository and run:
+To run PlasmaPy's tests (except for those that are marked as slow or that
+need an internet connection), enter the top-level directory of the
+repository and run:
 
 .. code-block:: bash
 
@@ -737,6 +760,19 @@ To run PlasmaPy's tests for a particular session, run:
 where ``<session>`` is replaced with the name of the Nox session. The
 quotes are only needed if ``<session>`` contains special characters like
 parentheses.
+
+Tests decorated with :py:`@pytest.mark.network` are run by the ``all``,
+``lowest-direct``, and ``network`` variations of the ``tests`` session,
+such as ``tests-3.14(all)``. These tests are not run in the standard
+continuous integration checks for pull requests, but are included in the
+weekly comprehensive tests. They are also run for pull requests that
+change the files listed in :file:`.github/workflows/ci-network.yml`. If
+you add a test with this marker, add any relevant files to that list.
+To run these tests locally, use:
+
+.. code-block:: bash
+
+   nox -s 'tests-3.14(network)'
 
 For example, static type checking with |ty| can be run locally with
 

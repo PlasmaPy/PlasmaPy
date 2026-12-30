@@ -1,0 +1,3 @@
+Changed the default |Nox| session to skip slow tests and tests that need
+an internet connection. To run all tests, use a session like
+``nox -s 'tests-3.14(all)'``.

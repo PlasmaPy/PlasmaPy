@@ -1,7 +1,4 @@
-"""
-Functionality for calculating various numerical solutions to the kinetic
-Alfvén dispersion relation.
-"""
+"""Numerical solutions of the kinetic Alfvén wave dispersion relation."""
 
 __all__ = ["kinetic_alfven"]
 
@@ -28,7 +25,7 @@ c_si_unitless = c.value
     T_e={"can_be_negative": False, "equivalencies": u.temperature_energy()},
     T_i={"can_be_negative": False, "equivalencies": u.temperature_energy()},
 )
-def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
+def kinetic_alfven(  # noqa: ANN201, C901
     B: u.Quantity[u.T],
     ion: ParticleLike,
     k: u.Quantity[u.rad / u.m],
@@ -197,8 +194,7 @@ def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
             "Argument 'k' needs to be a single valued or 1D array "
             f"astropy Quantity, instead got array of shape {k.shape}.",
         )
-    if np.isscalar(k):
-        k = np.array([k])
+    k = np.atleast_1d(k)
     if np.any(k <= 0):
         raise ValueError("Argument 'k' can not be negative a or have negative values.")
 
@@ -209,8 +205,7 @@ def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
             "Argument 'theta' needs to be a single valued or 1D array "
             f"astropy Quantity, instead got array of shape {theta.shape}.",
         )
-    if np.isscalar(theta):
-        theta = np.array([theta])
+    theta = np.atleast_1d(theta)
 
     Z = ion.charge_number
     n_e = Z * n_i
@@ -232,6 +227,10 @@ def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
             gamma_i=gamma_i,
         )
 
+    # thermal speeds for electrons and ions in plasma
+    v_Te = speed.thermal_speed(T=T_e, particle="e-").value
+    v_Ti = speed.thermal_speed(T=T_i, particle=ion).value
+
     # parameters kz
     omega = {}
     for θ in theta:  # vectorize this?
@@ -243,10 +242,6 @@ def kinetic_alfven(  # noqa: ANN201, C901, PLR0912
         F = ((kx * c_s) / omega_ci) ** 2
 
         omega[θ] = (np.sqrt(A.value * (1 + F.value))) * u.rad / u.s
-
-        # thermal speeds for electrons and ions in plasma
-        v_Te = speed.thermal_speed(T=T_e, particle="e-").value
-        v_Ti = speed.thermal_speed(T=T_i, particle=ion).value
 
         # Maximum value of omega
         w_max = np.max(omega[θ])

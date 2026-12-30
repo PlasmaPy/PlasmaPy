@@ -111,8 +111,13 @@ def run_main(monkeypatch, tmp_path):
     """Run the script for a pull request without accessing the network."""
 
     def _run_main(
-        files=(), *, title="Add function", labels=(), author="user", renamed_from=None
-    ):
+        files=(),
+        *,
+        title: str = "Add function",
+        labels=(),
+        author: str = "user",
+        renamed_from=None,
+    ) -> list[tuple[str, ...]]:
         calls = []
 
         def call_github_api(*args: str) -> str:
