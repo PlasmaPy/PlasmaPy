@@ -1,6 +1,6 @@
 """
 Functionality related to charged particle radiography, including both
-real or synthetic.
+real and synthetic radiographs.
 """
 
 __all__ = ["detector_stacks", "synthetic_radiography"]

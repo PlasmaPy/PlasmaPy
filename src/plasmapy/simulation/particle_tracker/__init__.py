@@ -2,7 +2,7 @@
 Tracks charged particles in electromagnetic fields.
 
 This subpackage contains functionality related to the
-|ParticleTracker| class. This functionality include the definition of
+|ParticleTracker| class. This functionality includes the definition of
 the particle tracker, including save routines and termination conditions.
 """
 
