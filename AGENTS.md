@@ -83,7 +83,7 @@ This file provides context, rules, and guidelines for AI coding assistants worki
 - Run individual tests with `uv run pytest`, e.g., `uv run pytest tests/particles/test_atomic.py::test_half_life`.
 - Tests run in parallel by default because `addopts` in `pyproject.toml` includes `--numprocesses=auto`. Add `-n 0` to run serially, such as when using `--pdb`.
 - Add `-m "not slow and not network"` to skip tests marked with `@pytest.mark.slow` or `@pytest.mark.network` (tests that need an internet connection).
-- Doctests run only when `--doctest-modules` is given, e.g., `uv run pytest --doctest-modules src/plasmapy/formulary/speeds.py`. The `tests` Nox session runs doctests only with the newest supported version of Python.
+- Doctests run only when `--doctest-modules` is given, e.g., `uv run pytest --doctest-modules src/plasmapy/formulary/speeds.py`. The `doctests` Nox session runs them with the newest supported version of Python.
 - Warnings are treated as errors during tests (see `filterwarnings` in `pyproject.toml`), so a new warning will make a test fail.
 - Add tests for new or changed behavior. In the pull request's AI Usage Disclosure, say which tests were written with AI so that the contributor can review them.
 - Test public functions rather than private helpers. Compare results against expected values, such as analytic solutions or published values, not only `numpy.isfinite` or the shape of the output. Avoid input values of 1, which can hide missing factors. Test each exception a function raises with `pytest.raises`.
