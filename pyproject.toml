@@ -588,6 +588,7 @@ filterwarnings = [
   "once:XDG_CONFIG_HOME:astropy.utils.exceptions.AstropyUserWarning",
 ]
 markers = [
+  "network: marks tests that need an internet connection (deselect with '-m \"not network\"')",
   "slow: marks tests as slow (deselect with '-m \"not slow\"')",
 ]
 strict = true

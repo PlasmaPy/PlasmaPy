@@ -1,0 +1,4 @@
+Added a ``network`` marker for tests that need an internet connection,
+and applied it to the tests of `~plasmapy.utils.data.downloader.Downloader`
+that make HTTP requests. These tests can be deselected with
+``pytest -m "not network"``.
