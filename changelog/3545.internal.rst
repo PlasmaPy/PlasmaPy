@@ -1,0 +1,3 @@
+Replaced wildcard imports in `plasmapy.formulary` and
+`plasmapy.formulary.collisions` with explicit imports. The names that are
+available from these subpackages are unchanged.
