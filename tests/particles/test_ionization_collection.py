@@ -469,11 +469,17 @@ class TestIonizationStateCollectionDensities:
 
 
 class TestIonizationStateCollectionAttributes:
-    @classmethod
-    def setup_class(cls) -> None:
-        cls.elements = ["H", "He", "Li", "Fe"]
-        cls.instance = IonizationStateCollection(cls.elements)
-        cls.new_n = 5.153 * u.cm**-3
+    def setup_method(self) -> None:
+        """Create a new instance for each test, since tests may change it."""
+        self.elements = ["H", "He", "Li", "Fe"]
+        self.instance = IonizationStateCollection(self.elements)
+        self.new_n = 5.153 * u.cm**-3
+
+    def define_number_densities(self) -> None:
+        """Set the attributes needed for hydrogen to have number densities."""
+        self.instance.n0 = self.new_n
+        self.instance.abundances = {"H": 1, "He": 0.1, "Li": 1e-4, "Fe": 1e-5}
+        self.instance["H"] = [0.3, 0.7]
 
     @pytest.mark.parametrize("uninitialized_attribute", ["T_e", "n0", "n_e"])
     def test_attribute_defaults_to_nan(self, uninitialized_attribute) -> None:
@@ -710,6 +716,7 @@ class TestIonizationStateCollectionAttributes:
         Test that item assignment can be used to set number densities
         that preserve the total element number density.
         """
+        self.define_number_densities()
         element = "H"
         valid_ionic_fractions = [0.54, 0.46]
         original_n_elem = np.sum(self.instance.number_densities[element])
@@ -739,6 +746,7 @@ class TestIonizationStateCollectionAttributes:
         Test that item assignment with number densities that would
         change the total element number density raises an exception.
         """
+        self.define_number_densities()
         element = "H"
         original_n_elem = np.sum(self.instance.number_densities[element])
         invalid_number_densities = np.array([1.0001, 0]) * original_n_elem
@@ -746,11 +754,13 @@ class TestIonizationStateCollectionAttributes:
             self.instance[element] = invalid_number_densities
 
     def test_elemental_abundances_not_quantities(self) -> None:
+        self.define_number_densities()
         for element in self.instance.base_particles:
             assert not isinstance(self.instance.abundances[element], u.Quantity)  # ty:ignore[not-subscriptable]
 
     @pytest.mark.parametrize("element", ["H", "He", "Fe"])
     def test_ionic_fractions_not_quantities(self, element) -> None:
+        self.define_number_densities()
         ionic_fractions = self.instance.ionic_fractions[element]
         if isinstance(ionic_fractions, u.Quantity):
             pytest.fail(
@@ -758,6 +768,7 @@ class TestIonizationStateCollectionAttributes:
             )
 
     def test_that_iron_ionic_fractions_are_still_undefined(self) -> None:
+        self.define_number_densities()
         assert "Fe" in self.instance.ionic_fractions
         iron_fractions = self.instance.ionic_fractions["Fe"]
         assert len(iron_fractions) == atomic_number("Fe") + 1
@@ -766,12 +777,14 @@ class TestIonizationStateCollectionAttributes:
     def test_base_particles(self) -> None:
         """
         Test that the original base particles remain as the base
-        particles after performing a bunch of operations that should not
-        change them.
+        particles after performing operations that should not change
+        them.
         """
+        self.define_number_densities()
         assert self.instance.base_particles == self.elements
 
     def test_base_particles_equal_ionic_fraction_particles(self) -> None:
+        self.define_number_densities()
         assert self.instance.base_particles == list(
             self.instance.ionic_fractions.keys(),
         )
