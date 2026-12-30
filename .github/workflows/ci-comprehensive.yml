@@ -1,5 +1,8 @@
 # Define thorough continuous integration checks that can be skipped for
 # most pull requests.
+#
+# The `all` and `lowest-direct` variations of the `tests` session include
+# tests marked with `@pytest.mark.network`, which ci.yml skips.
 
 name: comprehensive tests
 

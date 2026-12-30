@@ -24,6 +24,33 @@ def test_api_connection_established(
 
 
 @pytest.mark.parametrize(
+    ("github_actions", "expected"),
+    [("true", "Bearer not-a-real-token"), (None, None)],
+)
+def test_api_connection_token(
+    github_actions: str | None, expected: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that the connection check uses ``GH_TOKEN`` only in GitHub Actions."""
+    sent_headers = {}
+
+    def get(_url: str, *, headers: dict[str, str], **_kwargs) -> requests.Response:
+        sent_headers.update(headers)
+        response = requests.Response()
+        response.status_code = 200
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setenv("GH_TOKEN", "not-a-real-token")
+    if github_actions is None:
+        monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    else:
+        monkeypatch.setenv("GITHUB_ACTIONS", github_actions)
+
+    assert _api_connection_established.__wrapped__() is True
+    assert sent_headers.get("authorization") == expected
+
+
+@pytest.mark.parametrize(
     "exception",
     [requests.exceptions.ConnectionError, requests.exceptions.ReadTimeout],
 )

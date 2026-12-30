@@ -1,0 +1,2 @@
+Changed tests marked with ``network`` to fail in GitHub Actions, instead
+of being skipped, if a connection to GitHub cannot be made.

@@ -460,8 +460,10 @@ balanced with each other rather than absolute principles.
   .. tip::
 
      Decorate tests with :py:`@pytest.mark.network` if they need an
-     internet connection. These tests are skipped if a connection to
-     GitHub cannot be made.
+     internet connection. Tests without this marker raise an exception if
+     they attempt to use the network. Tests with this marker are skipped
+     if a connection to GitHub cannot be made, except that they fail in
+     GitHub Actions.
 
      .. code-block:: python
 
@@ -735,8 +737,9 @@ testing with `pytest` alone because Nox creates its own virtual
 environments and ensures that tests are run locally the same way as in
 CI.
 
-To run PlasmaPy's tests (except for those marked as slow), enter the
-top-level directory of the repository and run:
+To run PlasmaPy's tests (except for those that are marked as slow or that
+need an internet connection), enter the top-level directory of the
+repository and run:
 
 .. code-block:: bash
 
@@ -762,8 +765,10 @@ Tests decorated with :py:`@pytest.mark.network` are run by the ``all``,
 ``lowest-direct``, and ``network`` variations of the ``tests`` session,
 such as ``tests-3.14(all)``. These tests are not run in the standard
 continuous integration checks for pull requests, but are included in the
-weekly comprehensive tests. If you change code that accesses the
-network, run these tests with:
+weekly comprehensive tests. They are also run for pull requests that
+change the files listed in :file:`.github/workflows/ci-network.yml`. If
+you add a test with this marker, add any relevant files to that list.
+To run these tests locally, use:
 
 .. code-block:: bash
 
