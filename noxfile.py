@@ -244,6 +244,7 @@ def validate_lockfile(session: nox.Session) -> None:
 # Define pytest flags that are only sometimes used. Define flags that
 # are always used in tool.pytest.addopts in pyproject.toml instead of
 # noxfile.py, since that allows users to run `pytest` and get
+# the same behavior.
 
 WITH_DOCTESTS: tuple[str, ...] = ("--doctest-modules", "--doctest-continue-on-failure")
 
