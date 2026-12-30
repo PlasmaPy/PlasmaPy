@@ -758,6 +758,17 @@ where ``<session>`` is replaced with the name of the Nox session. The
 quotes are only needed if ``<session>`` contains special characters like
 parentheses.
 
+Tests decorated with :py:`@pytest.mark.network` are run by the ``all``,
+``lowest-direct``, and ``network`` variations of the ``tests`` session,
+such as ``tests-3.14(all)``. These tests are not run in the standard
+continuous integration checks for pull requests, but are included in the
+weekly comprehensive tests. If you change code that accesses the
+network, run these tests with:
+
+.. code-block:: bash
+
+   nox -s 'tests-3.14(network)'
+
 For example, static type checking with |ty| can be run locally with
 
 .. code-block:: bash
