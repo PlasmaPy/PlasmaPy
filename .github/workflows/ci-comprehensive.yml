@@ -3,6 +3,7 @@
 #
 # The `all` and `lowest-direct` variations of the `tests` session include
 # tests marked with `@pytest.mark.network`, which ci.yml skips.
+# Doctests are run separately in ci.yml.
 #
 # The macOS jobs use Intel runners because jobs on arm64 runners, including
 # `macos-latest`, are often cancelled due to a shortage of those runners.
@@ -50,7 +51,7 @@ jobs:
         include:
 
         - name: Tests, Python 3.15, doctests, Ubuntu
-          # Doctests are run only for most recent Python (see noxfile.py)
+          # Doctests are run separately in ci.yml (see noxfile.py).
           os: ubuntu-latest
           python: '3.15'
           nox_session: tests-3.15(all)
