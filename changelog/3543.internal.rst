@@ -1,0 +1,4 @@
+Switched the macOS jobs in the comprehensive tests from ``macos-latest`` to
+``macos-15-intel``, because jobs on arm64 macOS runners were often cancelled
+due to a shortage of those runners. The comprehensive tests temporarily do not
+cover macOS on arm64.
