@@ -15,7 +15,6 @@ from plasmapy.utils.exceptions import CouplingWarning, PhysicsWarning
 from tests._helpers import assert_can_handle_nparray
 
 
-@pytest.mark.usefixtures("require_data_repository")
 @pytest.mark.parametrize(
     (
         "material",

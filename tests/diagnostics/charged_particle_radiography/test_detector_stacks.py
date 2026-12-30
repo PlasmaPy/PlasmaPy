@@ -1,10 +1,8 @@
 """
 Tests for proton radiography functions
-
-Note
-`downloader_unvalidated` is a fixture defined in
-utils/data/tests/test_downloader.py
 """
+
+from pathlib import Path
 
 import astropy.units as u
 import numpy as np
@@ -14,31 +12,21 @@ from plasmapy.diagnostics.charged_particle_radiography.detector_stacks import (
     Layer,
     Stack,
 )
-from plasmapy.utils.data.downloader import Downloader
+
+_DATA_DIR = Path(__file__).parent / "data"
 
 
 @pytest.fixture
-def downloader(tmpdir_factory):
-    path = tmpdir_factory.mktemp("data")
-    # Turn off validation so API calls aren't used
-    return Downloader(directory=path, validate=False)
-
-
-@pytest.fixture
-def hdv2_stack(downloader):
+def hdv2_stack():
     """
     A Stack object representing a stack of HDV2 radiochromic film.
     """
-    # Fetch stopping power data files from data module
-    tissue_path = downloader.get_file("NIST_PSTAR_tissue_equivalent.txt")
-    aluminum_path = downloader.get_file("NIST_PSTAR_aluminum.txt")
-
-    arr = np.loadtxt(tissue_path, skiprows=8)
+    arr = np.loadtxt(_DATA_DIR / "NIST_PSTAR_tissue_equivalent.txt", skiprows=8)
     eaxis = arr[:, 0] * u.MeV
     tissue_density = 1.04 * u.g / u.cm**3
     tissue_equivalent = arr[:, 1] * u.MeV * u.cm**2 / u.g * tissue_density
 
-    arr = np.loadtxt(aluminum_path, skiprows=8)
+    arr = np.loadtxt(_DATA_DIR / "NIST_PSTAR_aluminum.txt", skiprows=8)
     aluminum_density = 2.7 * u.g / u.cm**3
     aluminum = arr[:, 1] * u.MeV * u.cm**2 / u.g * aluminum_density
 
@@ -66,14 +54,12 @@ def hdv2_stack(downloader):
     return Stack(layers)
 
 
-@pytest.mark.usefixtures("require_data_repository")
-def test_create_layer_with_different_stopping_powers(downloader) -> None:
+def test_create_layer_with_different_stopping_powers() -> None:
     """
     Tests the input validation for creating a Layer with either the linear
     stopping power or the mass stopping power.
     """
-    aluminum_path = downloader.get_file("NIST_PSTAR_aluminum.txt")
-    arr = np.loadtxt(aluminum_path, skiprows=8)
+    arr = np.loadtxt(_DATA_DIR / "NIST_PSTAR_aluminum.txt", skiprows=8)
     eaxis = arr[:, 0] * u.MeV
     mass_stopping_power = arr[:, 1] * u.MeV * u.cm**2 / u.g
     mass_density = 2.7 * u.g / u.cm**3
@@ -99,19 +85,16 @@ def test_create_layer_with_different_stopping_powers(downloader) -> None:
         Layer(100 * u.um, eaxis, mass_stopping_power, mass_density=None)
 
 
-@pytest.mark.usefixtures("require_data_repository")
 def test_film_stack_num_layers(hdv2_stack) -> None:
     # Test num_layers property
     assert hdv2_stack.num_layers == 21
 
 
-@pytest.mark.usefixtures("require_data_repository")
 def test_film_stack_num_active(hdv2_stack) -> None:
     # Test num_active property
     assert hdv2_stack.num_active == 10
 
 
-@pytest.mark.usefixtures("require_data_repository")
 def test_film_stack_thickness(hdv2_stack) -> None:
     # Test thickness property
     np.testing.assert_allclose(
@@ -119,7 +102,6 @@ def test_film_stack_thickness(hdv2_stack) -> None:
     )
 
 
-@pytest.mark.usefixtures("require_data_repository")
 def test_film_stack_deposition_curves(hdv2_stack) -> None:
     energies = np.arange(1, 60, 1) * u.MeV
     deposition_curves = hdv2_stack.deposition_curves(energies, return_only_active=False)
@@ -130,7 +112,6 @@ def test_film_stack_deposition_curves(hdv2_stack) -> None:
     )
 
 
-@pytest.mark.usefixtures("require_data_repository")
 def test_film_stack_energy_bands_active(hdv2_stack) -> None:
     # Test energy bands
     ebands = hdv2_stack.energy_bands([0.1, 60] * u.MeV, 0.1 * u.MeV, dx=1 * u.um)
@@ -143,7 +124,6 @@ def test_film_stack_energy_bands_active(hdv2_stack) -> None:
     )
 
 
-@pytest.mark.usefixtures("require_data_repository")
 def test_film_stack_energy_bands_inum_active(hdv2_stack) -> None:
     # Test including inum_active layers
     ebands = hdv2_stack.energy_bands(
