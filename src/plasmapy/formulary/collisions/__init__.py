@@ -18,4 +18,6 @@ __all__ = [
 ]
 __all__.sort()
 
+__lite_funcs__ = ["Bethe_stopping_lite"]
+
 del inspect
