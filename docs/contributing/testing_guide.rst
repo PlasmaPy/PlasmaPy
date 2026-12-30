@@ -735,8 +735,9 @@ testing with `pytest` alone because Nox creates its own virtual
 environments and ensures that tests are run locally the same way as in
 CI.
 
-To run PlasmaPy's tests (except for those marked as slow), enter the
-top-level directory of the repository and run:
+To run PlasmaPy's tests (except for those that are marked as slow or that
+need an internet connection), enter the top-level directory of the
+repository and run:
 
 .. code-block:: bash
 

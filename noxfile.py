@@ -9,10 +9,11 @@ documentation, and perform other checks. Nox sessions are defined in
 noxfile.py.
 
 Running `nox` without arguments will run tests with the version of
-Python that `nox` is installed under, skipping slow tests. To invoke a
-nox session, enter the top-level directory of this repository and run
-`nox -s "<session>"`, where <session> is replaced with the name of the
-session. To list available sessions, run `nox -l`.
+Python that `nox` is installed under, skipping slow tests and tests that
+need an internet connection. To invoke a nox session, enter the
+top-level directory of this repository and run `nox -s "<session>"`,
+where <session> is replaced with the name of the session. To list
+available sessions, run `nox -l`.
 
 The tests can be run with the following options:
 
@@ -67,7 +68,7 @@ DEFAULT_TEST_PYTHON = (
     CURRENT_PYTHON if CURRENT_PYTHON in SUPPORTED_PYTHON_VERSIONS else MAXPYTHON
 )
 
-nox.options.sessions = [f"tests-{DEFAULT_TEST_PYTHON}(all)"]
+nox.options.sessions = [f"tests-{DEFAULT_TEST_PYTHON}(skipslow)"]
 
 # The documentation should be build always using the same version of
 # Python, which should be the latest version of Python supported by Read
