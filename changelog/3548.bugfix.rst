@@ -1,0 +1,2 @@
+Fixed the ion and electron viscosities of `~plasmapy.formulary.braginskii.ClassicalTransport`
+in a magnetic field. The dependence on the Hall parameter was applied twice.
