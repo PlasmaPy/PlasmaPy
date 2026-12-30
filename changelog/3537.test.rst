@@ -1,0 +1,3 @@
+Removed the ``slow`` marker from tests that have the ``network`` marker.
+To skip both slow tests and tests that need an internet connection, use
+``pytest -m "not slow and not network"``.

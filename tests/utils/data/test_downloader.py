@@ -308,7 +308,6 @@ def downloader_validated(tmpdir_factory) -> Downloader:
     return Downloader(directory=path, api_token=api_token)
 
 
-@pytest.mark.slow
 @pytest.mark.network
 @pytest.mark.skipif(
     not in_ci(),
@@ -339,7 +338,6 @@ test_urls = [
 
 
 @pytest.mark.network
-@pytest.mark.slow
 @pytest.mark.parametrize(("url", "expected"), test_urls)
 def test_http_request(
     downloader_validated: Downloader,
@@ -439,7 +437,6 @@ test_files = [
 ]
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize(
     "downloader",
     ["downloader_validated", "downloader_unvalidated"],
@@ -472,7 +469,6 @@ def test_get_file(
         assert dl.get_file(filename) == filepath
 
 
-@pytest.mark.slow
 @pytest.mark.parametrize(
     "downloader",
     ["downloader_validated", "downloader_unvalidated"],
@@ -513,7 +509,6 @@ def test_get_local_only_file(downloader: Downloader, request) -> None:
         dl.get_file("not_anywhere.txt")
 
 
-@pytest.mark.slow
 @pytest.mark.network
 def test_get_file_NIST_PSTAR_datafile(downloader_validated) -> None:
     """Test getting a particular file and checking for known contents"""
@@ -533,7 +528,6 @@ def test_get_file_NIST_PSTAR_datafile(downloader_validated) -> None:
     "This test fails intermittently, but should be un-skipped when "
     "updating the downloader.",
 )
-@pytest.mark.slow
 @pytest.mark.network
 def test_at_most_one_api_call(downloader_validated) -> None:
     """
@@ -554,7 +548,6 @@ def test_at_most_one_api_call(downloader_validated) -> None:
     assert used1 <= used0 + 1
 
 
-@pytest.mark.slow
 @pytest.mark.network
 def test_creating_another_downloader(downloader_validated) -> None:
     """
@@ -569,7 +562,6 @@ def test_creating_another_downloader(downloader_validated) -> None:
     assert dl2.get_file(filename) == filepath
 
 
-@pytest.mark.slow
 @pytest.mark.network
 def test_ensure_update_blob_dict_runs(downloader_validated: Downloader) -> None:
     """
