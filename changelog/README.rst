@@ -133,7 +133,7 @@ Changelog guidelines
      Removed the ``plasmapy.physics`` subpackage. The functionality from
      that subpackage is now in `plasmapy.formulary`.
 
-* Substitutions as defined in :file:`docs/_global_substitutions.py` may
+* Substitutions as defined in :file:`docs/source/_global_substitutions.py` may
   be used in changelog entries.
 
 * The pull request number does not need to be included inside the

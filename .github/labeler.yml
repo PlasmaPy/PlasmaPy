@@ -32,7 +32,7 @@ CI:
       - '.github/contributing.md'
       - 'changelog/README.rst'
       - 'CONTRIBUTING.md'
-      - 'docs/contributing/**'
+      - 'docs/source/contributing/**'
 
 'deprecation or planned removal':
   - changed-files:
@@ -98,7 +98,7 @@ notebooks:
       - '**/*.ipynb'
       - '**/binder/**'
       - '.jupyter/**'
-      - 'docs/notebooks/**'
+      - 'docs/source/notebooks/**'
 
 nox:
   - changed-files:

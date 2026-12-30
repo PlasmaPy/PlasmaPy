@@ -1,0 +1,4 @@
+Moved the source files for the documentation from :file:`docs/` to
+:file:`docs/source/`, and changed the default build directory from
+:file:`docs/_build/` to :file:`docs/build/`, to match the layout created by
+``sphinx-quickstart`` when the source and build directories are separated.

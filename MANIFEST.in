@@ -24,7 +24,7 @@ global-exclude uv.lock
 
 prune **/_build
 prune **/build
-prune docs/api
+prune docs/source/api
 
 # setuptools-scm adds all files tracked by git to the sdist, so files that
 # are only useful in the git repository must be explicitly excluded.

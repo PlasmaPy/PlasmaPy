@@ -13,8 +13,8 @@ release, and can be found at https://docs.plasmapy.org/en/stable. The
 branch on PlasmaPy's GitHub repository, and is available at
 https://docs.plasmapy.org/en/latest.
 
-The [`docs/`] directory contains the source files for PlasmaPy's
-narrative documentation. The configuration file is [`docs/conf.py`].
+The [`docs/source/`] directory contains the source files for PlasmaPy's
+narrative documentation. The configuration file is [`docs/source/conf.py`].
 
 ## Building documentation
 
@@ -51,5 +51,5 @@ local clone of PlasmaPy.
 [read the docs]: https://about.readthedocs.com
 [restructuredtext]: https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html#rst-primer
 [sphinx]: https://www.sphinx-doc.org
-[`docs/conf.py`]: conf.py
-[`docs/`]: .
+[`docs/source/conf.py`]: source/conf.py
+[`docs/source/`]: source

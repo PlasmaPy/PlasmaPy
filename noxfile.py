@@ -375,11 +375,11 @@ if RUNNING_ON_RTD:
     rtd_output_path.mkdir(parents=True, exist_ok=True)
     doc_build_dir = str(rtd_output_path)
 else:
-    doc_build_dir = "docs/_build/html"
+    doc_build_dir = "docs/build/html"
 
 SPHINX_BASE_COMMAND: list[str] = [
     "sphinx-build",
-    "docs/",
+    "docs/source",
     doc_build_dir,
     "--nitpicky",
     "--quiet",
@@ -408,7 +408,7 @@ def docs(session: nox.Session) -> None:
 
     This session may require installation of pandoc and graphviz.
 
-    Configuration file: docs/conf.py
+    Configuration file: docs/source/conf.py
     """
     if RUNNING_ON_CI:
         session.log(DOC_TROUBLESHOOTING_MESSAGE)
@@ -452,7 +452,7 @@ def htmlzip(session: nox.Session) -> None:
         "singlehtml",
         "--define",
         "language=en",
-        "./docs/",  # source directory
+        "./docs/source",  # source directory
         f"{READTHEDOCS_OUTPUT / 'htmlzip'}",  # output directory
     ]
     session.run(*command)
@@ -498,7 +498,7 @@ def docs_upstream(session: nox.Session, site: str, repository: str) -> None:
 
 LINKCHECK_TROUBLESHOOTING = """
 The Sphinx configuration variables `linkcheck_ignore` and
-`linkcheck_allowed_redirects` in `docs/conf.py` can be used to specify
+`linkcheck_allowed_redirects` in `docs/source/conf.py` can be used to specify
 hyperlink patterns to be ignored along with allowed redirects. For more
 information, see:
 
@@ -625,7 +625,7 @@ def changelog(session: nox.Session, final: str) -> None:
 
     session.run(*towncrier, "--yes")
 
-    destination = pathlib.Path(ROOT_DIR / f"docs/changelog/{version}.rst")
+    destination = pathlib.Path(ROOT_DIR / f"docs/source/changelog/{version}.rst")
     shutil.copy(original_file, destination)
 
 
@@ -671,7 +671,7 @@ def autotyping(session: nox.Session, options: tuple[str, ...]) -> None:
         nox -s 'autotyping(safe)' -- noxfile.py
     """
     session.install("autotyping", "typing_extensions")
-    default_paths = ("src", "tests", "tools", "*.py", ".github", "docs/*.py")
+    default_paths = ("src", "tests", "tools", "*.py", ".github", "docs/source/*.py")
     paths = session.posargs or default_paths
     session.run("python", "-m", "autotyping", *options, *paths, *session.posargs)
 
