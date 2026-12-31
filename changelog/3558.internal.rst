@@ -1,0 +1,3 @@
+Added a ``notebooks`` session to :file:`noxfile.py` that executes the example
+notebooks, compares the results to the stored outputs, and can update outputs
+that are missing or outdated.
