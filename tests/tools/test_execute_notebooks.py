@@ -4,6 +4,8 @@ import base64
 import copy
 import io
 import json
+import os
+import platform
 from pathlib import Path
 from typing import Any
 
@@ -179,8 +181,9 @@ def notebooks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     Executing any of these notebooks gives an output of ``"new"``, except
     that ``broken.ipynb`` raises an exception.
     """
-    # Restore this environment variable after main() changes it
-    monkeypatch.setenv("PYTHONHASHSEED", "0")
+    # Restore these environment variables after main() changes them
+    for name in ("PYTHONHASHSEED", "NPY_DISABLE_CPU_FEATURES", "OPENBLAS_CORETYPE"):
+        monkeypatch.setenv(name, "0")
 
     stored = {
         "changed": [result("old")],
@@ -310,3 +313,16 @@ def test_compare_svg(height: float, expected: list[str]) -> None:
     old = svg_output(date="2026-12-31", identifier="0123456789", height=307.584)
     new = svg_output(date="2027-01-02", identifier="abcdef0123", height=height)
     assert compare_outputs(notebook([old]), notebook([new])) == expected
+
+
+@pytest.mark.parametrize(
+    ("machine", "expected"),
+    [("x86_64", "Haswell"), ("AMD64", "Haswell"), ("arm64", "0")],
+)
+def test_processor_settings(
+    machine: str, expected: str, notebooks: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that settings for x86-64 processors are only used with them."""
+    monkeypatch.setattr(platform, "machine", lambda: machine)
+    main([str(notebooks / "unchanged.ipynb")])
+    assert os.environ["OPENBLAS_CORETYPE"] == expected

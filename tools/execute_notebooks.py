@@ -27,6 +27,7 @@ import io
 import json
 import math
 import os
+import platform
 import re
 import sys
 import time
@@ -57,6 +58,14 @@ _IMAGE_TOLERANCE = 0.1
 _IMAGE_TYPES = ("image/png", "image/jpeg")
 
 _NUMBER = re.compile(r"(?<![\w.])[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?(?![\w.])")
+
+# NumPy and OpenBLAS choose code for the processor that they are run on, which
+# changes roundoff errors. Use code that works on nearly all x86-64 processors,
+# without AVX-512. Unknown names of features are ignored by NumPy.
+_PROCESSOR_SETTINGS = {
+    "NPY_DISABLE_CPU_FEATURES": "X86_V4 AVX512_ICL AVX512_SPR",
+    "OPENBLAS_CORETYPE": "Haswell",
+}
 
 # Paths that depend on where a notebook was executed
 _PATH_REPLACEMENTS = (
@@ -440,8 +449,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     options = _parse_arguments(arguments)
     notebooks = find_notebooks(options.paths)
 
-    # Kernels inherit this, so that the order of sets is reproducible
+    # Kernels inherit these, so that the order of sets and roundoff errors are
+    # reproducible
     os.environ["PYTHONHASHSEED"] = "0"
+    if platform.machine().lower() in {"amd64", "x86_64"}:
+        os.environ.update(_PROCESSOR_SETTINGS)
 
     with ThreadPoolExecutor(max_workers=options.jobs) as executor:
         futures = [
