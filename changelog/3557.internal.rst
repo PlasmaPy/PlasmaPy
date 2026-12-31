@@ -1,0 +1,2 @@
+Enabled spell checks with ``codespell`` for the example notebooks on charged
+particle radiography.
