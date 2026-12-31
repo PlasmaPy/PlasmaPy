@@ -58,12 +58,17 @@ _IMAGE_TYPES = ("image/png", "image/jpeg")
 
 _NUMBER = re.compile(r"(?<![\w.])[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?(?![\w.])")
 
+# Paths that depend on where a notebook was executed
+_PATH_REPLACEMENTS = (
+    (re.compile(r"\S*ipykernel_\d+[/\\]\d+\.py"), "<cell>"),
+    (re.compile(r"[^\s'\"]*[/\\](?=(?:site-packages|src)[/\\])"), ""),
+)
+
 # Each pattern is replaced so that differences that do not matter are ignored
 _REPLACEMENTS = (
     (re.compile(r"\x1b\[[0-9;]*m"), ""),  # colors in tracebacks
     (re.compile(r"\b0x[0-9a-fA-F]+\b"), "0x..."),  # memory addresses
-    (re.compile(r"\S*ipykernel_\d+[/\\]\d+\.py"), "<cell>"),
-    (re.compile(r"[^\s'\"]*[/\\](?=(?:site-packages|src)[/\\])"), ""),
+    *_PATH_REPLACEMENTS,
 )
 
 # Parts of SVG figures made by Matplotlib that change with each execution
@@ -261,16 +266,19 @@ def find_notebooks(paths: Iterable[Path]) -> list[Path]:
 
 def _remove_local_paths(notebook: dict[str, Any], root: Path = _ROOT) -> None:
     """
-    Make paths in printed text relative to the top-level directory.
+    Shorten paths in printed text that depend on where a notebook was executed.
 
-    Warnings contain the path of the file that caused them, which depends on
-    where the repository is located.
+    Warnings contain the path of the file that caused them, which may be in
+    the repository, an installed package or a temporary file for a cell.
     """
     for cell in _code_cells(notebook):
         for output in cell["outputs"]:
             if output["output_type"] == "stream":
                 text = _join(output["text"])
-                output["text"] = text.replace(f"{root}{os.sep}", "")
+                text = text.replace(f"{root}{os.sep}", "")
+                for pattern, replacement in _PATH_REPLACEMENTS:
+                    text = pattern.sub(replacement, text)
+                output["text"] = text
 
 
 def _execute(path: Path, timeout: int) -> Any:  # noqa: ANN401
