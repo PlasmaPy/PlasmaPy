@@ -54,7 +54,7 @@ def memory_interval_save_routine_instantiated():
 def grid_with_inf_entry():
     grid = CartesianGrid(-1 * u.m, 1 * u.m)
     entry = np.full(grid.shape, np.nan) * u.V / u.m
-    grid.add_quantities(E_x=entry)
+    grid.add_quantities(E_x=entry)  # ty: ignore[invalid-argument-type]
 
     return grid
 
@@ -216,7 +216,7 @@ class TestParticleTrackerGyroradius:
         grid_shape = (num,) * 3
 
         Bz = np.full(grid_shape, cls.B_strength) * u.T
-        grid.add_quantities(B_z=Bz)
+        grid.add_quantities(B_z=Bz)  # ty: ignore[invalid-argument-type]
 
         termination_time = 5 * np.max(1 / gyrofrequency(Bz, cls.point_particle)).to(
             u.s,
@@ -286,7 +286,7 @@ def test_particle_tracker_potential_difference(
     grid_shape = (num,) * 3
 
     Ex = np.full(grid_shape, E_strength) * u.V / u.m
-    grid.add_quantities(E_x=Ex)
+    grid.add_quantities(E_x=Ex)  # ty: ignore[invalid-argument-type]
 
     point_particle = CustomParticle(mass, charge)
 
@@ -340,7 +340,7 @@ def test_asynchronous_time_step(no_particles_on_grids_instantiated) -> None:
     grid_shape = (num,) * 3
 
     Ex = np.full(grid_shape, E_strength) * u.V / u.m
-    grid.add_quantities(E_x=Ex)
+    grid.add_quantities(E_x=Ex)  # ty: ignore[invalid-argument-type]
 
     point_particle = CustomParticle(mass, charge)
 
@@ -388,7 +388,7 @@ def test_asynchronous_time_step_error(
     grid_shape = (num,) * 3
 
     Ex = np.full(grid_shape, E_strength) * u.V / u.m
-    grid.add_quantities(E_x=Ex)
+    grid.add_quantities(E_x=Ex)  # ty: ignore[invalid-argument-type]
 
     termination_condition = no_particles_on_grids_instantiated
     save_routine = memory_interval_save_routine_instantiated
@@ -426,7 +426,7 @@ def test_volume_averaged_interpolation(
     grid_shape = (num,) * 3
 
     Ex = np.full(grid_shape, E_strength) * u.V / u.m
-    grid.add_quantities(E_x=Ex)
+    grid.add_quantities(E_x=Ex)  # ty: ignore[invalid-argument-type]
 
     point_particle = CustomParticle(mass, charge)
 
@@ -465,7 +465,7 @@ def test_setup_adaptive_time_step(
     grid_shape = (num,) * 3
 
     Ex = np.full(grid_shape, E_strength) * u.V / u.m
-    grid.add_quantities(E_x=Ex)
+    grid.add_quantities(E_x=Ex)  # ty: ignore[invalid-argument-type]
 
     point_particle = CustomParticle(mass, charge)
 
@@ -508,7 +508,7 @@ def test_particle_tracker_stop_particles(request) -> None:
     grid_shape = (num,) * 3
 
     Ex = np.full(grid_shape, E_strength) * u.V / u.m
-    grid.add_quantities(E_x=Ex)
+    grid.add_quantities(E_x=Ex)  # ty: ignore[invalid-argument-type]
 
     point_particle = CustomParticle(mass, charge)
 
@@ -610,7 +610,7 @@ def test_particle_tracker_add_stopping_errors(
     grid_shape = (num,) * 3
 
     Ex = np.full(grid_shape, E_strength) * u.V / u.m
-    grid.add_quantities(E_x=Ex)
+    grid.add_quantities(E_x=Ex)  # ty: ignore[invalid-argument-type]
 
     x = [[0, 0, 0]] * u.m
     v = [[0, 0, 0]] * u.m / u.s
@@ -689,7 +689,7 @@ def test_particle_tracker_Bethe_warning(
     ):
         simulation.add_stopping(method="Bethe", I=[1 * u.eV])
 
-    grid.add_quantities(n_e=n_e)
+    grid.add_quantities(n_e=n_e)  # ty: ignore[invalid-argument-type]
     simulation.add_stopping(method="Bethe", I=[166 * u.eV])
 
     # Ignore this warning - this grid doesn't need to go to zero at the edges

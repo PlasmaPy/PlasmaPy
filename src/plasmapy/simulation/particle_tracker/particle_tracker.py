@@ -970,7 +970,7 @@ class ParticleTracker:
             1 / current_speeds,
             self.v[self._tracked_particle_mask],
         )
-        dx = np.multiply(current_speeds, self.dt)  # ty:ignore[no-matching-overload]
+        dx = np.multiply(current_speeds, self.dt)
 
         stopping_power = np.zeros((self.num_particles_tracked, 1))
         relevant_kinetic_energy = (
