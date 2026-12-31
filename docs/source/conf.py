@@ -24,9 +24,11 @@ Sphinx extensions (built-in):
 
 import logging
 import os
+import re
 import sys
 from datetime import UTC, datetime, timezone
 
+import astropy.units as u
 from sphinx.application import Sphinx
 
 from plasmapy import __version__ as version
@@ -204,11 +206,8 @@ nitpick_ignore_regex = [
     # Warnings from update to Sphinx 9 which we should probably address
     # Issue: https://github.com/PlasmaPy/PlasmaPy/issues/3312
     (python_role, "dict.*str.*"),
-    (python_role, "numpy._typing.DTypeLike"),
-    (python_role, "numpy.typing.DTypeLike"),
     (python_role, "numpy._typing._array_like.NDArray"),
     (python_role, "numpy._typing._dtype_like.DTypeLike"),
-    (python_role, "typing.Annotated.*Quantity.*"),
 ]
 
 # The Sphinx configuration variables rst_prolog and rst_epilog contain
@@ -598,6 +597,46 @@ if os.environ.get("READTHEDOCS", "") == "True":
     html_context["READTHEDOCS"] = True
 
 
+# Annotations like u.Quantity[u.m**-3] are typing.Annotated objects, which
+# autodoc renders as Annotated[Quantity, Unit("1 / m3")], or as
+# Annotated[Quantity, Unit(dimensionless)] for dimensionless quantities.
+_ANNOTATED_QUANTITY = re.compile(
+    r"~?(?:typing\.)?Annotated\["
+    r"~?(?:astropy\.units\.(?:quantity\.)?)?Quantity, "
+    r"Unit\((?:\"([^\"]*)\"|dimensionless)\)\]"
+)
+
+
+def _simplify_quantity_annotations(
+    _app: Sphinx,
+    _what: str,
+    _name: str,
+    _obj: object,
+    _options: object,
+    signature: str | None,
+    return_annotation: str | None,
+) -> tuple[str | None, str | None]:
+    """
+    Render ``Annotated[Quantity, Unit("1 / m3")]`` as ``Quantity['m⁻³']``,
+    and ``Annotated[Quantity, Unit(dimensionless)]`` as
+    ``Quantity['dimensionless']``, in signatures.
+
+    This function was adapted from the documentation configuration of XRTpy.
+    """
+
+    def _replacement(match: re.Match[str]) -> str:
+        # The group is None for Unit(dimensionless), which has no quotes.
+        unit = match.group(1)
+        name = u.Unit(unit).to_string("unicode") if unit else "dimensionless"
+        return f"~astropy.units.Quantity['{name}']"
+
+    def _rewrite(text: str | None) -> str | None:
+        return _ANNOTATED_QUANTITY.sub(_replacement, text) if text else text
+
+    return _rewrite(signature), _rewrite(return_annotation)
+
+
 def setup(app: Sphinx) -> None:
+    app.connect("autodoc-process-signature", _simplify_quantity_annotations)
     app.add_config_value("revision", "", rebuild=True)  # ty:ignore[invalid-argument-type]
     app.add_css_file("css/overrides.css", priority=600)
