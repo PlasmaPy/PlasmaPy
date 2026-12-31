@@ -1,0 +1,3 @@
+Added a GitHub workflow that executes the example notebooks when a pull request
+changes files that could affect them, and lists any stored outputs that are
+outdated.

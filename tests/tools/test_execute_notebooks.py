@@ -245,3 +245,18 @@ def test_main_continues_after_failure(
     for name in ("changed", "missing"):
         contents = json.loads((notebooks / f"{name}.ipynb").read_text())
         assert contents == notebook([result("new")])
+
+
+def test_summary(notebooks: Path, tmp_path: Path) -> None:
+    """Test that the summary is appended and describes each problem."""
+    summary = tmp_path / "summary.md"
+    summary.write_text("existing text\n")
+    main(["--summary", str(summary), str(notebooks)])
+    text = summary.read_text()
+    assert text.startswith("existing text\n## Example notebooks\n")
+    assert "4 notebooks: 1 failed" in text
+    assert "broken.ipynb`: FAILED" in text
+    assert "  RuntimeError: problem\n" in text
+    assert "changed.ipynb`: outputs changed" in text
+    assert "  code cell 1: text/plain changed\n" in text
+    assert "unchanged.ipynb" not in text

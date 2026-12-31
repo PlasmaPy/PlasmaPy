@@ -30,6 +30,7 @@ import os
 import re
 import sys
 import time
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -296,18 +297,47 @@ def _display_path(path: Path) -> str:
     return (path.relative_to(_ROOT) if path.is_relative_to(_ROOT) else path).as_posix()
 
 
-def _report(result: _Result, *, write: bool) -> None:
-    """Print the result of executing a notebook."""
-    description = {
+def _describe(result: _Result, *, write: bool) -> str:
+    return {
         "failed": "FAILED",
         "changed": "updated" if write else "outputs changed",
         "missing": "added outputs" if write else "ran, no stored outputs",
         "unchanged": "unchanged",
     }[result.status]
+
+
+def _report(result: _Result, *, write: bool) -> None:
+    """Print the result of executing a notebook."""
+    description = _describe(result, write=write)
     print(f"{_display_path(result.path)}: {description} ({result.seconds:.0f} s)")  # noqa: T201
     for detail in result.details:
         print("    " + detail.replace("\n", "\n    "))  # noqa: T201
     sys.stdout.flush()
+
+
+def _count_results(results: Sequence[_Result]) -> str:
+    counts = Counter(result.status for result in results)
+    return (
+        f"{len(results)} notebooks: {counts['failed']} failed, "
+        f"{counts['changed']} with changed outputs, "
+        f"{counts['missing']} without stored outputs, "
+        f"{counts['unchanged']} unchanged"
+    )
+
+
+def _create_summary(results: Sequence[_Result], *, write: bool) -> str:
+    """Summarize the results in Markdown, omitting unchanged notebooks."""
+    lines = ["## Example notebooks", "", _count_results(results), ""]
+    for result in results:
+        if result.status == "unchanged":
+            continue
+        name = _display_path(result.path)
+        lines.append(f"- `{name}`: {_describe(result, write=write)}")
+        if result.details:
+            # Use a long fence in case an error message contains a code block
+            details = "\n".join(result.details).splitlines()
+            lines += ["", *(f"  {x}" for x in ("`````text", *details, "`````")), ""]
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def _parse_arguments(arguments: Sequence[str] | None) -> argparse.Namespace:
@@ -341,6 +371,12 @@ def _parse_arguments(arguments: Sequence[str] | None) -> argparse.Namespace:
         default=600,
         help="time limit for each cell in seconds (default: %(default)s)",
     )
+    parser.add_argument(
+        "--summary",
+        type=Path,
+        metavar="FILE",
+        help="append a summary in Markdown to this file",
+    )
     return parser.parse_args(arguments)
 
 
@@ -372,17 +408,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
             results.append(future.result())
             _report(results[-1], write=options.write)
 
-    counts = {
-        status: sum(result.status == status for result in results)
-        for status in ("failed", "changed", "missing", "unchanged")
-    }
-    print(  # noqa: T201
-        f"\n{len(results)} notebooks: {counts['failed']} failed, "
-        f"{counts['changed']} with changed outputs, "
-        f"{counts['missing']} without stored outputs, "
-        f"{counts['unchanged']} unchanged"
-    )
-    return int(counts["failed"] > 0 or (options.check and counts["changed"] > 0))
+    print(f"\n{_count_results(results)}")  # noqa: T201
+    if options.summary is not None:
+        with options.summary.open("a", encoding="utf-8") as file:
+            file.write(_create_summary(results, write=options.write))
+
+    statuses = {result.status for result in results}
+    return int("failed" in statuses or (options.check and "changed" in statuses))
 
 
 if __name__ == "__main__":
