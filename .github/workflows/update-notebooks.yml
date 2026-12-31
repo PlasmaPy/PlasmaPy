@@ -1,0 +1,87 @@
+# Execute the example notebooks and create a pull request to update their
+# stored outputs if any of them have changed.
+#
+# Differences that do not matter, such as memory addresses, are ignored. See
+# tools/execute_notebooks.py for more details. If a notebook raises an
+# exception, a pull request is still created to update the other notebooks,
+# and then this workflow fails.
+
+name: Update notebooks
+
+on:
+  schedule:
+  - cron: 17 8 2 * *
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  update-notebooks:
+    name: Update example notebooks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.repository == 'PlasmaPy/PlasmaPy'
+    permissions:
+      contents: read
+
+    steps:
+
+    - name: Checkout code
+      uses: actions/checkout@v7.0.1
+      with:
+        ref: main
+        persist-credentials: false
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: '3.14'
+        enable-cache: true
+        cache-suffix: notebooks-3.14-${{ runner.os }}
+
+    - name: Execute notebooks and update outputs
+      id: notebooks
+      # Continue so that the notebooks that ran successfully are updated
+      continue-on-error: true
+      run: uvx nox --session notebooks -- --write --summary "$RUNNER_TEMP/summary.md"
+      env:
+        # Used to download data without exceeding the rate limit
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Write job summary and pull request description
+      run: |
+        cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        cat .github/content/update-notebooks-pr-template.md "$RUNNER_TEMP/summary.md" > "$RUNNER_TEMP/body.md"
+
+    # When a pull request is created by a GitHub Action, normally the
+    # checks will not be run. To run them, authenticate with GitHub App
+    # generated tokens, as in upgrade-uv-lock.yml.
+
+    - name: Generate token
+      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+      id: generate_token
+      with:
+        app-id: ${{ secrets.APP_ID }}
+        private-key: ${{ secrets.APP_PRIVATE_KEY }}
+        permission-contents: write
+        permission-pull-requests: write
+
+    - name: Create pull request
+      # This does nothing if no notebooks were changed
+      uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+      with:
+        title: '[plasmapy-requirements-bot] Update outputs of example notebooks'
+        commit-message: Update example notebooks with 'nox -s notebooks -- --write'
+        body-path: ${{ runner.temp }}/body.md
+        labels: no changelog entry needed, notebooks
+        add-paths: docs/source/notebooks
+        branch: update-notebooks
+        base: main
+        delete-branch: true
+        token: ${{ steps.generate_token.outputs.token }}
+
+    - name: Fail if a notebook could not be executed
+      if: steps.notebooks.outcome == 'failure'
+      run: |
+        echo "::error::At least one notebook could not be executed. See the job summary."
+        exit 1

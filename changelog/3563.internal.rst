@@ -1,0 +1,2 @@
+Added a GitHub workflow that executes the example notebooks each month, and
+creates a pull request if their stored outputs are outdated.
