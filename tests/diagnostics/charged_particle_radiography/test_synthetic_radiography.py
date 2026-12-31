@@ -119,7 +119,7 @@ def _test_grid(  # noqa: ANN202, C901, PLR0912, PLR0917
         Ey = np.where(radius < b, Ey, 0)
         Ez = np.where(radius < b, Ez, 0)
 
-        grid.add_quantities(E_x=-Ex, E_y=-Ey, E_z=-Ez, phi=potential)  # ty:ignore[invalid-argument-type]
+        grid.add_quantities(E_x=-Ex, E_y=-Ey, E_z=-Ez, phi=potential)
 
     else:
         raise ValueError(

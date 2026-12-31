@@ -93,7 +93,7 @@ class ExcessStatistics:
                 event_lengths = np.split(distances_to_next_index, split_indices)
 
                 # set correct length for first event
-                event_lengths[0] = np.append(event_lengths[0], 1)
+                event_lengths[0] = np.append(event_lengths[0], 1)  # ty: ignore[deprecated]
 
                 self._times_above_threshold = [
                     time_step * len(event_lengths[i]) for i in range(len(event_lengths))

@@ -124,7 +124,7 @@ class Characteristic:
     def sort(self) -> None:
         r"""Sort the characteristic by ascending bias."""
         _sort = self.bias.argsort()
-        self.current = self.current[_sort]
+        self.current = self.current[_sort]  # ty: ignore[invalid-argument-type]
         self.bias = self.bias[_sort]
 
     def get_unique_bias(self, inplace: bool = False):  # noqa: ANN201, FBT001, FBT002
@@ -187,7 +187,7 @@ class Characteristic:
         ymax = np.max(self.current).to(u.A).value
 
         if log:
-            ymin = np.min(np.abs(self.current[self.current != 0])).to(u.A).value
+            ymin = np.min(np.abs(self.current[self.current != 0])).to(u.A).value  # ty: ignore[invalid-argument-type]
             return [
                 ymin * 10 ** (-padding * np.log10(ymax / ymin)),
                 ymax * 10 ** (padding * np.log10(ymax / ymin)),

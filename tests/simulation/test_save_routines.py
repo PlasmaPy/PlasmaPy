@@ -75,7 +75,7 @@ def test_interval_save_routine(request, stop_condition, save_routine) -> None:
     grid_shape = (num,) * 3
 
     Ex = np.full(grid_shape, 1) * u.V / u.m
-    grid.add_quantities(E_x=Ex)
+    grid.add_quantities(E_x=Ex)  # ty: ignore[invalid-argument-type]
 
     termination_condition = request.getfixturevalue(stop_condition)
     save_routine = request.getfixturevalue(save_routine)

@@ -351,7 +351,7 @@ def test_abundances_consistency() -> None:
     log_abundances = {element: np.log10(abundances[element]) for element in elements}
 
     instance_nolog = IonizationStateCollection(inputs, abundances=abundances)
-    instance_log = IonizationStateCollection(inputs, log_abundances=log_abundances)
+    instance_log = IonizationStateCollection(inputs, log_abundances=log_abundances)  # ty: ignore[invalid-argument-type]
 
     for element in elements:
         assert np.allclose(
@@ -626,7 +626,7 @@ class TestIonizationStateCollectionAttributes:
             )
 
         try:
-            self.instance.log_abundances = log_new_abundances
+            self.instance.log_abundances = log_new_abundances  # ty: ignore[invalid-assignment]
         except Exception:  # noqa: BLE001
             pytest.fail(f"Could not set log_abundances to {log_new_abundances}.")
         else:
