@@ -2,6 +2,7 @@ import collections
 import inspect
 import io
 import json
+import operator
 
 import astropy.constants as const
 import astropy.units as u
@@ -83,21 +84,11 @@ test_Particle_table = [
             "mass_number": 1,
             "lepton_number": 0,
             "baryon_number": 1,
-            "__str__()": "p+",
-            "__repr__()": 'Particle("p+")',
-            'is_category("fermion")': True,
-            'is_category(["fermion"])': True,
-            'is_category({"fermion"})': True,
-            'is_category(any_of=("boson", "fermion"))': True,
-            'is_category(require=["boson", "fermion"])': False,
-            'is_category(("element", "isotope", "ion"))': True,
-            'is_category("charged")': True,
             "periodic_table.group": 1,
             "periodic_table.block": "s",
             "periodic_table.period": 1,
             "periodic_table.category": "nonmetal",
             "nuclear_binding_energy": 0 * u.J,
-            "recombine()": "H-1 0+",
         },
     ),
     (
@@ -123,21 +114,11 @@ test_Particle_table = [
             "mass_number": 1,
             "lepton_number": 0,
             "baryon_number": 1,
-            "__str__()": "p+",
-            "__repr__()": 'Particle("p+")',
-            'is_category("fermion")': True,
-            'is_category(["fermion"])': True,
-            'is_category({"fermion"})': True,
-            'is_category(any_of=("boson", "fermion"))': True,
-            'is_category(require=["boson", "fermion"])': False,
-            'is_category(("element", "isotope", "ion"))': True,
-            'is_category("charged")': True,
             "periodic_table.group": 1,
             "periodic_table.block": "s",
             "periodic_table.period": 1,
             "periodic_table.category": "nonmetal",
             "nuclear_binding_energy": 0 * u.J,
-            "recombine()": "H-1 0+",
         },
     ),
     (
@@ -160,9 +141,6 @@ test_Particle_table = [
             "standard_atomic_weight": (1.008 * u.u).to(u.kg),
             "mass": (1.008 * u.u).to(u.kg),
             "nuclide_mass": InvalidIsotopeError,
-            'is_category("charged")': False,
-            'is_category("nonmetal")': True,
-            'is_category("proton")': False,
         },
     ),
     (
@@ -185,8 +163,6 @@ test_Particle_table = [
             "mass_number": InvalidIsotopeError,
             "lepton_number": 0,
             "baryon_number": -1,
-            "__str__()": "p-",
-            "__repr__()": 'Particle("p-")',
             "periodic_table.group": InvalidElementError,
         },
     ),
@@ -209,8 +185,6 @@ test_Particle_table = [
             "atomic_number": InvalidElementError,
             "lepton_number": 1,
             "baryon_number": 0,
-            "__str__()": "e-",
-            "__repr__()": 'Particle("e-")',
             "nuclear_binding_energy": InvalidIsotopeError,
             "periodic_table.group": InvalidElementError,
             "periodic_table.block": InvalidElementError,
@@ -238,13 +212,6 @@ test_Particle_table = [
             "atomic_number": InvalidElementError,
             "lepton_number": -1,
             "baryon_number": 0,
-            'is_category(require="positron")': True,
-            'is_category(any_of={"positron"})': True,
-            'is_category(exclude="positron")': False,
-            'is_category("ion")': False,
-            'is_category("invalid_category")': ParticleError,
-            "__str__()": "e+",
-            "__repr__()": 'Particle("e+")',
             "periodic_table.group": InvalidElementError,
             "periodic_table.block": InvalidElementError,
             "periodic_table.period": InvalidElementError,
@@ -269,9 +236,6 @@ test_Particle_table = [
             "half_life": InvalidIsotopeError,
             "standard_atomic_weight": InvalidElementError,
             "nuclide_mass": InvalidIsotopeError,
-            'is_category("charged")': True,
-            'is_category("nonmetal")': True,
-            'is_category("proton")': False,
         },
     ),
     (
@@ -293,11 +257,6 @@ test_Particle_table = [
             "half_life": np.inf * u.s,
             "nuclide_mass": m_p,
             "nucleus": Particle("p+"),
-            'is_category("charged")': False,
-            'is_category("uncharged")': True,
-            'is_category("ion")': False,
-            'is_category("nonmetal")': True,
-            'is_category("proton")': False,
         },
     ),
     (
@@ -319,7 +278,6 @@ test_Particle_table = [
             "lepton_number": 0,
             "neutron_number": 1,
             "nucleus": Particle("D 1+"),
-            'is_category(require=("ion", "isotope"))': True,
             "periodic_table.group": 1,
             "periodic_table.block": "s",
             "periodic_table.period": 1,
@@ -344,8 +302,6 @@ test_Particle_table = [
             "lepton_number": 0,
             "neutron_number": 2,
             "nucleus": Particle("T 1+"),
-            'is_category("ion", "isotope")': True,
-            'is_category(require="uncharged")': False,
             "periodic_table.group": 1,
         },
     ),
@@ -366,11 +322,6 @@ test_Particle_table = [
             "atomic_number": 26,
             "mass_number": 56,
             "baryon_number": 56,
-            "__str__()": "Fe-56 17+",
-            "__repr__()": 'Particle("Fe-56 17+")',
-            'is_category("element")': True,
-            'is_category("ion")': True,
-            'is_category("isotope")': True,
         },
     ),
     (
@@ -393,7 +344,6 @@ test_Particle_table = [
             "lepton_number": 0,
             "nucleus": Particle("He-4 2+"),
             "half_life": np.inf * u.s,
-            "recombine()": Particle("He-4 1+"),
         },
     ),
     (
@@ -485,19 +435,6 @@ test_Particle_table = [
             "half_life": np.inf * u.s,
             "is_electron": False,
             "is_ion": False,
-            'is_category("fermion")': True,
-            'is_category("neutrino")': True,
-            'is_category("boson")': False,
-            'is_category("matter", exclude={"antimatter"})': True,
-            'is_category("matter", exclude=["antimatter"])': True,
-            'is_category("matter", exclude="antimatter")': True,
-            'is_category(any_of={"matter", "boson"})': True,
-            'is_category(any_of=["antimatter", "boson", "charged"])': False,
-            'is_category(["fermion", "lepton"], exclude="matter")': False,
-            'is_category("lepton", "invalid")': ParticleError,
-            'is_category(["boson"], exclude=["lepton", "invalid"])': ParticleError,
-            'is_category("boson", exclude="boson")': ParticleError,
-            'is_category(any_of="boson", exclude="boson")': ParticleError,
         },
     ),
     (Particle("C"), {}, {"symbol": "C", "atomic_number": 6, "element": "C"}),
@@ -534,7 +471,7 @@ def test_Particle_class(arg, kwargs, expected_dict):
     errmsg = ""
 
     try:
-        particle = Particle(arg, **kwargs)  # noqa: F841
+        particle = Particle(arg, **kwargs)
     except Exception as exc:
         raise ParticleError(f"Problem creating {call}") from exc
 
@@ -551,7 +488,7 @@ def test_Particle_class(arg, kwargs, expected_dict):
 
             try:
                 with pytest.raises(expected):
-                    exec(f"particle.{key}")  # noqa: S102
+                    operator.attrgetter(key)(particle)
             except pytest.fail.Exception:
                 errmsg += f"\n{call}[{key}] does not raise {expected}."
             except Exception:  # noqa: BLE001
@@ -562,7 +499,7 @@ def test_Particle_class(arg, kwargs, expected_dict):
 
         else:
             try:
-                result = eval(f"particle.{key}")  # noqa: S307
+                result = operator.attrgetter(key)(particle)
                 assert result == expected or u.isclose(result, expected, equal_nan=True)
             except AssertionError:
                 errmsg += (
@@ -574,6 +511,121 @@ def test_Particle_class(arg, kwargs, expected_dict):
 
     if errmsg:
         raise Exception(f"Problems with {call}:{errmsg}")  # noqa: TRY002
+
+
+# arg, kwargs, category_args, category_kwargs, expected
+is_category_table = [
+    ("p+", {}, ("fermion",), {}, True),
+    ("p+", {}, (["fermion"],), {}, True),
+    ("p+", {}, ({"fermion"},), {}, True),
+    ("p+", {}, (), {"any_of": ("boson", "fermion")}, True),
+    ("p+", {}, (), {"require": ["boson", "fermion"]}, False),
+    ("p+", {}, (("element", "isotope", "ion"),), {}, True),
+    ("p+", {}, ("charged",), {}, True),
+    ("H", {"Z": 1, "mass_numb": 1}, ("fermion",), {}, True),
+    ("H", {"Z": 1, "mass_numb": 1}, (["fermion"],), {}, True),
+    ("H", {"Z": 1, "mass_numb": 1}, ({"fermion"},), {}, True),
+    ("H", {"Z": 1, "mass_numb": 1}, (), {"any_of": ("boson", "fermion")}, True),
+    ("H", {"Z": 1, "mass_numb": 1}, (), {"require": ["boson", "fermion"]}, False),
+    ("H", {"Z": 1, "mass_numb": 1}, (("element", "isotope", "ion"),), {}, True),
+    ("H", {"Z": 1, "mass_numb": 1}, ("charged",), {}, True),
+    ("H", {}, ("charged",), {}, False),
+    ("H", {}, ("nonmetal",), {}, True),
+    ("H", {}, ("proton",), {}, False),
+    ("e+", {}, (), {"require": "positron"}, True),
+    ("e+", {}, (), {"any_of": {"positron"}}, True),
+    ("e+", {}, (), {"exclude": "positron"}, False),
+    ("e+", {}, ("ion",), {}, False),
+    ("H 1-", {}, ("charged",), {}, True),
+    ("H 1-", {}, ("nonmetal",), {}, True),
+    ("H 1-", {}, ("proton",), {}, False),
+    ("H-1 0+", {}, ("charged",), {}, False),
+    ("H-1 0+", {}, ("uncharged",), {}, True),
+    ("H-1 0+", {}, ("ion",), {}, False),
+    ("H-1 0+", {}, ("nonmetal",), {}, True),
+    ("H-1 0+", {}, ("proton",), {}, False),
+    ("D+", {}, (), {"require": ("ion", "isotope")}, True),
+    ("tritium", {"Z": 1}, ("ion", "isotope"), {}, True),
+    ("tritium", {"Z": 1}, (), {"require": "uncharged"}, False),
+    ("Fe", {"Z": 17, "mass_numb": 56}, ("element",), {}, True),
+    ("Fe", {"Z": 17, "mass_numb": 56}, ("ion",), {}, True),
+    ("Fe", {"Z": 17, "mass_numb": 56}, ("isotope",), {}, True),
+    ("nu_tau", {}, ("fermion",), {}, True),
+    ("nu_tau", {}, ("neutrino",), {}, True),
+    ("nu_tau", {}, ("boson",), {}, False),
+    ("nu_tau", {}, ("matter",), {"exclude": {"antimatter"}}, True),
+    ("nu_tau", {}, ("matter",), {"exclude": ["antimatter"]}, True),
+    ("nu_tau", {}, ("matter",), {"exclude": "antimatter"}, True),
+    ("nu_tau", {}, (), {"any_of": {"matter", "boson"}}, True),
+    ("nu_tau", {}, (), {"any_of": ["antimatter", "boson", "charged"]}, False),
+    ("nu_tau", {}, (["fermion", "lepton"],), {"exclude": "matter"}, False),
+]
+
+
+@pytest.mark.parametrize(
+    ("arg", "kwargs", "category_args", "category_kwargs", "expected"),
+    is_category_table,
+)
+def test_Particle_is_category(
+    arg, kwargs, category_args, category_kwargs, expected
+) -> None:
+    """Test the result of `~plasmapy.particles.Particle.is_category`."""
+    particle = Particle(arg, **kwargs)
+    assert particle.is_category(*category_args, **category_kwargs) == expected
+
+
+# arg, kwargs, category_args, category_kwargs
+is_category_error_table = [
+    ("e+", {}, ("invalid_category",), {}),
+    ("nu_tau", {}, ("lepton", "invalid"), {}),
+    ("nu_tau", {}, (["boson"],), {"exclude": ["lepton", "invalid"]}),
+    ("nu_tau", {}, ("boson",), {"exclude": "boson"}),
+    ("nu_tau", {}, (), {"any_of": "boson", "exclude": "boson"}),
+]
+
+
+@pytest.mark.parametrize(
+    ("arg", "kwargs", "category_args", "category_kwargs"),
+    is_category_error_table,
+)
+def test_Particle_is_category_errors(
+    arg, kwargs, category_args, category_kwargs
+) -> None:
+    """Test that invalid or contradictory categories raise an exception."""
+    particle = Particle(arg, **kwargs)
+    with pytest.raises(ParticleError):
+        particle.is_category(*category_args, **category_kwargs)
+
+
+@pytest.mark.parametrize(
+    ("arg", "kwargs", "symbol"),
+    [
+        ("p+", {}, "p+"),
+        ("H", {"Z": 1, "mass_numb": 1}, "p+"),
+        ("p-", {}, "p-"),
+        ("e-", {}, "e-"),
+        ("e+", {}, "e+"),
+        ("Fe", {"Z": 17, "mass_numb": 56}, "Fe-56 17+"),
+    ],
+)
+def test_Particle_str_and_repr(arg, kwargs, symbol) -> None:
+    """Test the string representations of a particle."""
+    particle = Particle(arg, **kwargs)
+    assert str(particle) == symbol
+    assert repr(particle) == f'Particle("{symbol}")'
+
+
+@pytest.mark.parametrize(
+    ("arg", "kwargs", "expected"),
+    [
+        ("p+", {}, "H-1 0+"),
+        ("H", {"Z": 1, "mass_numb": 1}, "H-1 0+"),
+        ("alpha", {}, Particle("He-4 1+")),
+    ],
+)
+def test_Particle_recombine_once(arg, kwargs, expected) -> None:
+    """Test recombining an ion with one electron."""
+    assert Particle(arg, **kwargs).recombine() == expected
 
 
 equivalent_particles_table: list[list[ParticleLike]] = [
@@ -599,89 +651,118 @@ def test_Particle_equivalent_cases(equivalent_particles) -> None:
     run_test_equivalent_calls(Particle, *equivalent_particles)
 
 
-# args, kwargs, attribute, exception
-test_Particle_error_table = [
-    (["a"], {}, "", InvalidParticleError),
-    (["d+"], {"mass_numb": 9}, "", InvalidParticleError),
-    (["H"], {"mass_numb": 99}, "", InvalidParticleError),
-    (["Au-818"], {}, "", InvalidParticleError),
-    (["Au-12"], {}, "", InvalidParticleError),
-    (["Au"], {"mass_numb": 13}, "", InvalidParticleError),
-    (["Au"], {"mass_numb": 921}, "", InvalidParticleError),
-    (["e-"], {"Z": -1}, "", InvalidParticleError),
-    (["e-"], {}, ".atomic_number", InvalidElementError),
-    (["alpha"], {}, ".standard_atomic_weight", InvalidElementError),
-    (["Fe-56"], {}, ".standard_atomic_weight", InvalidElementError),
-    (["e-"], {}, ".standard_atomic_weight", InvalidElementError),
-    (["tau-"], {}, ".element_name", InvalidElementError),
-    (["tau+"], {}, ".atomic_number", InvalidElementError),
-    (["neutron"], {}, ".atomic_number", InvalidElementError),
-    (["H"], {"Z": 0}, ".mass_number", InvalidIsotopeError),
-    (["neutron"], {}, ".mass_number", InvalidIsotopeError),
-    (["He"], {"mass_numb": 4}, ".charge_number", ChargeError),
-    (["Fe"], {}, ".spin", MissingParticleDataError),
-    ([Particle("C-14")], {"mass_numb": 13}, "", InvalidParticleError),
-    ([Particle("Au 1+")], {"Z": 2}, "", InvalidParticleError),
-    ([[]], {}, "", TypeError),
-    (["D"], {}, ".recombine()", ChargeError),
-    (["Fe 26+"], {}, ".ionize()", InvalidIonError),
-    (["Fe 6+"], {}, ".ionize(-1)", ValueError),
-    (["Fe 25+"], {}, ".recombine(0)", ValueError),
-    (["Fe 6+"], {}, ".ionize(4.6)", TypeError),
-    (["Fe 25+"], {}, ".recombine(8.2)", TypeError),
-    (["e-"], {}, ".ionize()", InvalidElementError),
-    (["e+"], {}, ".recombine()", InvalidElementError),
-    (["e+"], {}, ".is_category('invalid_category')", ParticleError),
-    (["e+"], {}, ".is_category(require='element', exclude='element')", ParticleError),
-    (["H", 1], {}, "", TypeError),
-    (["H", 1, 1], {}, "", TypeError),
-    (["e-"], {}, ".nucleus", InvalidElementError),
+# args, kwargs, exception
+test_Particle_instantiation_error_table = [
+    (["a"], {}, InvalidParticleError),
+    (["d+"], {"mass_numb": 9}, InvalidParticleError),
+    (["H"], {"mass_numb": 99}, InvalidParticleError),
+    (["Au-818"], {}, InvalidParticleError),
+    (["Au-12"], {}, InvalidParticleError),
+    (["Au"], {"mass_numb": 13}, InvalidParticleError),
+    (["Au"], {"mass_numb": 921}, InvalidParticleError),
+    (["e-"], {"Z": -1}, InvalidParticleError),
+    ([Particle("C-14")], {"mass_numb": 13}, InvalidParticleError),
+    ([Particle("Au 1+")], {"Z": 2}, InvalidParticleError),
+    ([[]], {}, TypeError),
+    (["H", 1], {}, TypeError),
+    (["H", 1, 1], {}, TypeError),
 ]
 
 
 @pytest.mark.parametrize(
-    ("args", "kwargs", "attribute", "exception"),
-    test_Particle_error_table,
+    ("args", "kwargs", "exception"),
+    test_Particle_instantiation_error_table,
 )
-def test_Particle_errors(args, kwargs, attribute, exception) -> None:
+def test_Particle_instantiation_errors(args, kwargs, exception) -> None:
     """
     Test that the appropriate exceptions are raised during the creation
-    and use of a `~plasmapy.particles.Particle` object.
+    of a `~plasmapy.particles.Particle` object.
     """
     with pytest.raises(exception):
-        exec(f"Particle(*args, **kwargs){attribute}")  # noqa: S102
-        pytest.fail(
-            f"The following command: "
-            f"\n\n  {call_string(Particle, args, kwargs)}{attribute}\n\n"
-            f"did not raise a {exception.__name__} as expected",
-        )
+        Particle(*args, **kwargs)
 
 
-# arg, kwargs, attribute, exception
-test_Particle_warning_table = [
-    ("H----", {}, "", ParticleWarning),
-    ("alpha", {"mass_numb": 4}, "", ParticleWarning),
-    ("alpha", {"Z": 2}, "", ParticleWarning),
+# arg, kwargs, operation, exception
+test_Particle_error_table = [
+    ("e-", {}, lambda particle: particle.atomic_number, InvalidElementError),
+    (
+        "alpha",
+        {},
+        lambda particle: particle.standard_atomic_weight,
+        InvalidElementError,
+    ),
+    (
+        "Fe-56",
+        {},
+        lambda particle: particle.standard_atomic_weight,
+        InvalidElementError,
+    ),
+    ("e-", {}, lambda particle: particle.standard_atomic_weight, InvalidElementError),
+    ("tau-", {}, lambda particle: particle.element_name, InvalidElementError),
+    ("tau+", {}, lambda particle: particle.atomic_number, InvalidElementError),
+    ("neutron", {}, lambda particle: particle.atomic_number, InvalidElementError),
+    ("H", {"Z": 0}, lambda particle: particle.mass_number, InvalidIsotopeError),
+    ("neutron", {}, lambda particle: particle.mass_number, InvalidIsotopeError),
+    ("He", {"mass_numb": 4}, lambda particle: particle.charge_number, ChargeError),
+    ("Fe", {}, lambda particle: particle.spin, MissingParticleDataError),
+    ("D", {}, lambda particle: particle.recombine(), ChargeError),
+    ("Fe 26+", {}, lambda particle: particle.ionize(), InvalidIonError),
+    ("Fe 6+", {}, lambda particle: particle.ionize(-1), ValueError),
+    ("Fe 25+", {}, lambda particle: particle.recombine(0), ValueError),
+    ("Fe 6+", {}, lambda particle: particle.ionize(4.6), TypeError),
+    ("Fe 25+", {}, lambda particle: particle.recombine(8.2), TypeError),
+    ("e-", {}, lambda particle: particle.ionize(), InvalidElementError),
+    ("e+", {}, lambda particle: particle.recombine(), InvalidElementError),
+    (
+        "e+",
+        {},
+        lambda particle: particle.is_category("invalid_category"),
+        ParticleError,
+    ),
+    (
+        "e+",
+        {},
+        lambda particle: particle.is_category(require="element", exclude="element"),
+        ParticleError,
+    ),
+    ("e-", {}, lambda particle: particle.nucleus, InvalidElementError),
 ]
 
 
 @pytest.mark.parametrize(
-    ("arg", "kwargs", "attribute", "warning"),
+    ("arg", "kwargs", "operation", "exception"),
+    test_Particle_error_table,
+)
+def test_Particle_errors(arg, kwargs, operation, exception) -> None:
+    """
+    Test that the appropriate exceptions are raised when accessing
+    attributes and calling methods of a `~plasmapy.particles.Particle`
+    object.
+    """
+    particle = Particle(arg, **kwargs)
+    with pytest.raises(exception):
+        operation(particle)
+
+
+# arg, kwargs, warning
+test_Particle_warning_table = [
+    ("H----", {}, ParticleWarning),
+    ("alpha", {"mass_numb": 4}, ParticleWarning),
+    ("alpha", {"Z": 2}, ParticleWarning),
+]
+
+
+@pytest.mark.parametrize(
+    ("arg", "kwargs", "warning"),
     test_Particle_warning_table,
 )
-def test_Particle_warnings(arg, kwargs, attribute, warning) -> None:
+def test_Particle_warnings(arg, kwargs, warning) -> None:
     """
     Test that the appropriate warnings are issued during the creation
-    and use of a `~plasmapy.particles.Particle` object.
+    of a `~plasmapy.particles.Particle` object.
     """
-    with pytest.warns(warning) as record:  # noqa: PT031
-        exec(f"Particle(arg, **kwargs){attribute}")  # noqa: S102
-        if not record:
-            pytest.fail(
-                f"The following command: "
-                f"\n\n >>> {call_string(Particle, arg, kwargs)}{attribute}\n\n"
-                f"did not issue a {warning.__name__} as expected",
-            )
+    with pytest.warns(warning):
+        Particle(arg, **kwargs)
 
 
 def test_Particle_cmp() -> None:
