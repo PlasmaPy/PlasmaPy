@@ -1,0 +1,67 @@
+# Open an issue when a scheduled workflow fails on `main`, so that
+# failures are not overlooked. An existing open issue with the same
+# title is not duplicated.
+
+
+name: scheduled failure issue
+
+
+on:
+  workflow_run:
+    workflows:
+    - CI
+    - comprehensive tests
+    - upstream tests
+    types:
+    - completed
+
+
+permissions: {}
+
+
+jobs:
+
+
+  open-issue:
+    name: Open issue for scheduled workflow failure
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'schedule' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+    - name: Open issue if one does not already exist
+      shell: bash
+      run: |
+        set -euo pipefail
+        case "$WORKFLOW_NAME" in
+          "CI" | "comprehensive tests" | "upstream tests") ;;
+          *)
+            echo "Workflow '$WORKFLOW_NAME' is not in the allowlist; skipping."
+            exit 0
+            ;;
+        esac
+        title="Scheduled $WORKFLOW_NAME workflow failed on main"
+        if gh issue list --repo "$REPO" --state open --limit 100 --json title --jq '.[].title' | grep -Fxq "$title"; then
+          echo "An open issue titled '$title' already exists; skipping."
+          exit 0
+        fi
+        body_file="$(mktemp)"
+        {
+          echo "The scheduled \`$WORKFLOW_NAME\` workflow failed on \`main\`."
+          echo
+          echo "- Workflow run: $RUN_URL"
+          echo "- Run ID: $RUN_ID"
+          echo "- Commit: $HEAD_SHA"
+        } > "$body_file"
+        gh issue create --repo "$REPO" --title "$title" --body-file "$body_file"
