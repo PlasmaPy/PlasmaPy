@@ -1,0 +1,2 @@
+Set the seeds of the random number generators in four example notebooks so that
+their outputs are reproducible.
