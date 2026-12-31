@@ -445,6 +445,20 @@ def docs(session: nox.Session) -> None:
 
 
 @nox_uv.session(python=DOCPYTHON, uv_groups=["docs"])
+def notebooks(session: nox.Session) -> None:
+    """
+    Execute example notebooks and compare them to their stored outputs.
+
+    By default, this session fails only if a notebook raises an exception.
+    To also fail if stored outputs are outdated, run
+    `nox -s notebooks -- --check`. To update missing or outdated outputs,
+    run `nox -s notebooks -- --write`. To select notebooks, add the paths
+    of files or directories after `--`.
+    """
+    session.run("python", "tools/execute_notebooks.py", *session.posargs)
+
+
+@nox_uv.session(python=DOCPYTHON, uv_groups=["docs"])
 def htmlzip(session: nox.Session) -> None:
     """Bundle documentation build into a zip file on Read the Docs."""
     if not RUNNING_ON_RTD:
