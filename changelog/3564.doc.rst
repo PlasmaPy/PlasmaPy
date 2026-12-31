@@ -1,0 +1,2 @@
+Updated the documentation guide to describe how to store the outputs of example
+notebooks, and how the notebooks are kept up-to-date.

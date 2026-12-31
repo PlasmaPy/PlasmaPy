@@ -465,14 +465,45 @@ must be included in an ``nbgallery`` directive in |docs/source/examples.rst|_
 (though this contains wildcards for most existing directories, so no
 additional step may be required).
 
-Before adding the Jupyter notebook, open it and run
-:menuselection:`Kernel --> Restart Kernel and Clear Outputs of All Cells`
-and then :menuselection:`File --> Save Notebook` before committing the
-and pushing the change. Doing this will signal |nbsphinx| that it should
-execute the notebook during the documentation build. However, if the
-notebook is computationally intensive, instead pre-execute it with
-:menuselection:`Kernel --> Restart Kernel and Run All Cells` before
-doing ``git commit``. Doing this will reduce documentation build times.
+The outputs of the example notebooks are stored in the notebooks, so that
+they do not need to be executed during each documentation build. To execute
+a notebook and store its outputs, enter the top-level directory of the
+repository and run the following command, where ``<path>`` is replaced by
+the path of the notebook.
+
+.. code-block:: shell
+
+   nox -s notebooks -- --write <path>
+
+You may also submit a notebook without outputs. |nbsphinx| executes
+notebooks that have no stored outputs during the documentation build, and
+the outputs will be added by the next automatic update. To remove the
+outputs from a notebook, open it, run
+:menuselection:`Kernel --> Restart Kernel and Clear Outputs of All Cells`,
+and then save it.
+
+The notebooks are kept up-to-date in the following ways.
+
+- When a pull request changes notebooks or code in PlasmaPy, the notebooks
+  are executed in a continuous integration check. The check fails if a
+  notebook raises an exception. If any stored outputs are outdated, they are
+  listed in the summary of the check, but you do not need to update them. To
+  perform this check on other pull requests, a maintainer can add the
+  :guilabel:`re-execute notebooks` label.
+
+- Each month, a GitHub workflow executes all of the notebooks, and creates a
+  pull request if any stored outputs are outdated.
+
+If a notebook uses random numbers, set the seed so that its outputs do not
+change each time it is executed.
+
+.. code-block:: python
+
+   rng = np.random.default_rng(seed=42)
+   noise = rng.normal(size=100)
+
+If a function generates random numbers, look for an argument that sets the
+seed, such as ``rng``, ``seed`` or ``random_seed``.
 
 If a notebook makes use of a Python package that is not included in
 PlasmaPy's requirements, included in the ``docs`` dependencies set as

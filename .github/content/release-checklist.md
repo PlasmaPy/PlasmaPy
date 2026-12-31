@@ -24,6 +24,8 @@ This issue is created from the [release checklist] for releasing a new version o
 
 - [ ] [Upgrade `uv.lock`], and fix new test failures. 🔒
 
+- [ ] Run the workflow to [update the example notebooks], and review and merge the PR if it creates one. Do this after upgrading `uv.lock`. 📓 [![update notebooks](https://github.com/PlasmaPy/PlasmaPy/actions/workflows/update-notebooks.yml/badge.svg)](https://github.com/PlasmaPy/PlasmaPy/actions/workflows/update-notebooks.yml)
+
 - [ ] Remove any remaining upper limits in the `dependencies` field in [
   `pyproject.toml`][`pyproject.toml`]. ⏩
 
@@ -147,6 +149,7 @@ Within a day, an automated PR will be made to PlasmaPy's [conda-forge feedstock]
 [stable documentation build]: https://docs.plasmapy.org/en/stable
 [tests]: https://github.com/PlasmaPy/PlasmaPy/actions/workflows/ci.yml
 [this record]: https://zenodo.org/doi/10.5281/zenodo.6774349
+[update the example notebooks]: https://github.com/PlasmaPy/PlasmaPy/actions/workflows/update-notebooks.yml
 [upgrade `uv.lock`]: https://github.com/PlasmaPy/PlasmaPy/actions/workflows/upgrade-uv-lock.yml
 [upstream docs]: https://github.com/PlasmaPy/PlasmaPy/actions/workflows/upstream-docs.yml
 [upstream tests]: https://github.com/PlasmaPy/PlasmaPy/actions/workflows/upstream-tests.yml

@@ -9,6 +9,7 @@ The [`.github/workflows`](.) directory contains [YAML] files that describe the [
 - [`ci.yml`](./ci.yml) — perform standard continuous integration (CI) checks on PRs
 - [`ci-comprehensive.yml`](./ci-comprehensive.yml) — run comprehensive tests, including tests that need an internet connection
 - [`ci-network.yml`](./ci-network.yml) — run tests that need an internet connection on PRs that change relevant files
+- [`ci-notebooks.yml`](./ci-notebooks.yml) — execute the example notebooks on PRs that change relevant files or are labeled with "re-execute notebooks"
 - [`upstream-tests.yml`](./upstream-tests.yml) — test against unreleased versions of upstream dependencies to find breaking changes before they make their way into a release
 - [`upstream-docs.yml`](./upstream-docs.yml) — build documentation against unreleased versions of upstream dependencies
 - [`linkcheck.yml`](./linkcheck.yml) — check the documentation for broken hyperlinks
@@ -17,6 +18,7 @@ The [`.github/workflows`](.) directory contains [YAML] files that describe the [
 
 - [`bump-minimum-dependencies.yml`](./bump-minimum-dependencies.yml) — create a PR to bump the minimum allowed versions of dependencies
 - [`upgrade-uv-lock.yml`](./upgrade-uv-lock.yml) — update the locked Python environments used in CI
+- [`update-notebooks.yml`](./update-notebooks.yml) — execute the example notebooks each month, and create a PR if their stored outputs are outdated
 - [`copilot-setup-steps.yml`](./copilot-setup-steps.yml) — set up the development environment for GitHub Copilot's cloud agent
 
 ### Release process
