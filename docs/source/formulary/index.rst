@@ -7,6 +7,10 @@ Formulary (`plasmapy.formulary`)
 `plasmapy.formulary` provides theoretical formulas for calculation of
 physical quantities helpful for plasma physics. |:abacus:|
 
+For an analogous plasma formulary written in Julia, see
+`PlasmaFormulary.jl`_, which is developed as part of the `JuliaPlasma`_
+project.
+
 .. table::
    :widths: 5 16
 
@@ -95,3 +99,6 @@ API
 ===
 
 .. automodapi:: plasmapy.formulary
+
+.. _JuliaPlasma: https://github.com/JuliaPlasma
+.. _PlasmaFormulary.jl: https://github.com/JuliaPlasma/PlasmaFormulary.jl
