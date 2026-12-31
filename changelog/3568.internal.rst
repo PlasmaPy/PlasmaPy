@@ -1,0 +1,2 @@
+Used the same processor settings each time the example notebooks are executed,
+so that their stored outputs do not depend on the type of processor.
