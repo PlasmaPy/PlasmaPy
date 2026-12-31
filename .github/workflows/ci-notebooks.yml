@@ -1,0 +1,87 @@
+# Execute the example notebooks when a pull request changes files that could
+# affect them, or when it has the 're-execute notebooks' label.
+#
+# The check fails if a notebook raises an exception. If the new outputs are
+# different from the outputs stored in a notebook, the differences are listed
+# in the summary of the workflow run, but the check does not fail. The
+# notebooks session is defined in noxfile.py.
+#
+# Do not make this a required check, since it is skipped for most pull
+# requests.
+
+name: notebooks
+
+on:
+  pull_request:
+    types: [labeled, opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+
+  changes:
+    name: Check if notebooks need to be executed
+    runs-on: ubuntu-latest
+    # Skip this when other labels are added
+    if: >-
+      github.event_name == 'pull_request' &&
+      (github.event.action != 'labeled' || github.event.label.name == 're-execute notebooks')
+    permissions:
+      pull-requests: read
+    outputs:
+      execute: ${{ steps.check.outputs.execute }}
+
+    steps:
+
+    - name: Check label and changed files
+      id: check
+      run: |
+        files=$(gh api --paginate "repos/$REPOSITORY/pulls/$NUMBER/files" --jq '.[].filename')
+        pattern='^(docs/source/notebooks/|src/plasmapy/|tools/execute_notebooks\.py$|noxfile\.py$|uv\.lock$|\.github/workflows/ci-notebooks\.yml$)'
+        if [ "$HAS_LABEL" = true ] || grep -qE "$pattern" <<< "$files"; then
+          echo "execute=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "execute=false" >> "$GITHUB_OUTPUT"
+        fi
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 're-execute notebooks') }}
+        NUMBER: ${{ github.event.pull_request.number }}
+        REPOSITORY: ${{ github.repository }}
+
+  notebooks:
+    name: Execute example notebooks, Python 3.14, Ubuntu
+    needs: changes
+    # The changes job is skipped for manual runs
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'workflow_dispatch' || needs.changes.outputs.execute == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # This is set for the job instead of the workflow so that runs in which
+    # the job is skipped do not cancel other runs.
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+    steps:
+
+    - name: Checkout code
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v10.4.2
+      with:
+        python-version: '3.14'
+        enable-cache: true
+        cache-suffix: notebooks-3.14-${{ runner.os }}
+
+    - name: Run Nox session notebooks
+      run: uvx nox --session notebooks -- --summary "$GITHUB_STEP_SUMMARY"
+      env:
+        # Used to download data without exceeding the rate limit
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -46,6 +46,7 @@ jobs:
             'priority: medium',
             'priority: very high',
             'prototype 🏗️',
+            're-execute notebooks',
             'run comprehensive tests',
             'run upstream tests',
             'skip changelog checks',
