@@ -1,0 +1,3 @@
+Configured ``codespell`` and ``typos`` to ignore images stored in the outputs of
+Jupyter notebooks, because correcting apparent typos in encoded images corrupts
+them.

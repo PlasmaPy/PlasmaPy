@@ -1,4 +1,10 @@
 [default]
+extend-ignore-re = [
+    # base64-encoded images in the outputs of Jupyter notebooks
+    '[A-Za-z0-9+/=]{60,}',
+    # identifiers in SVG images created by Matplotlib
+    '\bm[0-9a-f]{10}\b',
+]
 
 [default.extend-words]
 aas = "aas"
