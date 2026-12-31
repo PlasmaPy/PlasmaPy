@@ -1,0 +1,4 @@
+Fixed the example notebook on synthetic charged particle radiography with a
+wire mesh, which had stopped working because ``field_weighting`` is now an
+argument of `~plasmapy.diagnostics.charged_particle_radiography.synthetic_radiography.Tracker`
+instead of its ``run`` method.
