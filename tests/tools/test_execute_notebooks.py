@@ -14,6 +14,8 @@ from PIL import Image
 from tools import execute_notebooks
 from tools.execute_notebooks import compare_outputs, find_notebooks, main
 
+ROOT = Path(execute_notebooks.__file__).parents[1]
+
 
 def stream(text: str, name: str = "stdout") -> dict[str, Any]:
     return {"output_type": "stream", "name": name, "text": text}
@@ -262,19 +264,27 @@ def test_summary(notebooks: Path, tmp_path: Path) -> None:
     assert "unchanged.ipynb" not in text
 
 
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        (ROOT / "src" / "plasmapy" / "a.py", Path("src/plasmapy/a.py")),
+        (ROOT / "docs" / "a.py", Path("docs/a.py")),
+        (ROOT / ".venv" / "lib" / "site-packages" / "a.py", Path("site-packages/a.py")),
+        (Path("/tmp/ipykernel_123/456.py"), "<cell>"),  # noqa: S108
+    ],
+)
 def test_write_removes_local_paths(
-    notebooks: Path, monkeypatch: pytest.MonkeyPatch
+    path: Path, expected: Path | str, notebooks: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Test that the location of the repository is not stored in notebooks."""
-    root = Path(execute_notebooks.__file__).parents[1]
-    warning = f"{root / 'src' / 'plasmapy' / 'a.py'}:1: UserWarning: b"
-    contents = notebook([stream(warning, "stderr")])
+    """Test that only the paths in printed text are changed when stored."""
+    text = "{}:1: \x1b[31mUserWarning\x1b[0m: 0x7f3a 1.50\n"
+    contents = notebook([stream(text.format(path), "stderr")])
     monkeypatch.setattr(execute_notebooks, "_execute", lambda *_: contents)
-    path = notebooks / "changed.ipynb"
-    assert main(["--write", str(path)]) == 0
+    file = notebooks / "changed.ipynb"
+    assert main(["--write", str(file)]) == 0
 
-    text = json.loads(path.read_text())["cells"][1]["outputs"][0]["text"]
-    assert text == f"{Path('src/plasmapy/a.py')}:1: UserWarning: b"
+    stored = json.loads(file.read_text())["cells"][1]["outputs"][0]["text"]
+    assert stored == text.format(expected)
 
 
 def svg_output(*, date: str, identifier: str, height: float) -> dict[str, Any]:
