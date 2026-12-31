@@ -9,7 +9,7 @@
 # Do not make this a required check, since it is skipped for most pull
 # requests.
 
-name: notebooks
+name: Check notebooks
 
 on:
   pull_request:
