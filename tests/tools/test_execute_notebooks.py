@@ -275,3 +275,28 @@ def test_write_removes_local_paths(
 
     text = json.loads(path.read_text())["cells"][1]["outputs"][0]["text"]
     assert text == f"{Path('src/plasmapy/a.py')}:1: UserWarning: b"
+
+
+def svg_output(*, date: str, identifier: str, height: float) -> dict[str, Any]:
+    """Create an output with an SVG figure like those made by Matplotlib."""
+    svg = f"""<svg>
+     <metadata><dc:date>{date}</dc:date></metadata>
+     <path d="M 57.6 {height}" clip-path="url(#p{identifier})"/>
+     <clipPath id="p{identifier}"/>
+    </svg>"""
+    return {
+        "output_type": "display_data",
+        "data": {"image/svg+xml": svg, "text/plain": "<Figure size 640x480>"},
+        "metadata": {},
+    }
+
+
+@pytest.mark.parametrize(
+    ("height", "expected"),
+    [(307.584, []), (369.1008, ["code cell 1: image/svg+xml changed"])],
+)
+def test_compare_svg(height: float, expected: list[str]) -> None:
+    """Test that only the date and identifiers of SVG figures are ignored."""
+    old = svg_output(date="2026-12-31", identifier="0123456789", height=307.584)
+    new = svg_output(date="2027-01-02", identifier="abcdef0123", height=height)
+    assert compare_outputs(notebook([old]), notebook([new])) == expected
