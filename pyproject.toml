@@ -516,6 +516,8 @@ tru,
 ue,
 ue,
 windo"""
+# Ignore base64-encoded images in the outputs of Jupyter notebooks
+ignore-regex = "[A-Za-z0-9+/=]{60,}"
 skip = "*.png,*cache*,*egg*,.git,.hypothesis,.idea,.nox,.tox,build,*charged_particle*.ipynb,venv"
 
 [tool.check-manifest]
