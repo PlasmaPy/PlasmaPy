@@ -1,0 +1,2 @@
+Set the seeds of the random number generators in two example notebooks on
+synthetic charged particle radiography so that their outputs are reproducible.
