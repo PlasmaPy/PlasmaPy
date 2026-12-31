@@ -1,0 +1,2 @@
+Replaced the deprecated ``app-id`` input with ``client-id`` in GitHub workflows
+that create pull requests.
