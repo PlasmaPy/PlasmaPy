@@ -1,0 +1,4 @@
+Simplified how |Quantity| type annotations are displayed in function
+signatures in the documentation. For example, an annotation that was
+displayed as ``Annotated[Quantity, Unit('1 / m3')]`` is now displayed as
+``Quantity['m⁻³']``.
