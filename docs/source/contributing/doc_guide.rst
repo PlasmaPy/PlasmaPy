@@ -432,7 +432,7 @@ various |Sphinx| extensions.
 .. rst:role:: py
 
    Used for in-line Python code formatting. Defined using
-   :confval:`rst_prolog` in |docs/conf.py|_.
+   :confval:`rst_prolog` in |docs/source/conf.py|_.
 
 .. rst:role:: sub
 
@@ -456,12 +456,12 @@ Example notebooks
 -----------------
 
 PlasmaPy's documentation includes an |example gallery| of |Jupyter|
-notebooks. The notebooks are located in |docs/notebooks|_. The example
+notebooks. The notebooks are located in |docs/source/notebooks|_. The example
 gallery is built using |nbsphinx|.
 
 To add a notebook to the |example gallery|, include the :file:`.ipynb`
-file in the appropriate subdirectory of |docs/notebooks|_. The notebook
-must be included in an ``nbgallery`` directive in |docs/examples.rst|_
+file in the appropriate subdirectory of |docs/source/notebooks|_. The notebook
+must be included in an ``nbgallery`` directive in |docs/source/examples.rst|_
 (though this contains wildcards for most existing directories, so no
 additional step may be required).
 
@@ -502,7 +502,7 @@ Glossary definitions
 --------------------
 
 Define important terms in PlasmaPy's :ref:`glossary`, which is located
-at |docs/glossary.rst|_. Here is an example of a term defined within the
+at |docs/source/glossary.rst|_. Here is an example of a term defined within the
 :rst:dir:`glossary` |directive|.
 
 .. code-block:: rst
@@ -582,9 +582,9 @@ documentation for PlasmaPy and affiliated packages.
 
 * Use indentations of 3 spaces for |reStructuredText| blocks.
 
-* Store images within the |docs/_static|_ directory, except for images
+* Store images within the |docs/source/_static|_ directory, except for images
   that are generated during the |Sphinx| build. |:frame_photo:| The
-  |docs/_static|_ directory contains files that are used for the online
+  |docs/source/_static|_ directory contains files that are used for the online
   documentation but are not generated during the |Sphinx| build.
 
 * Avoid linking to websites that might disappear due to :wikipedia:`link
@@ -971,11 +971,11 @@ utilize |Sphinx| to generate their documentation.
 Configuration
 -------------
 
-The |docs/conf.py|_ file contains the configuration information needed
+The |docs/source/conf.py|_ file contains the configuration information needed
 to customize |Sphinx| behavior. The documentation for |Sphinx| lists the
 `configuration options`_ that can be set.
 
-The |docs/_static/css|_ directory contains CSS_ files with `style
+The |docs/source/_static/css|_ directory contains CSS_ files with `style
 overrides`_ for the `Read the Docs Sphinx Theme`_ to customize the look
 and feel of the online documentation.
 
@@ -1014,7 +1014,7 @@ extensions:
   broken out into its own package in the future.
 
 These extensions are specified in :confval:`extensions` configuration
-value in |docs/conf.py|_.
+value in |docs/source/conf.py|_.
 
 .. _external-references:
 
@@ -1034,7 +1034,7 @@ will show up as `~astropy.units.Quantity`.
 
 The external packages that we can cross-reference via the magic of
 `~sphinx.ext.intersphinx` are defined in :confval:`intersphinx_mapping`
-in |docs/conf.py|_. Intersphinx has already been set up in PlasmaPy to
+in |docs/source/conf.py|_. Intersphinx has already been set up in PlasmaPy to
 include the central |Python| documentation, as well as frequently used
 packages such as |Astropy|, |lmfit|, |matplotlib|, |NumPy|, |pandas|,
 |SciPy|, and |Sphinx|.
@@ -1074,7 +1074,7 @@ PlasmaPy contains pre-defined global substitutions that can be used
 elsewhere in the documentation. For example, we can write :rest:`|Quantity|`
 instead of ```~astropy.units.Quantity```, and :rest:`|Particle|` instead of
 ```~plasmapy.particles.particle_class.Particle```. These global
-substitutions are defined in |docs/_global_substitutions.py|_, and are
+substitutions are defined in |docs/source/_global_substitutions.py|_, and are
 summarized in the following table.
 
 .. collapse:: Click here to expand/collapse table of global substitutions
@@ -1126,14 +1126,14 @@ a BibTeX_ file which is then used to generate the
 then citeable from anywhere in the documentation.
 
 To add a new reference to the :doc:`../bibliography`, open
-|docs/bibliography.bib|_ and add the reference in `BibTeX format`_. The
+|docs/source/bibliography.bib|_ and add the reference in `BibTeX format`_. The
 citekey should generally be the surname of the first author (all lower
 case) followed by a colon and the year. A letter should be added after
 the year when needed to disambiguate multiple references. Include the
 |DOI| if the reference has one. If the reference does not have a |DOI|,
 then include the URL. The ISBN or ISSN number should be included for
 books. The ``misc`` field type should be used when citing data sets and
-software. Please follow the existing style in |docs/bibliography.bib|_
+software. Please follow the existing style in |docs/source/bibliography.bib|_
 and alphabetize references by the surname of the first author. To
 preserve capitalization, enclose words or phrases within curly brackets
 (e.g., ``{NumPy}``).
@@ -1156,9 +1156,9 @@ Creating a documentation stub file for a new module
 When the narrative documentation does not index a subpackage (a
 directory) or module (a :file:`.py` file) with ``automodule``,
 ``automodapi``, or the like, then a stub file must be created for that
-particular subpackage or module in |docs/api_static|_. For example, the
+particular subpackage or module in |docs/source/api_static|_. For example, the
 stub file for `plasmapy.particles.atomic` is placed at
-:file:`docs/api_static/plasmapy.particles.atomic.rst` and its contents
+:file:`docs/source/api_static/plasmapy.particles.atomic.rst` and its contents
 look like:
 
   .. code-block:: rst
@@ -1184,8 +1184,8 @@ error or the absence of the module in the documentation build.
    subpackage in the :file:`src/plasmapy/io/` directory and the
    :py:`plasmapy.io.readers` module via :file:`src/plasmapy/io/readers.py`. It
    will then be necessary to create stub files at both
-   :file:`docs/api_static/plasmapy.io.rst` and
-   :file:`docs/api_static/plasmapy.io.readers.rst`.
+   :file:`docs/source/api_static/plasmapy.io.rst` and
+   :file:`docs/source/api_static/plasmapy.io.readers.rst`.
 
 Templating
 ----------
@@ -1225,7 +1225,7 @@ and make_.
 
 * Running ``nox -s docs`` will install an isolated virtual environment
   with ``uv`` that will be used to build the documentation at
-  :file:`docs/_build/html/`.
+  :file:`docs/build/html/`.
 
 * Using make_ will build the documentation based off of what is in the
   current directory structure. make_ is quicker for local builds than
@@ -1305,10 +1305,10 @@ sphinx-build_. We recommend starting with |Nox|.
 
       .. code-block:: bash
 
-         sphinx-build docs docs/_build/_html -b html
+         sphinx-build docs/source docs/build/html -b html
 
 The documentation landing page can be opened with a web browser at
-:file:`docs/_build/html/index.html`.
+:file:`docs/build/html/index.html`.
 
 To check hyperlinks locally, run:
 
@@ -1330,7 +1330,7 @@ To check hyperlinks locally, run:
 
       .. code-block:: bash
 
-         sphinx-build docs docs/_build/_html -b linkcheck
+         sphinx-build docs/source docs/build/linkcheck -b linkcheck
 
 .. tip::
 
@@ -1369,7 +1369,7 @@ typo and changing it to ```plasmapy.particles```.
    ```plasmapy.particles.particle_class.Particle``` instead of
    ```plasmapy.particles.Particle```) or a :ref:`reStructuredText
    substitution <substitutions>` like :rest:`|Particle|` as defined in
-   |docs/_global_substitutions.py|_.
+   |docs/source/_global_substitutions.py|_.
 
 This warning may occur when a new module or subpackage is created
 without :ref:`creating a stub file <api-static>` for it.
@@ -1384,7 +1384,7 @@ of a parameter. To resolve this warning, first move information about
 the *meaning* of a parameter from the type specification into the
 parameter description that begins on the following line. To expand the
 list of allowed words or patterns in type specifications, add a regular
-expression to ``nitpick_ignore_regex`` in |docs/conf.py|_.
+expression to ``nitpick_ignore_regex`` in |docs/source/conf.py|_.
 
 This warning may also occur when there is an extra space between a
 Sphinx |role| and the argument it is intended to act on. For example,
@@ -1394,7 +1394,7 @@ Missing documentation pages for new modules
 -------------------------------------------
 
 When a new module or subpackage is created, it is usually necessary to
-:ref:`create a stub file <api-static>` for it in |docs/api_static|_. A
+:ref:`create a stub file <api-static>` for it in |docs/source/api_static|_. A
 missing stub file can lead to either a ``reference target not found``
 error or missing documentation pages.
 
@@ -1518,7 +1518,7 @@ This warning can be resolved by:
 In the |docs|_ directory, the tables of contents are generally located
 in :file:`index.rst` in the same directory as the source files. For
 example Jupyter notebooks, the tables of contents are in
-|docs/examples.rst|_.
+|docs/source/examples.rst|_.
 
 .. |role| replace:: :term:`role`
 .. |roles| replace:: :term:`roles <role>`
@@ -1571,11 +1571,11 @@ example Jupyter notebooks, the tables of contents are in
 .. A workaround for nested inline literals so that the filename will get
    formatted like a file but will be a link. In the text, these get used
    with the syntax for a substitution followed by an underscore to
-   indicate that it's for a link: |docs/_static|_
+   indicate that it's for a link: |docs/source/_static|_
 
 .. For these workarounds, if the replacement is something in single back
    ticks (e.g., `xarray`), then it should also be added to
-   nitpick_ignore_regex in docs/conf.py so that it doesn't get counted
+   nitpick_ignore_regex in docs/source/conf.py so that it doesn't get counted
    as an error.
 
 .. |example gallery| replace:: :ref:`example gallery <examples>`
@@ -1583,35 +1583,35 @@ example Jupyter notebooks, the tables of contents are in
 .. _`docs`: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs
 .. |docs| replace:: :file:`docs`
 
-.. _`docs/_static`: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/_static
-.. |docs/_static| replace:: :file:`docs/_static`
+.. _`docs/source/_static`: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/source/_static
+.. |docs/source/_static| replace:: :file:`docs/source/_static`
 
-.. _`docs/_static/css`: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/_static/css
-.. |docs/_static/css| replace:: :file:`docs/_static/css`
+.. _`docs/source/_static/css`: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/source/_static/css
+.. |docs/source/_static/css| replace:: :file:`docs/source/_static/css`
 
-.. _`docs/about/credits.rst`: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/about/credits.rst
-.. |docs/about/credits.rst| replace:: :file:`docs/about/credits.rst`
+.. _`docs/source/about/credits.rst`: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/source/about/credits.rst
+.. |docs/source/about/credits.rst| replace:: :file:`docs/source/about/credits.rst`
 
-.. _`docs/api_static`: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/api_static
-.. |docs/api_static| replace:: :file:`docs/api_static`
+.. _`docs/source/api_static`: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/source/api_static
+.. |docs/source/api_static| replace:: :file:`docs/source/api_static`
 
-.. _`docs/conf.py`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/conf.py
-.. |docs/conf.py| replace:: :file:`docs/conf.py`
+.. _`docs/source/conf.py`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/source/conf.py
+.. |docs/source/conf.py| replace:: :file:`docs/source/conf.py`
 
-.. _`docs/examples.rst`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/examples.rst
-.. |docs/examples.rst| replace:: :file:`docs/examples.rst`
+.. _`docs/source/examples.rst`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/source/examples.rst
+.. |docs/source/examples.rst| replace:: :file:`docs/source/examples.rst`
 
-.. _`docs/glossary.rst`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/glossary.rst
-.. |docs/glossary.rst| replace:: :file:`docs/glossary.rst`
+.. _`docs/source/glossary.rst`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/source/glossary.rst
+.. |docs/source/glossary.rst| replace:: :file:`docs/source/glossary.rst`
 
-.. _`docs/bibliography.bib`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/bibliography.bib
-.. |docs/bibliography.bib| replace:: :file:`docs/bibliography.bib`
+.. _`docs/source/bibliography.bib`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/source/bibliography.bib
+.. |docs/source/bibliography.bib| replace:: :file:`docs/source/bibliography.bib`
 
-.. _`docs/_global_substitutions.py`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/_global_substitutions.py
-.. |docs/_global_substitutions.py| replace:: :file:`docs/_global_subtitutions.py`
+.. _`docs/source/_global_substitutions.py`: https://github.com/PlasmaPy/PlasmaPy/blob/main/docs/source/_global_substitutions.py
+.. |docs/source/_global_substitutions.py| replace:: :file:`docs/source/_global_substitutions.py`
 
-.. _docs/notebooks: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/notebooks
-.. |docs/notebooks| replace:: :file:`docs/notebooks`
+.. _docs/source/notebooks: https://github.com/PlasmaPy/PlasmaPy/tree/main/docs/source/notebooks
+.. |docs/source/notebooks| replace:: :file:`docs/source/notebooks`
 
 .. _`IPython.sphinxext.ipython_console_highlighting`: https://ipython.readthedocs.io/en/stable/sphinxext.html?highlight=IPython.sphinxext.ipython_console_highlighting#ipython-sphinx-directive-module
 .. |IPython.sphinxext.ipython_console_highlighting| replace:: `IPython.sphinxext.ipython_console_highlighting`

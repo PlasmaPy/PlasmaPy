@@ -7,9 +7,9 @@ entries corresponding to changes that have not been released.
 
 import pathlib
 
-repo = pathlib.Path(__file__).parent.parent
+repo = pathlib.Path(__file__).parents[2]
 changelog_directory = repo / "changelog"
-changelog_docs_directory = repo / "docs" / "changelog"
+changelog_docs_directory = repo / "docs" / "source" / "changelog"
 changelog_index_file = changelog_docs_directory / "index.rst"
 
 preamble = r""".. _changelog:

@@ -1,10 +1,10 @@
 # Define continuous integration checks to be run for all pull requests.
 #
 # These checks include running tests for different versions of Python,
-# building the documentation, and performing static type checking.
+# running doctests separately, building the documentation, and
+# performing static type checking.
 #
-# The checks are defined in `noxfile.py`. After installing uv, the
-# checks can be run locally in the top-level directory with
+# The checks are defined in `noxfile.py` and can be run locally with
 #
 #    uvx nox -s '<nox_session>'
 #
@@ -44,11 +44,18 @@ jobs:
       matrix:
         include:
 
-        - name: Tests, Python 3.15, skip slow tests, doctests, Ubuntu
-          # Doctests are run only for most recent Python (see noxfile.py)
+        - name: Tests, Python 3.15, skip slow tests, Ubuntu
           os: ubuntu-latest
           python: '3.15'
           nox_session: tests-3.15(skipslow)
+
+
+        - name: Doctests, Python 3.15, Ubuntu
+          # Doctests are run separately, and only for the most recent
+          # version of Python (see noxfile.py).
+          os: ubuntu-latest
+          python: '3.15'
+          nox_session: doctests
 
         - name: Tests, Python 3.14, with code coverage, Ubuntu
           os: ubuntu-latest
@@ -117,18 +124,18 @@ jobs:
     - name: Install HDF5 to build h5py from source
       # h5py does not yet provide wheels for Python 3.15. Limit this step to
       # the sessions that install h5py.
-      if: ${{ runner.os == 'Linux' && (startsWith(matrix.nox_session, 'tests-3.15') || matrix.nox_session == 'ty') }}
+      if: ${{ runner.os == 'Linux' && (startsWith(matrix.nox_session, 'tests-3.15') || matrix.nox_session == 'ty' || matrix.nox_session == 'doctests') }}
       run: sudo apt-get update && sudo apt-get install -y libhdf5-dev
 
     - name: Cache intersphinx inventories
       # Prevent an outage of another project's website from causing the
       # documentation build to fail. Sphinx downloads the inventories again
-      # when they are older than intersphinx_cache_limit in docs/conf.py.
+      # when they are older than intersphinx_cache_limit in docs/source/conf.py.
       if: ${{ matrix.nox_session == 'docs' }}
       uses: actions/cache@v6.1.0  # zizmor: ignore[cache-poisoning]
       with:
-        path: docs/_build/html/.doctrees/__intersphinx_cache__
-        key: intersphinx-${{ hashFiles('uv.lock', 'docs/conf.py') }}
+        path: docs/build/html/.doctrees/__intersphinx_cache__
+        key: intersphinx-${{ hashFiles('uv.lock', 'docs/source/conf.py') }}
 
     - name: Run Nox session ${{ matrix.nox_session }}
       shell: bash -el {0}
