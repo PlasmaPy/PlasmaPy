@@ -354,9 +354,6 @@ lint.extend-per-file-ignores."docs/source/notebooks/diagnostics/charged_particle
   "D103",
   "E741",
 ]
-lint.extend-per-file-ignores."docs/source/notebooks/diagnostics/charged_particle_radiography_particle_tracing_custom_source.ipynb" = [
-  "NPY002",
-]
 lint.extend-per-file-ignores."docs/source/notebooks/diagnostics/charged_particle_radiography_particle_tracing_wire_mesh.ipynb" = [
   "D103",
 ]
