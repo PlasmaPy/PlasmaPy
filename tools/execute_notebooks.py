@@ -235,6 +235,20 @@ def find_notebooks(paths: Iterable[Path]) -> list[Path]:
     return sorted(notebooks)
 
 
+def _remove_local_paths(notebook: dict[str, Any], root: Path = _ROOT) -> None:
+    """
+    Make paths in printed text relative to the top-level directory.
+
+    Warnings contain the path of the file that caused them, which depends on
+    where the repository is located.
+    """
+    for cell in _code_cells(notebook):
+        for output in cell["outputs"]:
+            if output["output_type"] == "stream":
+                text = _join(output["text"])
+                output["text"] = text.replace(f"{root}{os.sep}", "")
+
+
 def _execute(path: Path, timeout: int) -> Any:  # noqa: ANN401
     """Execute a notebook without changing the file, and return the result."""
     # Import these here so that the functions that compare notebooks can be
@@ -286,6 +300,7 @@ def process_notebook(path: Path, *, write: bool, timeout: int) -> _Result:
         else:
             details, status = [], "missing"
         if write and status != "unchanged":
+            _remove_local_paths(new)
             _write(new, path)
     except Exception as exc:  # noqa: BLE001
         message = _REPLACEMENTS[0][0].sub("", str(exc)).strip()

@@ -260,3 +260,18 @@ def test_summary(notebooks: Path, tmp_path: Path) -> None:
     assert "changed.ipynb`: outputs changed" in text
     assert "  code cell 1: text/plain changed\n" in text
     assert "unchanged.ipynb" not in text
+
+
+def test_write_removes_local_paths(
+    notebooks: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that the location of the repository is not stored in notebooks."""
+    root = Path(execute_notebooks.__file__).parents[1]
+    warning = f"{root / 'src' / 'plasmapy' / 'a.py'}:1: UserWarning: b"
+    contents = notebook([stream(warning, "stderr")])
+    monkeypatch.setattr(execute_notebooks, "_execute", lambda *_: contents)
+    path = notebooks / "changed.ipynb"
+    assert main(["--write", str(path)]) == 0
+
+    text = json.loads(path.read_text())["cells"][1]["outputs"][0]["text"]
+    assert text == f"{Path('src/plasmapy/a.py')}:1: UserWarning: b"
