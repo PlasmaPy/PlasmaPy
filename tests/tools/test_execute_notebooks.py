@@ -14,6 +14,8 @@ from PIL import Image
 from tools import execute_notebooks
 from tools.execute_notebooks import compare_outputs, find_notebooks, main
 
+ROOT = Path(execute_notebooks.__file__).parents[1]
+
 
 def stream(text: str, name: str = "stdout") -> dict[str, Any]:
     return {"output_type": "stream", "name": name, "text": text}
@@ -260,3 +262,51 @@ def test_summary(notebooks: Path, tmp_path: Path) -> None:
     assert "changed.ipynb`: outputs changed" in text
     assert "  code cell 1: text/plain changed\n" in text
     assert "unchanged.ipynb" not in text
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        (ROOT / "src" / "plasmapy" / "a.py", Path("src/plasmapy/a.py")),
+        (ROOT / "docs" / "a.py", Path("docs/a.py")),
+        (ROOT / ".venv" / "lib" / "site-packages" / "a.py", Path("site-packages/a.py")),
+        (Path("/tmp/ipykernel_123/456.py"), "<cell>"),  # noqa: S108
+    ],
+)
+def test_write_removes_local_paths(
+    path: Path, expected: Path | str, notebooks: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that only the paths in printed text are changed when stored."""
+    text = "{}:1: \x1b[31mUserWarning\x1b[0m: 0x7f3a 1.50\n"
+    contents = notebook([stream(text.format(path), "stderr")])
+    monkeypatch.setattr(execute_notebooks, "_execute", lambda *_: contents)
+    file = notebooks / "changed.ipynb"
+    assert main(["--write", str(file)]) == 0
+
+    stored = json.loads(file.read_text())["cells"][1]["outputs"][0]["text"]
+    assert stored == text.format(expected)
+
+
+def svg_output(*, date: str, identifier: str, height: float) -> dict[str, Any]:
+    """Create an output with an SVG figure like those made by Matplotlib."""
+    svg = f"""<svg>
+     <metadata><dc:date>{date}</dc:date></metadata>
+     <path d="M 57.6 {height}" clip-path="url(#p{identifier})"/>
+     <clipPath id="p{identifier}"/>
+    </svg>"""
+    return {
+        "output_type": "display_data",
+        "data": {"image/svg+xml": svg, "text/plain": "<Figure size 640x480>"},
+        "metadata": {},
+    }
+
+
+@pytest.mark.parametrize(
+    ("height", "expected"),
+    [(307.584, []), (369.1008, ["code cell 1: image/svg+xml changed"])],
+)
+def test_compare_svg(height: float, expected: list[str]) -> None:
+    """Test that only the date and identifiers of SVG figures are ignored."""
+    old = svg_output(date="2026-12-31", identifier="0123456789", height=307.584)
+    new = svg_output(date="2027-01-02", identifier="abcdef0123", height=height)
+    assert compare_outputs(notebook([old]), notebook([new])) == expected

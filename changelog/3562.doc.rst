@@ -1,0 +1,2 @@
+Stored the outputs of the example notebooks in the repository, so that the
+notebooks are no longer executed during each documentation build.

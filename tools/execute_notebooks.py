@@ -58,13 +58,22 @@ _IMAGE_TYPES = ("image/png", "image/jpeg")
 
 _NUMBER = re.compile(r"(?<![\w.])[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?(?![\w.])")
 
+# Paths that depend on where a notebook was executed
+_PATH_REPLACEMENTS = (
+    (re.compile(r"\S*ipykernel_\d+[/\\]\d+\.py"), "<cell>"),
+    (re.compile(r"[^\s'\"]*[/\\](?=(?:site-packages|src)[/\\])"), ""),
+)
+
 # Each pattern is replaced so that differences that do not matter are ignored
 _REPLACEMENTS = (
     (re.compile(r"\x1b\[[0-9;]*m"), ""),  # colors in tracebacks
     (re.compile(r"\b0x[0-9a-fA-F]+\b"), "0x..."),  # memory addresses
-    (re.compile(r"\S*ipykernel_\d+[/\\]\d+\.py"), "<cell>"),
-    (re.compile(r"[^\s'\"]*[/\\](?=(?:site-packages|src)[/\\])"), ""),
+    *_PATH_REPLACEMENTS,
 )
+
+# Parts of SVG figures made by Matplotlib that change with each execution
+_SVG_METADATA = re.compile(r"<metadata>.*?</metadata>", flags=re.DOTALL)
+_SVG_IDENTIFIER = re.compile(r"""(?<=["#])([A-Za-z_]\w*?)[0-9a-f]{10}(?=[")])""")
 
 # Lines that contain a progress bar made by tqdm
 _PROGRESS_BAR = re.compile(r"\d+%\|.*\|")
@@ -123,9 +132,29 @@ def _images_match(old: str, new: str) -> bool:
     return bool(np.mean(np.abs(old_pixels - new_pixels)) <= _IMAGE_TOLERANCE)
 
 
+def _svgs_match(old: str, new: str) -> bool:
+    """
+    Compare two SVG images as text, allowing for small differences.
+
+    The metadata contains the date, and the identifiers of elements such as
+    markers and clip paths are random.
+    """
+    old, new = (
+        _SVG_IDENTIFIER.sub(r"\1", _SVG_METADATA.sub("", svg)) for svg in (old, new)
+    )
+    return _texts_match(old, new)
+
+
 def _join(text: str | list[str]) -> str:
     """Join text that may be stored in a notebook as a list of lines."""
     return text if isinstance(text, str) else "".join(text)
+
+
+# How to compare images, with the preferred types first
+_COMPARISONS = {
+    **dict.fromkeys(_IMAGE_TYPES, _images_match),
+    "image/svg+xml": _svgs_match,
+}
 
 
 def _simplify_outputs(cell: dict[str, Any]) -> list[tuple[str, str]]:
@@ -148,7 +177,7 @@ def _simplify_outputs(cell: dict[str, Any]) -> list[tuple[str, str]]:
                 data = output["data"]
                 # Prefer images, because the text that accompanies an image
                 # only describes the figure
-                preferred = [k for k in (*_IMAGE_TYPES, "text/plain") if k in data]
+                preferred = [k for k in (*_COMPARISONS, "text/plain") if k in data]
                 key = next(iter(preferred or data), None)
                 if key is not None:
                     content = data[key]
@@ -201,7 +230,7 @@ def compare_outputs(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
         for (kind, old_content), (_, new_content) in zip(
             old_outputs, new_outputs, strict=True
         ):
-            matches = _images_match if kind in _IMAGE_TYPES else _texts_match
+            matches = _COMPARISONS.get(kind, _texts_match)
             if not matches(old_content, new_content):
                 differences.append(f"code cell {number}: {kind} changed")
     return differences
@@ -233,6 +262,23 @@ def find_notebooks(paths: Iterable[Path]) -> list[Path]:
         else:
             raise FileNotFoundError(f"Not a notebook or directory: {path}")
     return sorted(notebooks)
+
+
+def _remove_local_paths(notebook: dict[str, Any], root: Path = _ROOT) -> None:
+    """
+    Shorten paths in printed text that depend on where a notebook was executed.
+
+    Warnings contain the path of the file that caused them, which may be in
+    the repository, an installed package or a temporary file for a cell.
+    """
+    for cell in _code_cells(notebook):
+        for output in cell["outputs"]:
+            if output["output_type"] == "stream":
+                text = _join(output["text"])
+                text = text.replace(f"{root}{os.sep}", "")
+                for pattern, replacement in _PATH_REPLACEMENTS:
+                    text = pattern.sub(replacement, text)
+                output["text"] = text
 
 
 def _execute(path: Path, timeout: int) -> Any:  # noqa: ANN401
@@ -286,6 +332,7 @@ def process_notebook(path: Path, *, write: bool, timeout: int) -> _Result:
         else:
             details, status = [], "missing"
         if write and status != "unchanged":
+            _remove_local_paths(new)
             _write(new, path)
     except Exception as exc:  # noqa: BLE001
         message = _REPLACEMENTS[0][0].sub("", str(exc)).strip()
