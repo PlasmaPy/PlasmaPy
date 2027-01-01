@@ -142,8 +142,7 @@ name = "autodocsumm"
 version = "0.2.15"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/46/b7/f28dea12fae1d1ad1e706f5cf6d16e8d735f305ebee86fd9390e099bd27d/autodocsumm-0.2.15.tar.gz", hash = "sha256:eaf431e7a5a39e41a215311173c8b95e83859059df1ccf3b79c64bf3d5582b3c", size = 46674, upload-time = "2026-03-26T20:44:07.074Z" }
 wheels = [
@@ -1815,13 +1814,11 @@ name = "nbsphinx"
 version = "0.9.8"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" } },
     { name = "jinja2" },
     { name = "nbconvert" },
     { name = "nbformat" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
     { name = "traitlets" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/e7/d1/82081750f8a78ad0399c6ed831d42623b891904e8e7b8a75878225cf1dce/nbsphinx-0.9.8.tar.gz", hash = "sha256:d0765908399a8ee2b57be7ae881cf2ea58d66db3af7bbf33e6eb48f83bea5495", size = 417469, upload-time = "2025-11-28T17:41:02.336Z" }
@@ -1965,8 +1962,7 @@ name = "numpydoc"
 version = "1.11.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/c4/2f/5e9bf8ed0a93587b8089242b4926dfd04d4b3b0b65f04345d219a1225f03/numpydoc-1.11.0.tar.gz", hash = "sha256:26db0adaac8087e98da05c86b11198defd962aef7c21f4dffd2703c8c6eb4187", size = 101575, upload-time = "2026-09-15T16:31:08.905Z" }
 wheels = [
@@ -2181,23 +2177,21 @@ changelog = [
 dev = [
     { name = "autotyping" },
     { name = "check-manifest" },
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
     { name = "hypothesis" },
-    { name = "ipykernel" },
-    { name = "ipywidgets" },
-    { name = "jinja2" },
-    { name = "nbclient" },
-    { name = "nbformat" },
-    { name = "nbsphinx" },
+    { name = "ipykernel", marker = "python_full_version >= '3.13'" },
+    { name = "ipywidgets", marker = "python_full_version >= '3.13'" },
+    { name = "jinja2", marker = "python_full_version >= '3.13'" },
+    { name = "nbclient", marker = "python_full_version >= '3.13'" },
+    { name = "nbformat", marker = "python_full_version >= '3.13'" },
+    { name = "nbsphinx", marker = "python_full_version >= '3.13'" },
     { name = "nox" },
     { name = "nox-uv" },
-    { name = "numpydoc" },
-    { name = "pillow" },
-    { name = "plasmapy-sphinx", version = "2026.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "plasmapy-sphinx", version = "2026.12.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "numpydoc", marker = "python_full_version >= '3.13'" },
+    { name = "pillow", marker = "python_full_version >= '3.13'" },
+    { name = "plasmapy-sphinx", marker = "python_full_version >= '3.13'" },
     { name = "pre-commit" },
-    { name = "pygments" },
+    { name = "pygments", marker = "python_full_version >= '3.13'" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-filter-subpackage" },
@@ -2205,56 +2199,52 @@ dev = [
     { name = "pytest-rerunfailures" },
     { name = "pytest-xdist" },
     { name = "ruff" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
     { name = "sphinx-changelog" },
-    { name = "sphinx-copybutton" },
-    { name = "sphinx-gallery" },
-    { name = "sphinx-issues" },
-    { name = "sphinx-notfound-page" },
-    { name = "sphinx-reredirects" },
-    { name = "sphinx-rtd-theme" },
-    { name = "sphinx-tabs" },
-    { name = "sphinx-toolbox" },
-    { name = "sphinxcontrib-bibtex" },
-    { name = "sphinxcontrib-globalsubs" },
-    { name = "sphinxemoji" },
+    { name = "sphinx-copybutton", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-gallery", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-issues", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-notfound-page", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-reredirects", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-rtd-theme", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-tabs", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-toolbox", marker = "python_full_version >= '3.13'" },
+    { name = "sphinxcontrib-bibtex", marker = "python_full_version >= '3.13'" },
+    { name = "sphinxcontrib-globalsubs", marker = "python_full_version >= '3.13'" },
+    { name = "sphinxemoji", marker = "python_full_version >= '3.13'" },
     { name = "towncrier" },
     { name = "ty" },
     { name = "typing-extensions" },
-    { name = "unidecode" },
+    { name = "unidecode", marker = "python_full_version >= '3.13'" },
     { name = "zizmor" },
 ]
 docs = [
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "ipykernel" },
-    { name = "ipywidgets" },
-    { name = "jinja2" },
-    { name = "nbclient" },
-    { name = "nbformat" },
-    { name = "nbsphinx" },
-    { name = "numpydoc" },
-    { name = "pillow" },
-    { name = "plasmapy-sphinx", version = "2026.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "plasmapy-sphinx", version = "2026.12.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "pygments" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
+    { name = "ipykernel", marker = "python_full_version >= '3.13'" },
+    { name = "ipywidgets", marker = "python_full_version >= '3.13'" },
+    { name = "jinja2", marker = "python_full_version >= '3.13'" },
+    { name = "nbclient", marker = "python_full_version >= '3.13'" },
+    { name = "nbformat", marker = "python_full_version >= '3.13'" },
+    { name = "nbsphinx", marker = "python_full_version >= '3.13'" },
+    { name = "numpydoc", marker = "python_full_version >= '3.13'" },
+    { name = "pillow", marker = "python_full_version >= '3.13'" },
+    { name = "plasmapy-sphinx", marker = "python_full_version >= '3.13'" },
+    { name = "pygments", marker = "python_full_version >= '3.13'" },
     { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "sphinx-changelog" },
-    { name = "sphinx-copybutton" },
-    { name = "sphinx-gallery" },
-    { name = "sphinx-issues" },
-    { name = "sphinx-notfound-page" },
-    { name = "sphinx-reredirects" },
-    { name = "sphinx-rtd-theme" },
-    { name = "sphinx-tabs" },
-    { name = "sphinx-toolbox" },
-    { name = "sphinxcontrib-bibtex" },
-    { name = "sphinxcontrib-globalsubs" },
-    { name = "sphinxemoji" },
-    { name = "towncrier" },
-    { name = "unidecode" },
+    { name = "sphinx-changelog", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-copybutton", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-gallery", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-issues", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-notfound-page", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-reredirects", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-rtd-theme", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-tabs", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-toolbox", marker = "python_full_version >= '3.13'" },
+    { name = "sphinxcontrib-bibtex", marker = "python_full_version >= '3.13'" },
+    { name = "sphinxcontrib-globalsubs", marker = "python_full_version >= '3.13'" },
+    { name = "sphinxemoji", marker = "python_full_version >= '3.13'" },
+    { name = "towncrier", marker = "python_full_version >= '3.13'" },
+    { name = "unidecode", marker = "python_full_version >= '3.13'" },
 ]
 lint = [
     { name = "pre-commit" },
@@ -2277,49 +2267,51 @@ test = [
     { name = "pytest-xdist" },
 ]
 type-check = [
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
     { name = "hypothesis" },
-    { name = "ipykernel" },
-    { name = "ipywidgets" },
-    { name = "jinja2" },
-    { name = "nbclient" },
-    { name = "nbformat" },
-    { name = "nbsphinx" },
+    { name = "ipykernel", marker = "python_full_version >= '3.13'" },
+    { name = "ipywidgets", marker = "python_full_version >= '3.13'" },
+    { name = "jinja2", marker = "python_full_version >= '3.13'" },
+    { name = "nbclient", marker = "python_full_version >= '3.13'" },
+    { name = "nbformat", marker = "python_full_version >= '3.13'" },
+    { name = "nbsphinx", marker = "python_full_version >= '3.13'" },
     { name = "nox" },
     { name = "nox-uv" },
-    { name = "numpydoc" },
-    { name = "pillow" },
-    { name = "plasmapy-sphinx", version = "2026.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "plasmapy-sphinx", version = "2026.12.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "pygments" },
+    { name = "numpydoc", marker = "python_full_version >= '3.13'" },
+    { name = "pillow", marker = "python_full_version >= '3.13'" },
+    { name = "plasmapy-sphinx", marker = "python_full_version >= '3.13'" },
+    { name = "pygments", marker = "python_full_version >= '3.13'" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-filter-subpackage" },
     { name = "pytest-regressions" },
     { name = "pytest-rerunfailures" },
     { name = "pytest-xdist" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
     { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "sphinx-changelog" },
-    { name = "sphinx-copybutton" },
-    { name = "sphinx-gallery" },
-    { name = "sphinx-issues" },
-    { name = "sphinx-notfound-page" },
-    { name = "sphinx-reredirects" },
-    { name = "sphinx-rtd-theme" },
-    { name = "sphinx-tabs" },
-    { name = "sphinx-toolbox" },
-    { name = "sphinxcontrib-bibtex" },
-    { name = "sphinxcontrib-globalsubs" },
-    { name = "sphinxemoji" },
-    { name = "towncrier" },
+    { name = "sphinx-changelog", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-copybutton", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-gallery", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-issues", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-notfound-page", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-reredirects", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-rtd-theme", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-tabs", marker = "python_full_version >= '3.13'" },
+    { name = "sphinx-toolbox", marker = "python_full_version >= '3.13'" },
+    { name = "sphinxcontrib-bibtex", marker = "python_full_version >= '3.13'" },
+    { name = "sphinxcontrib-globalsubs", marker = "python_full_version >= '3.13'" },
+    { name = "sphinxemoji", marker = "python_full_version >= '3.13'" },
+    { name = "towncrier", marker = "python_full_version >= '3.13'" },
     { name = "ty" },
-    { name = "unidecode" },
+    { name = "unidecode", marker = "python_full_version >= '3.13'" },
 ]
 zizmor = [
     { name = "zizmor" },
 ]
+
+[package.group-requires-python]
+dev = ">=3.13,>=3.13"
+docs = ">=3.13"
+type-check = ">=3.13"
 
 [package.metadata]
 requires-dist = [
@@ -2350,22 +2342,21 @@ changelog = [
 dev = [
     { name = "autotyping", specifier = ">=24.9" },
     { name = "check-manifest", specifier = ">=0.51" },
-    { name = "docutils", specifier = ">=0.22" },
+    { name = "docutils", marker = "python_full_version >= '3.13'", specifier = ">=0.22" },
     { name = "hypothesis", specifier = ">=6.173" },
-    { name = "ipykernel", specifier = ">=7.4" },
-    { name = "ipywidgets", specifier = ">=8.1.8" },
-    { name = "jinja2", specifier = ">=3.1.6" },
-    { name = "nbclient", specifier = ">=0.11" },
-    { name = "nbformat", specifier = ">=5.11.1" },
-    { name = "nbsphinx", specifier = ">=0.9.8" },
+    { name = "ipykernel", marker = "python_full_version >= '3.13'", specifier = ">=7.4" },
+    { name = "ipywidgets", marker = "python_full_version >= '3.13'", specifier = ">=8.1.8" },
+    { name = "jinja2", marker = "python_full_version >= '3.13'", specifier = ">=3.1.6" },
+    { name = "nbclient", marker = "python_full_version >= '3.13'", specifier = ">=0.11" },
+    { name = "nbformat", marker = "python_full_version >= '3.13'", specifier = ">=5.11.1" },
+    { name = "nbsphinx", marker = "python_full_version >= '3.13'", specifier = ">=0.9.8" },
     { name = "nox", specifier = ">=2026.10.20" },
     { name = "nox-uv", specifier = ">=0.8.2" },
-    { name = "numpydoc", specifier = ">=1.11" },
-    { name = "pillow", specifier = ">=13" },
-    { name = "plasmapy-sphinx", marker = "python_full_version < '3.13'", specifier = ">=2026.1" },
+    { name = "numpydoc", marker = "python_full_version >= '3.13'", specifier = ">=1.11" },
+    { name = "pillow", marker = "python_full_version >= '3.13'", specifier = ">=13" },
     { name = "plasmapy-sphinx", marker = "python_full_version >= '3.13'", specifier = ">=2026.12" },
     { name = "pre-commit", specifier = ">=4.7" },
-    { name = "pygments", specifier = ">=2.21" },
+    { name = "pygments", marker = "python_full_version >= '3.13'", specifier = ">=2.21" },
     { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
     { name = "pytest-filter-subpackage", specifier = ">=0.2" },
@@ -2373,53 +2364,54 @@ dev = [
     { name = "pytest-rerunfailures", specifier = ">=16.7" },
     { name = "pytest-xdist", specifier = ">=3.9" },
     { name = "ruff", specifier = ">=0.17.7" },
-    { name = "sphinx", specifier = ">=9.1" },
+    { name = "sphinx", marker = "python_full_version >= '3.13'", specifier = ">=9.1" },
     { name = "sphinx-changelog", specifier = ">=1.6" },
-    { name = "sphinx-copybutton", specifier = ">=0.5.2" },
-    { name = "sphinx-gallery", specifier = ">=0.22.1" },
-    { name = "sphinx-issues", specifier = ">=6" },
-    { name = "sphinx-notfound-page", specifier = ">=1.1" },
-    { name = "sphinx-reredirects", specifier = ">=1.1" },
-    { name = "sphinx-rtd-theme", specifier = ">=3.1" },
-    { name = "sphinx-tabs", specifier = ">=3.5" },
-    { name = "sphinx-toolbox", specifier = ">=4.4" },
-    { name = "sphinxcontrib-bibtex", specifier = ">=2.7" },
-    { name = "sphinxcontrib-globalsubs", specifier = ">=1.1" },
-    { name = "sphinxemoji", specifier = ">=0.3.2" },
+    { name = "sphinx-changelog", marker = "python_full_version >= '3.13'", specifier = ">=1.6" },
+    { name = "sphinx-copybutton", marker = "python_full_version >= '3.13'", specifier = ">=0.5.2" },
+    { name = "sphinx-gallery", marker = "python_full_version >= '3.13'", specifier = ">=0.22.1" },
+    { name = "sphinx-issues", marker = "python_full_version >= '3.13'", specifier = ">=6" },
+    { name = "sphinx-notfound-page", marker = "python_full_version >= '3.13'", specifier = ">=1.1" },
+    { name = "sphinx-reredirects", marker = "python_full_version >= '3.13'", specifier = ">=1.1" },
+    { name = "sphinx-rtd-theme", marker = "python_full_version >= '3.13'", specifier = ">=3.1" },
+    { name = "sphinx-tabs", marker = "python_full_version >= '3.13'", specifier = ">=3.5" },
+    { name = "sphinx-toolbox", marker = "python_full_version >= '3.13'", specifier = ">=4.4" },
+    { name = "sphinxcontrib-bibtex", marker = "python_full_version >= '3.13'", specifier = ">=2.7" },
+    { name = "sphinxcontrib-globalsubs", marker = "python_full_version >= '3.13'", specifier = ">=1.1" },
+    { name = "sphinxemoji", marker = "python_full_version >= '3.13'", specifier = ">=0.3.2" },
     { name = "towncrier", specifier = ">=24.8" },
+    { name = "towncrier", marker = "python_full_version >= '3.13'", specifier = ">=24.8" },
     { name = "ty", specifier = ">=1.4" },
     { name = "typing-extensions", specifier = ">=4.16" },
-    { name = "unidecode", specifier = ">=1.4" },
+    { name = "unidecode", marker = "python_full_version >= '3.13'", specifier = ">=1.4" },
     { name = "zizmor", specifier = "==1.22" },
 ]
 docs = [
-    { name = "docutils", specifier = ">=0.22" },
-    { name = "ipykernel", specifier = ">=7.4" },
-    { name = "ipywidgets", specifier = ">=8.1.8" },
-    { name = "jinja2", specifier = ">=3.1.6" },
-    { name = "nbclient", specifier = ">=0.11" },
-    { name = "nbformat", specifier = ">=5.11.1" },
-    { name = "nbsphinx", specifier = ">=0.9.8" },
-    { name = "numpydoc", specifier = ">=1.11" },
-    { name = "pillow", specifier = ">=13" },
-    { name = "plasmapy-sphinx", marker = "python_full_version < '3.13'", specifier = ">=2026.1" },
+    { name = "docutils", marker = "python_full_version >= '3.13'", specifier = ">=0.22" },
+    { name = "ipykernel", marker = "python_full_version >= '3.13'", specifier = ">=7.4" },
+    { name = "ipywidgets", marker = "python_full_version >= '3.13'", specifier = ">=8.1.8" },
+    { name = "jinja2", marker = "python_full_version >= '3.13'", specifier = ">=3.1.6" },
+    { name = "nbclient", marker = "python_full_version >= '3.13'", specifier = ">=0.11" },
+    { name = "nbformat", marker = "python_full_version >= '3.13'", specifier = ">=5.11.1" },
+    { name = "nbsphinx", marker = "python_full_version >= '3.13'", specifier = ">=0.9.8" },
+    { name = "numpydoc", marker = "python_full_version >= '3.13'", specifier = ">=1.11" },
+    { name = "pillow", marker = "python_full_version >= '3.13'", specifier = ">=13" },
     { name = "plasmapy-sphinx", marker = "python_full_version >= '3.13'", specifier = ">=2026.12" },
-    { name = "pygments", specifier = ">=2.21" },
-    { name = "sphinx", specifier = ">=9.1" },
-    { name = "sphinx-changelog", specifier = ">=1.6" },
-    { name = "sphinx-copybutton", specifier = ">=0.5.2" },
-    { name = "sphinx-gallery", specifier = ">=0.22.1" },
-    { name = "sphinx-issues", specifier = ">=6" },
-    { name = "sphinx-notfound-page", specifier = ">=1.1" },
-    { name = "sphinx-reredirects", specifier = ">=1.1" },
-    { name = "sphinx-rtd-theme", specifier = ">=3.1" },
-    { name = "sphinx-tabs", specifier = ">=3.5" },
-    { name = "sphinx-toolbox", specifier = ">=4.4" },
-    { name = "sphinxcontrib-bibtex", specifier = ">=2.7" },
-    { name = "sphinxcontrib-globalsubs", specifier = ">=1.1" },
-    { name = "sphinxemoji", specifier = ">=0.3.2" },
-    { name = "towncrier", specifier = ">=24.8" },
-    { name = "unidecode", specifier = ">=1.4" },
+    { name = "pygments", marker = "python_full_version >= '3.13'", specifier = ">=2.21" },
+    { name = "sphinx", marker = "python_full_version >= '3.13'", specifier = ">=9.1" },
+    { name = "sphinx-changelog", marker = "python_full_version >= '3.13'", specifier = ">=1.6" },
+    { name = "sphinx-copybutton", marker = "python_full_version >= '3.13'", specifier = ">=0.5.2" },
+    { name = "sphinx-gallery", marker = "python_full_version >= '3.13'", specifier = ">=0.22.1" },
+    { name = "sphinx-issues", marker = "python_full_version >= '3.13'", specifier = ">=6" },
+    { name = "sphinx-notfound-page", marker = "python_full_version >= '3.13'", specifier = ">=1.1" },
+    { name = "sphinx-reredirects", marker = "python_full_version >= '3.13'", specifier = ">=1.1" },
+    { name = "sphinx-rtd-theme", marker = "python_full_version >= '3.13'", specifier = ">=3.1" },
+    { name = "sphinx-tabs", marker = "python_full_version >= '3.13'", specifier = ">=3.5" },
+    { name = "sphinx-toolbox", marker = "python_full_version >= '3.13'", specifier = ">=4.4" },
+    { name = "sphinxcontrib-bibtex", marker = "python_full_version >= '3.13'", specifier = ">=2.7" },
+    { name = "sphinxcontrib-globalsubs", marker = "python_full_version >= '3.13'", specifier = ">=1.1" },
+    { name = "sphinxemoji", marker = "python_full_version >= '3.13'", specifier = ">=0.3.2" },
+    { name = "towncrier", marker = "python_full_version >= '3.13'", specifier = ">=24.8" },
+    { name = "unidecode", marker = "python_full_version >= '3.13'", specifier = ">=1.4" },
 ]
 lint = [
     { name = "pre-commit", specifier = ">=4.7" },
@@ -2440,83 +2432,49 @@ test = [
     { name = "pytest-xdist", specifier = ">=3.9" },
 ]
 type-check = [
-    { name = "docutils", specifier = ">=0.22" },
+    { name = "docutils", marker = "python_full_version >= '3.13'", specifier = ">=0.22" },
     { name = "hypothesis", specifier = ">=6.173" },
-    { name = "ipykernel", specifier = ">=7.4" },
-    { name = "ipywidgets", specifier = ">=8.1.8" },
-    { name = "jinja2", specifier = ">=3.1.6" },
-    { name = "nbclient", specifier = ">=0.11" },
-    { name = "nbformat", specifier = ">=5.11.1" },
-    { name = "nbsphinx", specifier = ">=0.9.8" },
+    { name = "ipykernel", marker = "python_full_version >= '3.13'", specifier = ">=7.4" },
+    { name = "ipywidgets", marker = "python_full_version >= '3.13'", specifier = ">=8.1.8" },
+    { name = "jinja2", marker = "python_full_version >= '3.13'", specifier = ">=3.1.6" },
+    { name = "nbclient", marker = "python_full_version >= '3.13'", specifier = ">=0.11" },
+    { name = "nbformat", marker = "python_full_version >= '3.13'", specifier = ">=5.11.1" },
+    { name = "nbsphinx", marker = "python_full_version >= '3.13'", specifier = ">=0.9.8" },
     { name = "nox", specifier = ">=2026.10.20" },
     { name = "nox-uv", specifier = ">=0.8.2" },
-    { name = "numpydoc", specifier = ">=1.11" },
-    { name = "pillow", specifier = ">=13" },
-    { name = "plasmapy-sphinx", marker = "python_full_version < '3.13'", specifier = ">=2026.1" },
+    { name = "numpydoc", marker = "python_full_version >= '3.13'", specifier = ">=1.11" },
+    { name = "pillow", marker = "python_full_version >= '3.13'", specifier = ">=13" },
     { name = "plasmapy-sphinx", marker = "python_full_version >= '3.13'", specifier = ">=2026.12" },
-    { name = "pygments", specifier = ">=2.21" },
+    { name = "pygments", marker = "python_full_version >= '3.13'", specifier = ">=2.21" },
     { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
     { name = "pytest-filter-subpackage", specifier = ">=0.2" },
     { name = "pytest-regressions", specifier = ">=2.11" },
     { name = "pytest-rerunfailures", specifier = ">=16.7" },
     { name = "pytest-xdist", specifier = ">=3.9" },
-    { name = "sphinx", specifier = ">=9.1" },
-    { name = "sphinx-changelog", specifier = ">=1.6" },
-    { name = "sphinx-copybutton", specifier = ">=0.5.2" },
-    { name = "sphinx-gallery", specifier = ">=0.22.1" },
-    { name = "sphinx-issues", specifier = ">=6" },
-    { name = "sphinx-notfound-page", specifier = ">=1.1" },
-    { name = "sphinx-reredirects", specifier = ">=1.1" },
-    { name = "sphinx-rtd-theme", specifier = ">=3.1" },
-    { name = "sphinx-tabs", specifier = ">=3.5" },
-    { name = "sphinx-toolbox", specifier = ">=4.4" },
-    { name = "sphinxcontrib-bibtex", specifier = ">=2.7" },
-    { name = "sphinxcontrib-globalsubs", specifier = ">=1.1" },
-    { name = "sphinxemoji", specifier = ">=0.3.2" },
-    { name = "towncrier", specifier = ">=24.8" },
+    { name = "sphinx", marker = "python_full_version >= '3.13'", specifier = ">=9.1" },
+    { name = "sphinx-changelog", marker = "python_full_version >= '3.13'", specifier = ">=1.6" },
+    { name = "sphinx-copybutton", marker = "python_full_version >= '3.13'", specifier = ">=0.5.2" },
+    { name = "sphinx-gallery", marker = "python_full_version >= '3.13'", specifier = ">=0.22.1" },
+    { name = "sphinx-issues", marker = "python_full_version >= '3.13'", specifier = ">=6" },
+    { name = "sphinx-notfound-page", marker = "python_full_version >= '3.13'", specifier = ">=1.1" },
+    { name = "sphinx-reredirects", marker = "python_full_version >= '3.13'", specifier = ">=1.1" },
+    { name = "sphinx-rtd-theme", marker = "python_full_version >= '3.13'", specifier = ">=3.1" },
+    { name = "sphinx-tabs", marker = "python_full_version >= '3.13'", specifier = ">=3.5" },
+    { name = "sphinx-toolbox", marker = "python_full_version >= '3.13'", specifier = ">=4.4" },
+    { name = "sphinxcontrib-bibtex", marker = "python_full_version >= '3.13'", specifier = ">=2.7" },
+    { name = "sphinxcontrib-globalsubs", marker = "python_full_version >= '3.13'", specifier = ">=1.1" },
+    { name = "sphinxemoji", marker = "python_full_version >= '3.13'", specifier = ">=0.3.2" },
+    { name = "towncrier", marker = "python_full_version >= '3.13'", specifier = ">=24.8" },
     { name = "ty", specifier = ">=1.4" },
-    { name = "unidecode", specifier = ">=1.4" },
+    { name = "unidecode", marker = "python_full_version >= '3.13'", specifier = ">=1.4" },
 ]
 zizmor = [{ name = "zizmor", specifier = "==1.22" }]
 
 [[package]]
 name = "plasmapy-sphinx"
-version = "2026.1.0"
-source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version < '3.13' and sys_platform == 'win32'",
-    "python_full_version < '3.13' and sys_platform == 'emscripten'",
-    "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-]
-dependencies = [
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" } },
-    { name = "jinja2" },
-    { name = "packaging" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" } },
-    { name = "sphinx-gallery" },
-    { name = "sphinx-rtd-theme" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/b6/7e/219c7d5a0332198b1d43e401e47675eb855c04e353e5dc556bb079a16c56/plasmapy_sphinx-2026.1.0.tar.gz", hash = "sha256:2a1eed0e8f476f48f2d4298ca136bda69abc037ab81ed1461f505dc7e8e47503", size = 74139, upload-time = "2026-01-27T00:29:16.025Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/28/92/e1e914009ec32e0c4651a04e2f3cba81be8e1fc3b22146c7c2a1f9eb0b30/plasmapy_sphinx-2026.1.0-py3-none-any.whl", hash = "sha256:06ff1cecbb43584c52daaf46486df8264a47aa825e51e43f771dc9db4eec0093", size = 44415, upload-time = "2026-01-27T00:29:14.639Z" },
-]
-
-[[package]]
-name = "plasmapy-sphinx"
 version = "2026.12.0"
 source = { registry = "https://pypi.org/simple" }
-resolution-markers = [
-    "python_full_version >= '3.15' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version >= '3.15' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'win32'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-    "python_full_version == '3.13.*' and sys_platform == 'win32'",
-    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
-]
 dependencies = [
     { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" } },
     { name = "jinja2" },
@@ -2640,8 +2598,7 @@ name = "pybtex-docutils"
 version = "1.0.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" } },
     { name = "pybtex" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/7e/84/796ea94d26188a853660f81bded39f8de4cfe595130aef0dea1088705a11/pybtex-docutils-1.0.3.tar.gz", hash = "sha256:3a7ebdf92b593e00e8c1c538aa9a20bca5d92d84231124715acc964d51d93c6b", size = 18348, upload-time = "2023-08-22T18:47:54.833Z" }
@@ -2972,7 +2929,6 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "attrs" },
     { name = "rpds-py" },
-    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/22/f5/df4e9027acead3ecc63e50fe1e36aca1523e1719559c499951bb4b53188f/referencing-0.37.0.tar.gz", hash = "sha256:44aefc3142c5b842538163acb373e24cce6632bd54bdb01b21ad5863489f50d8", size = 78036, upload-time = "2025-10-13T15:30:48.871Z" }
 wheels = [
@@ -3350,8 +3306,7 @@ name = "sphinx-autodoc-typehints"
 version = "3.5.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/34/4f/4fd5583678bb7dc8afa69e9b309e6a99ee8d79ad3a4728f4e52fd7cb37c7/sphinx_autodoc_typehints-3.5.2.tar.gz", hash = "sha256:5fcd4a3eb7aa89424c1e2e32bedca66edc38367569c9169a80f4b3e934171fdb", size = 37839, upload-time = "2025-10-16T00:50:15.743Z" }
 wheels = [
@@ -3377,8 +3332,7 @@ name = "sphinx-copybutton"
 version = "0.5.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/fc/2b/a964715e7f5295f77509e59309959f4125122d648f86b4fe7d70ca1d882c/sphinx-copybutton-0.5.2.tar.gz", hash = "sha256:4cf17c82fb9646d1bc9ca92ac280813a3b605d8c421225fd9913154103ee1fbd", size = 23039, upload-time = "2023-04-14T08:10:22.998Z" }
 wheels = [
@@ -3391,8 +3345,7 @@ version = "0.22.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pillow" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/73/64/5f1e9b7780d387c6804d0f9d6f2f2dd89ac70e3bee73f61ffbfcc38defde/sphinx_gallery-0.22.1.tar.gz", hash = "sha256:15560a4c2dc0b4a4924c64e3bcb8c6dba7ddad6dcb77c50e255615e645eb18aa", size = 509262, upload-time = "2026-09-18T19:38:54.518Z" }
 wheels = [
@@ -3404,8 +3357,7 @@ name = "sphinx-issues"
 version = "6.0.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/95/4e/c9a46b19c90d4d3cdcbcaf0e4d392b09e5b41ec75b134bc5a1aa192be94f/sphinx_issues-6.0.0.tar.gz", hash = "sha256:f40f2c71cecb2068c7f06a53825778b674d58d8395b4ea60551a36164d2988e3", size = 15230, upload-time = "2026-03-13T17:23:32.501Z" }
 wheels = [
@@ -3419,7 +3371,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jinja2" },
     { name = "markupsafe" },
-    { name = "standard-imghdr", marker = "python_full_version >= '3.13'" },
+    { name = "standard-imghdr" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/43/98/43313781f29e8c6c46fec907430310172d6f207e95e4fbea9289990fbbfe/sphinx_jinja2_compat-0.4.1.tar.gz", hash = "sha256:0188f0802d42c3da72997533b55a00815659a78d3f81d4b4747b1fb15a5728e6", size = 5222, upload-time = "2025-08-06T20:06:25.824Z" }
 wheels = [
@@ -3431,8 +3383,7 @@ name = "sphinx-notfound-page"
 version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/6a/b2/67603444a8ee97b4a8ea71b0a9d6bab1727ed65e362c87e02f818ee57b8a/sphinx_notfound_page-1.1.0.tar.gz", hash = "sha256:913e1754370bb3db201d9300d458a8b8b5fb22e9246a816643a819a9ea2b8067", size = 7392, upload-time = "2025-01-28T18:45:02.871Z" }
 wheels = [
@@ -3445,14 +3396,12 @@ version = "1.10.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "certifi" },
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" } },
     { name = "idna" },
     { name = "jinja2" },
     { name = "pygments" },
     { name = "requests" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
     { name = "urllib3" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d0/a3/91293c0e0f0b76d0697ba7a41541929ca3f5457671d008bd84a9bde17e21/sphinx_prompt-1.10.2.tar.gz", hash = "sha256:47b592ba75caebd044b0eddf7a5a1b6e0aef6df587b034377cd101a999b686ba", size = 5566, upload-time = "2025-11-28T09:23:18.057Z" }
@@ -3465,8 +3414,7 @@ name = "sphinx-reredirects"
 version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/1b/8d/0e39fe2740d7d71417edf9a6424aa80ca2c27c17fc21282cdc39f90d5a40/sphinx_reredirects-1.1.0.tar.gz", hash = "sha256:fb9b195335ab14b43f8273287d0c7eeb637ba6c56c66581c11b47202f6718b29", size = 614624, upload-time = "2025-12-22T08:28:02.792Z" }
 wheels = [
@@ -3478,10 +3426,8 @@ name = "sphinx-rtd-theme"
 version = "3.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" } },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
     { name = "sphinxcontrib-jquery" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/86/61/a26cca0071a03c114b2337fb84436a6b0369b71e4f3db06770fc9af94382/sphinx_rtd_theme-3.1.1.tar.gz", hash = "sha256:a075b2114163d74050edb00c8b693d8ef29090ec0c3766ae729283520c4eb777", size = 2783731, upload-time = "2026-12-17T17:52:43.62Z" }
@@ -3494,11 +3440,9 @@ name = "sphinx-tabs"
 version = "3.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" } },
     { name = "pygments" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ce/30/ca5b0de830f369968d8e3483dd45a8908fd10169c05cd9837f0bd075982e/sphinx_tabs-3.5.0.tar.gz", hash = "sha256:91dba1187e4c35fd37380a56ac228bbd54c6c649b2351829f3bf033718277537", size = 17006, upload-time = "2026-03-03T23:00:30.404Z" }
 wheels = [
@@ -3515,15 +3459,13 @@ dependencies = [
     { name = "beautifulsoup4" },
     { name = "cachecontrol", extra = ["filecache"] },
     { name = "dict2css" },
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" } },
     { name = "domdf-python-tools" },
     { name = "filelock" },
     { name = "html5lib" },
     { name = "roman" },
     { name = "ruamel-yaml" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
     { name = "sphinx-autodoc-typehints" },
     { name = "sphinx-jinja2-compat" },
     { name = "sphinx-prompt" },
@@ -3550,12 +3492,10 @@ name = "sphinxcontrib-bibtex"
 version = "2.7.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "docutils", version = "0.22.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "docutils", version = "0.23.2", source = { registry = "https://pypi.org/simple" } },
     { name = "pybtex" },
     { name = "pybtex-docutils" },
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/15/6a/8e0b2c2420286389e7fed78ff361ec30e2f1d58c8560af8d64df5e7b61e0/sphinxcontrib_bibtex-2.7.0.tar.gz", hash = "sha256:fee700f7aae29bb8f654c62913f00d34ac44fc0b8ca0fa67ac922ff4453addee", size = 120669, upload-time = "2026-05-06T09:29:24.935Z" }
 wheels = [
@@ -3576,8 +3516,7 @@ name = "sphinxcontrib-globalsubs"
 version = "1.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/8d/14/2fcc90fed51fa38b89b73f784bac4bdfb5d539839fea4dfffe3db2ced080/sphinxcontrib_globalsubs-1.1.0.tar.gz", hash = "sha256:439c899035d54a14c097ea0b908d76c87c8f6d8914dccffd2f5fa5ad5edd3288", size = 4121, upload-time = "2026-02-28T09:40:20.499Z" }
 wheels = [
@@ -3598,8 +3537,7 @@ name = "sphinxcontrib-jquery"
 version = "4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/de/f3/aa67467e051df70a6330fe7770894b3e4f09436dea6881ae0b4f3d87cad8/sphinxcontrib-jquery-4.1.tar.gz", hash = "sha256:1620739f04e36a2c779f1a131a2dfd49b2fd07351bf1968ced074365933abc7a", size = 122331, upload-time = "2023-03-14T15:01:01.944Z" }
 wheels = [
@@ -3638,8 +3576,7 @@ name = "sphinxemoji"
 version = "0.3.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "sphinx", version = "9.1.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.13'" },
-    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.13'" },
+    { name = "sphinx", version = "9.2.0", source = { registry = "https://pypi.org/simple" } },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/ad/05/d531d8ce28eeb364e900dab98b8e236cf664a1b7f5fa93c212a5e87313aa/sphinxemoji-0.3.2.tar.gz", hash = "sha256:814da89a9a7603b7e4d85c487c7381656fa83632f20065e5ed782ab1dbbb5083", size = 45999, upload-time = "2025-12-15T12:01:56.885Z" }
 wheels = [
