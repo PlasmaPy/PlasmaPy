@@ -1,0 +1,2 @@
+Passed the name of the Nox session to the shell through an environment variable
+in GitHub workflows that run Nox, to follow recommended security practices.

@@ -139,7 +139,9 @@ jobs:
 
     - name: Run Nox session ${{ matrix.nox_session }}
       shell: bash -el {0}
-      run: uvx nox --session '${{ matrix.nox_session }}'
+      env:
+        NOX_SESSION: ${{ matrix.nox_session }}
+      run: uvx nox --session "$NOX_SESSION"
 
     - name: Upload coverage reports to Codecov
       if: ${{ contains(matrix.nox_session, 'cov') }}
