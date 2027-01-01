@@ -84,7 +84,7 @@ repos:
 - repo: https://github.com/adhtruong/mirrors-typos
   # Use mirrors-typos because `pre-commit autoupdate` has been reverting
   # the version of the primary typos repo from v1.x.y to v1.
-  rev: v1.53.0
+  rev: v1.54.0
   hooks:
   - id: typos
     name: typos (add false positives to _typos.toml)
