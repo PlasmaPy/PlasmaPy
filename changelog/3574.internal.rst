@@ -1,2 +1,0 @@
-Disabled GitHub permissions by default in seven GitHub workflows, so that
-permissions are only granted to the jobs that need them.
