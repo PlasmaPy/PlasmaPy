@@ -12,6 +12,8 @@ on:
         description: Version (e.g., v2024.5.0)
         required: true
 
+permissions: {}  # disable all GitHub permissions for the workflow
+
 jobs:
   release-checklist:
     name: Release checklist

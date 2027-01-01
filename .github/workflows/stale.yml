@@ -10,14 +10,16 @@ on:
   - cron: 42 4 * * 6
   workflow_dispatch:
 
-permissions:
-  actions: write
-  issues: write
-  pull-requests: write
+permissions: {}  # disable all GitHub permissions for the workflow
 
 jobs:
   stale:
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      issues: write
+      pull-requests: write
+
     steps:
     - uses: actions/stale@v11.0.0
       with:
