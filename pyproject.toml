@@ -109,7 +109,7 @@ docs = [
   "nbsphinx>=0.9.8",
   "numpydoc>=1.11",
   "pillow>=13",
-  "plasmapy-sphinx>=2026.1",
+  "plasmapy-sphinx>=2026.12",
   "pygments>=2.21",
   "sphinx>=9.1",
   "sphinx-copybutton>=0.5.2",
@@ -166,6 +166,9 @@ package-data."plasmapy.particles.data" = [ "*" ]
 write_to = "src/plasmapy/_version.py"
 
 [tool.uv]
+# plasmapy-sphinx 2026.12 requires Python 3.13+. Groups that include docs
+# (dev and type_check) inherit this requirement.
+dependency-groups.docs = { requires-python = ">=3.13" }
 # Prefer pre-built distributions when using lowest-direct resolution strategy or when using nightly wheels
 no-build-package = [ "astropy", "matplotlib", "numpy", "pandas", "scipy", "wrapt" ]
 # Use a dependency cooldown so that security vulnerabilities in upstream

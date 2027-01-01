@@ -1,0 +1,3 @@
+Switched to using the `plasmapy_sphinx.ext.quantity` extension to simplify how
+|Quantity| type annotations are displayed in the documentation, in place of
+equivalent code in :file:`docs/source/conf.py`.

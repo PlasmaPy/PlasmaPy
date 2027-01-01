@@ -316,6 +316,9 @@ def tests(session: nox.Session, test_specifier: nox._parametrize.Param) -> None:
             # @nox_uv.session for tests too.
             session.run_install(
                 *UV_SYNC,
+                # The default dev group includes docs, which does not
+                # support the oldest version of Python that we test.
+                "--no-default-groups",
                 "--group=test",
                 f"--python={session.virtualenv.location}",
                 env={"UV_PROJECT_ENVIRONMENT": session.virtualenv.location},
