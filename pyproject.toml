@@ -136,17 +136,17 @@ changelog = [
 ]
 lint = [
   "pre-commit>=4.7",
-  "ruff>=0.17.7",    # make ruff available to IDEs
+  "ruff>=0.17.8",    # make ruff available to IDEs
 ]
 manifest = [
   "check-manifest>=0.51",
 ]
 nox = [
-  "nox>=2026.10.20",
-  "nox-uv>=0.8.2",
+  "nox>=2026.12.24",
+  "nox-uv>=0.8.3",
 ]
 type_check = [
-  "ty>=1.4",
+  "ty>=1.5",
   { include-group = "docs" },
   { include-group = "nox" },
   { include-group = "test" },
