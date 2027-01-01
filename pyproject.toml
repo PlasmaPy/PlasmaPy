@@ -109,7 +109,9 @@ docs = [
   "nbsphinx>=0.9.8",
   "numpydoc>=1.11",
   "pillow>=13",
-  "plasmapy-sphinx>=2026.1",
+  # plasmapy-sphinx 2026.12 added plasmapy_sphinx.ext.quantity and dropped Python 3.12
+  "plasmapy-sphinx>=2026.1; python_version<'3.13'",
+  "plasmapy-sphinx>=2026.12; python_version>='3.13'",
   "pygments>=2.21",
   "sphinx>=9.1",
   "sphinx-copybutton>=0.5.2",
