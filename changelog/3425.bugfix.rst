@@ -1,0 +1,1 @@
+Accounted for the charge state ``Z`` when computing the ion mass ``m_i`` in `~plasmapy.formulary.braginskii.ClassicalTransport`.

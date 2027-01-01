@@ -355,7 +355,27 @@ class ClassicalTransport:
         # get ion mass and charge state
         if m_i is None:
             try:
-                self.m_i = particles.particle_mass(ion)
+                if (
+                    Z is not None
+                    and np.isfinite(Z)
+                    and Z >= 0
+                    and not isinstance(ion, particles.CustomParticle)
+                ):
+                    ion_particle = particles.Particle(ion)
+                    if not ion_particle.is_category("charged"):
+                        self.m_i = particles.particle_mass(ion, Z=Z)
+                        if float(Z).is_integer():
+                            ion = particles.Particle(ion, Z=int(Z))
+                    elif ion_particle.charge_number == Z:
+                        self.m_i = ion_particle.mass
+                    else:
+                        base_species = ion_particle.isotope or ion_particle.element
+                        if base_species is not None:
+                            self.m_i = particles.particle_mass(base_species, Z=Z)
+                        else:
+                            self.m_i = ion_particle.mass
+                else:
+                    self.m_i = particles.particle_mass(ion)
             except InvalidParticleError as ex:
                 raise ValueError(
                     f"Unable to find mass of particle: {ion} in ClassicalTransport",
