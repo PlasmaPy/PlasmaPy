@@ -9,6 +9,8 @@ on:
   pull_request_target:  # zizmor: ignore[dangerous-triggers]
     types: [closed]
 
+permissions: {}  # disable all GitHub permissions for the workflow
+
 jobs:
   remove-labels:
     runs-on: ubuntu-latest

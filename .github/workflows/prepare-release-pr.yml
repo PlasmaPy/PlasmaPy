@@ -22,6 +22,8 @@ on:
         required: true
         default: 10.5281/zenodo.16747747
 
+permissions: {}  # disable all GitHub permissions for the workflow
+
 jobs:
   create-pull-request:
     name: Create pull request

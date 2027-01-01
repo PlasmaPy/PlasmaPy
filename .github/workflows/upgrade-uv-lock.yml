@@ -10,6 +10,8 @@ on:
   - cron: 37 6 * * 1
   workflow_dispatch:
 
+permissions: {}  # disable all GitHub permissions for the workflow
+
 jobs:
   upgrade-requirements:
     name: Upgrade uv.lock
