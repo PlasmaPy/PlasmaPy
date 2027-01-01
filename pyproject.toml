@@ -152,7 +152,7 @@ type_check = [
   { include-group = "test" },
 ]
 zizmor = [
-  "zizmor==1.22",
+  "zizmor>=1.34",
 ]
 
 [tool.setuptools]
