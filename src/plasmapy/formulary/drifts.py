@@ -16,6 +16,16 @@ import numpy as np
 from plasmapy.utils.decorators import validate_quantities
 
 
+def _one_value_per_vector(values: u.Quantity) -> u.Quantity:
+    """
+    Add an axis for vector components to an array of scalars.
+
+    The result can be broadcast with an array of vectors for which the
+    last axis contains the components of each vector.
+    """
+    return values if values.isscalar else values[..., np.newaxis]
+
+
 @validate_quantities
 def diamagnetic_drift(
     dp: u.Quantity[u.Pa / u.m],
@@ -38,9 +48,11 @@ def diamagnetic_drift(
         ``(..., 3)`` that can be broadcast with ``dp``, in units
         convertible to tesla.
     n  : `~astropy.units.Quantity`
-        Number density in units convertible to m\ :sup:`-3`\ .
+        Number density in units convertible to m\ :sup:`-3`\ . If this is
+        an array, then it must contain one value per vector.
     q  : `~astropy.units.Quantity`
-        Particle charge in units convertible to coulombs.
+        Particle charge in units convertible to coulombs. If this is an
+        array, then it must contain one value per vector.
 
     Returns
     -------
@@ -77,7 +89,16 @@ def diamagnetic_drift(
     >>> diamagnetic_drift(dp, B, n=2 / u.m**3, q=1 * u.C)
     <Quantity [[-0.   , -0.   , -0.25 ],
                [ 0.125, -0.   , -0.   ]] m / s>
+
+    Different number densities and charges can be provided for each
+    vector.
+
+    >>> diamagnetic_drift(dp, B, n=[2, 5] / u.m**3, q=[1, 2] * u.C)
+    <Quantity [[-0.   , -0.   , -0.25 ],
+               [ 0.025, -0.   , -0.   ]] m / s>
     """
+    n = _one_value_per_vector(n)
+    q = _one_value_per_vector(q)
     cross = np.cross(dp, B)
     return -cross / q / n / (B * B).sum(-1, keepdims=True)
 
@@ -177,7 +198,8 @@ def force_drift(
         ``(..., 3)`` that can be broadcast with ``F``, in units
         convertible to tesla.
     q : `~astropy.units.Quantity`
-        Particle charge in units convertible to coulombs.
+        Particle charge in units convertible to coulombs. If this is an
+        array, then it must contain one value per vector.
 
     Returns
     -------
@@ -217,6 +239,7 @@ def force_drift(
     <Quantity [[ 0.   ,  0.   ,  0.25 ],
                [-0.125,  0.   ,  0.   ]] m / s>
     """
+    q = _one_value_per_vector(q)
     cross = np.cross(F.si.value, B.si.value) * F.unit * B.unit
     return cross / (q * (B * B).sum(-1, keepdims=True))
 

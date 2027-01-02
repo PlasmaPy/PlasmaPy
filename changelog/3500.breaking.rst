@@ -1,0 +1,4 @@
+Changed how `~plasmapy.formulary.drifts.diamagnetic_drift` and
+`~plasmapy.formulary.drifts.force_drift` broadcast arrays of number densities and
+charges. These arrays must now contain one value per vector, without an axis for
+vector components.
