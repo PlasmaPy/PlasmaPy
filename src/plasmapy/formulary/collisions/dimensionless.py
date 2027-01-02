@@ -10,6 +10,7 @@ from typing import Literal
 import astropy.units as u
 import numpy as np
 from astropy.constants.si import e, eps0, k_B
+from numpy.typing import NDArray
 
 from plasmapy import particles
 from plasmapy.formulary.collisions import lengths, misc
@@ -30,7 +31,7 @@ def coupling_parameter(  # noqa: PLR0917
     T: u.Quantity[u.K],
     n_e: u.Quantity[u.m**-3],
     species,
-    z_mean: float = np.nan,
+    z_mean: float | NDArray[np.floating] = np.nan,
     V: u.Quantity[u.m / u.s] = np.nan * u.m / u.s,
     method: Literal["classical", "quantum"] = "classical",
 ) -> u.Quantity[u.dimensionless_unscaled]:
@@ -57,7 +58,7 @@ def coupling_parameter(  # noqa: PLR0917
         A tuple containing string representations of the test particle
         (listed first) and the target particle (listed second).
 
-    z_mean : `~astropy.units.Quantity`, optional
+    z_mean : `float` or `~numpy.ndarray`, optional
         The average ionization (arithmetic mean) of a plasma for which a
         macroscopic description is valid. This parameter is used to
         compute the average ion density (given the average ionization
@@ -173,25 +174,23 @@ def coupling_parameter(  # noqa: PLR0917
         V=V,
     )
 
-    if np.isnan(z_mean):
+    is_missing = np.isnan(z_mean)
+    if np.any(is_missing):
         # using mean charge to get average ion density.
         # If you are running this, you should strongly consider giving
         # a value of z_mean as an argument instead.
         Z1 = np.abs(particles.atomic.charge_number(species[0]))
         Z2 = np.abs(particles.atomic.charge_number(species[1]))
-        Z = (Z1 + Z2) / 2
-        # getting ion density from electron density
-        n_i = n_e / Z
+        Z = np.where(is_missing, (Z1 + Z2) / 2, z_mean)
     else:
-        # getting ion density from electron density
-        n_i = n_e / z_mean
+        Z = z_mean
+    # getting ion density from electron density
+    n_i = n_e / Z
     # getting Wigner-Seitz radius based on ion density
     radius = Wigner_Seitz_radius(n_i)
     # Coulomb potential energy between particles
-    if np.isnan(z_mean):
-        coulomb_energy = charges[0] * charges[1] / (4 * np.pi * eps0 * radius)
-    else:
-        coulomb_energy = (z_mean * e) ** 2 / (4 * np.pi * eps0 * radius)
+    charge_product = np.where(is_missing, charges[0] * charges[1], (z_mean * e) ** 2)
+    coulomb_energy = charge_product / (4 * np.pi * eps0 * radius)
 
     if method == "classical":
         # classical thermal kinetic energy
@@ -227,7 +226,7 @@ def Knudsen_number(  # noqa: PLR0917
     T: u.Quantity[u.K],
     n_e: u.Quantity[u.m**-3],
     species,
-    z_mean: float = np.nan,
+    z_mean: float | NDArray[np.floating] = np.nan,
     V: u.Quantity[u.m / u.s] = np.nan * u.m / u.s,
     method: str = "classical",
 ) -> u.Quantity[u.dimensionless_unscaled]:
@@ -252,7 +251,7 @@ def Knudsen_number(  # noqa: PLR0917
         A tuple containing string representations of the test particle
         (listed first) and the target particle (listed second).
 
-    z_mean : `~astropy.units.Quantity`, optional
+    z_mean : `float` or `~numpy.ndarray`, optional
         The average ionization (arithmetic mean) of a plasma for which a
         macroscopic description is valid. This parameter is used to
         compute the average ion density (given the average ionization

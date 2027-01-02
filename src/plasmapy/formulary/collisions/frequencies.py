@@ -16,6 +16,7 @@ import astropy.units as u
 import numpy as np
 import scipy
 from astropy.constants.si import e, k_B, m_e
+from numpy.typing import NDArray
 
 from plasmapy import particles
 from plasmapy.formulary.collisions import coulomb, lengths, misc
@@ -613,7 +614,7 @@ def collision_frequency(  # noqa: PLR0917
     T: u.Quantity[u.K],
     n: u.Quantity[u.m**-3],
     species,
-    z_mean: float = np.nan,
+    z_mean: float | NDArray[np.floating] = np.nan,
     V: u.Quantity[u.m / u.s] = np.nan * u.m / u.s,
     method: str = "classical",
 ) -> u.Quantity[u.Hz]:
@@ -645,7 +646,7 @@ def collision_frequency(  # noqa: PLR0917
         A tuple containing string representations of the test particle
         (listed first) and the target particle (listed second).
 
-    z_mean : `~astropy.units.Quantity`, optional
+    z_mean : `float` or `~numpy.ndarray`, optional
         The average ionization (arithmetic mean) of a plasma for which a
         macroscopic description is valid. This parameter is used to
         compute the average ion density (given the average ionization
