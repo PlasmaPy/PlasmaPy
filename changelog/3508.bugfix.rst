@@ -1,0 +1,4 @@
+Fixed a bug where `~plasmapy.formulary.dielectric.cold_plasma_permittivity_SDP`
+and `~plasmapy.formulary.dielectric.cold_plasma_permittivity_LRP` raised an
+exception for some combinations of densities with different shapes, such as a
+scalar for the first species and an array for the second.

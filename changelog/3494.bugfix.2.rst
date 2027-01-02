@@ -1,0 +1,3 @@
+Fixed the expected unit of the ``kmax`` argument of
+`~plasmapy.formulary.radiation.thermal_bremsstrahlung`, which is now inverse
+meters. Previously, providing any value for ``kmax`` raised an exception.

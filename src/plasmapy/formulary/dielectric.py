@@ -18,6 +18,7 @@ import numpy as np
 from plasmapy.dispersion.dispersion_functions import plasma_dispersion_func_deriv
 from plasmapy.formulary.frequencies import gyrofrequency, plasma_frequency
 from plasmapy.formulary.speeds import thermal_speed
+from plasmapy.particles.decorators import particle_input
 from plasmapy.particles.particle_class import ParticleLike
 from plasmapy.particles.particle_collections import ParticleListLike
 from plasmapy.utils.decorators import (
@@ -43,6 +44,7 @@ RotatingTensorElements = namedtuple(
 """Output type for `~plasmapy.formulary.dielectric.cold_plasma_permittivity_LRP`."""
 
 
+@particle_input
 @validate_quantities(B={"can_be_negative": False}, omega={"can_be_negative": False})
 def cold_plasma_permittivity_SDP(
     B: u.Quantity[u.T],
@@ -69,7 +71,9 @@ def cold_plasma_permittivity_SDP(
 
     n : `list` of `~astropy.units.Quantity`
         `list` of species density in units convertible to per cubic meter
-        The order of the species densities should follow species.
+        The order of the species densities should follow species. The
+        density of each species can be a scalar or an array, and is
+        broadcast with ``B``, ``omega``, and the other densities.
 
     omega : `~astropy.units.Quantity`
         Electromagnetic wave frequency in rad/s.
@@ -84,6 +88,11 @@ def cold_plasma_permittivity_SDP(
 
     plasma : `~astropy.units.Quantity`
         The "plasma" dielectric tensor element, :math:`P`.
+
+    Raises
+    ------
+    `ValueError`
+        If ``species`` and ``n`` have different lengths.
 
     Notes
     -----
@@ -129,18 +138,21 @@ def cold_plasma_permittivity_SDP(
     >>> P
     <Quantity -4.8903...>
     """
+    # In-place addition would prevent the sums from being broadcast when
+    # the densities have different shapes.
     S, D, P = 1, 0, 1
 
-    for s, n_s in zip(species, n, strict=False):
+    for s, n_s in zip(species, n, strict=True):
         omega_c = gyrofrequency(B=B, particle=s, signed=True)
         omega_p = plasma_frequency(n=n_s, particle=s)
 
-        S += -(omega_p**2) / (omega**2 - omega_c**2)
-        D += omega_c / omega * omega_p**2 / (omega**2 - omega_c**2)
-        P += -(omega_p**2) / omega**2
+        S = S - omega_p**2 / (omega**2 - omega_c**2)
+        D = D + omega_c / omega * omega_p**2 / (omega**2 - omega_c**2)
+        P = P - omega_p**2 / omega**2
     return StixTensorElements(S, D, P)
 
 
+@particle_input
 @validate_quantities(B={"can_be_negative": False}, omega={"can_be_negative": False})
 def cold_plasma_permittivity_LRP(
     B: u.Quantity[u.T],
@@ -168,7 +180,9 @@ def cold_plasma_permittivity_LRP(
 
     n : (k,) `list` of `~astropy.units.Quantity`
         `list` of species density in units convertible to per cubic meter.
-        The order of the species densities should follow species.
+        The order of the species densities should follow species. The
+        density of each species can be a scalar or an array, and is
+        broadcast with ``B``, ``omega``, and the other densities.
 
     omega : `~astropy.units.Quantity`
         Electromagnetic wave frequency in rad/s.
@@ -183,6 +197,11 @@ def cold_plasma_permittivity_LRP(
 
     plasma : `~astropy.units.Quantity`
         P ("Plasma") dielectric tensor element.
+
+    Raises
+    ------
+    `ValueError`
+        If ``species`` and ``n`` have different lengths.
 
     Notes
     -----
@@ -222,15 +241,17 @@ def cold_plasma_permittivity_LRP(
     >>> P
     <Quantity -4.8903...>
     """
+    # In-place addition would prevent the sums from being broadcast when
+    # the densities have different shapes.
     L, R, P = 1, 1, 1
 
-    for s, n_s in zip(species, n, strict=False):
+    for s, n_s in zip(species, n, strict=True):
         omega_c = gyrofrequency(B=B, particle=s, signed=True)
         omega_p = plasma_frequency(n=n_s, particle=s)
 
-        L += -(omega_p**2) / (omega * (omega - omega_c))
-        R += -(omega_p**2) / (omega * (omega + omega_c))
-        P += -(omega_p**2) / omega**2
+        L = L - omega_p**2 / (omega * (omega - omega_c))
+        R = R - omega_p**2 / (omega * (omega + omega_c))
+        P = P - omega_p**2 / omega**2
     return RotatingTensorElements(L, R, P)
 
 
