@@ -43,7 +43,3 @@ rules:
 # decide that a potential security vulnerability does not necessitate a
 # fix, append a comment like `# zizmor: ignore[unpinned-uses]` to the
 # line or set the appropriate configuration options above.
-
-  use-trusted-publishing:
-    ignore:
-    - publish-to-pypi.yml:38:7
