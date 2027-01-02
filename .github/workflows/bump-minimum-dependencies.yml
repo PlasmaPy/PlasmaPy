@@ -9,6 +9,7 @@ permissions: {}
 
 jobs:
   bump:
+    name: Bump minimum dependencies
     runs-on: ubuntu-latest
     if: github.repository == 'PlasmaPy/PlasmaPy'
 

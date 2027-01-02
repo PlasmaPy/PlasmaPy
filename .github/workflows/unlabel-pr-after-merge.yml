@@ -1,6 +1,6 @@
 # Remove labels after a pull request has been merged.
 
-name: Close PR
+name: Remove labels from merged pull requests
 
 on:
   # Pull requests from forks get a read-only token with `pull_request`, so
@@ -13,6 +13,7 @@ permissions: {}  # disable all GitHub permissions for the workflow
 
 jobs:
   remove-labels:
+    name: Remove labels after merge
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write  # to remove labels

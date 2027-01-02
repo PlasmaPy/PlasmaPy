@@ -13,6 +13,7 @@ permissions: {}  # disable all GitHub permissions for the workflow
 
 jobs:
   labeler:
+    name: Add labels
     permissions:
       contents: read
       pull-requests: write  # to add labels
