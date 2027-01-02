@@ -3,6 +3,8 @@
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.constants.si import k_B
+from astropy.tests.helper import assert_quantity_allclose
 
 from plasmapy.formulary.speeds import Alfven_speed, cs_, ion_sound_speed, va_
 from plasmapy.particles.exceptions import InvalidIonError, InvalidParticleError
@@ -442,3 +444,39 @@ class Test_Ion_Sound_Speed:
 
     def test_handle_nparrays(self) -> None:
         assert_can_handle_nparray(ion_sound_speed)
+
+    @pytest.mark.parametrize(
+        ("ion", "Z", "mass_numb", "expected_ion"),
+        [
+            ("H", 1, 2, "D+"),
+            ("H+", None, 3, "T+"),
+            ("He", 2, 3, "He-3 2+"),
+            ("Fe", 3, 56, "Fe-56 3+"),
+        ],
+    )
+    def test_mass_numb(self, ion, Z, mass_numb, expected_ion) -> None:
+        """Test that ``mass_numb`` sets the isotope used for the ion mass."""
+        T_e = 1.3e6 * u.K
+        T_i = 0.7e6 * u.K
+        isotope = Particle(expected_ion)
+
+        # non-dispersive limit with the default gamma_e = 1 and gamma_i = 3
+        expected = np.sqrt(
+            k_B * (isotope.charge_number * T_e + 3 * T_i) / isotope.mass
+        ).to(u.m / u.s)
+
+        actual = ion_sound_speed(T_e, T_i, ion, Z=Z, mass_numb=mass_numb)
+
+        assert_quantity_allclose(actual, expected, rtol=1e-12)
+
+    @pytest.mark.parametrize(
+        ("ion", "mass_numb", "exception"),
+        [
+            ("D+", 3, InvalidParticleError),
+            ("H+", 2.5, TypeError),
+        ],
+    )
+    def test_mass_numb_raises(self, ion, mass_numb, exception) -> None:
+        """Test that conflicting or non-integer mass numbers are rejected."""
+        with pytest.raises(exception):
+            ion_sound_speed(T_e, T_i, ion, mass_numb=mass_numb)
