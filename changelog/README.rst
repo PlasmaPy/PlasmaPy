@@ -108,10 +108,14 @@ Changelog guidelines
   titles, such as those that contain "fix typo".
 
 * Changelog entries are not required for pull requests that only change
-  files in the :file:`.github` directory and files with instructions for
-  AI agents, such as :file:`AGENTS.md` and :file:`CLAUDE.md`. An entry may
-  still be included, such as when adding a new workflow. These pull
-  requests do not need a label.
+  files in the :file:`.github` directory, repository configuration files,
+  and files with instructions for AI agents, such as :file:`AGENTS.md` and
+  :file:`CLAUDE.md`. The configuration files include
+  :file:`.pre-commit-config.yaml`, :file:`.readthedocs.yml`,
+  :file:`CITATION.cff`, :file:`CODEOWNERS`, and :file:`uv.lock`, but not
+  :file:`pyproject.toml` or :file:`noxfile.py`. An entry may still be
+  included, such as when adding a new workflow. These pull requests do not
+  need a label.
 
 * Package maintainers can add these labels to a pull request to change how
   its changelog entries are checked:

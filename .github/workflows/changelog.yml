@@ -3,10 +3,10 @@
 # The verification is skipped if either of the `no changelog entry needed`
 # or `skip changelog checks` labels have been applied, or if the title of
 # the pull request shows that it is an automated or minor change, or if
-# only files in .github/ and instructions for AI agents are changed. The
-# checks are defined in .github/scripts/check_changelog_entry.py. After
-# changing that script, run its tests with
-# `uv run pytest .github/scripts/tests`.
+# only files in .github/, repository configuration files, and instructions
+# for AI agents are changed. The checks are defined in
+# .github/scripts/check_changelog_entry.py. After changing that script, run
+# its tests with `uv run pytest .github/scripts/tests`.
 #
 # Any changelog entries are still checked if a pull request has the
 # `no changelog entry needed` label. The `needs changelog entry` label

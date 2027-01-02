@@ -7,8 +7,8 @@ it changes from GitHub. The script then does the following:
 
 #. Pass if the author is an excluded bot or the pull request has the "skip
    changelog checks" label.
-#. Pass if the pull request only changes files in :file:`.github` and
-   instructions for AI agents.
+#. Pass if the pull request only changes files in :file:`.github`, repository
+   configuration files, and instructions for AI agents.
 #. Pass if there is no changelog entry and the title matches a pattern for
    minor or automated changes, such as "fix typo".
 #. Otherwise, check that there is at least one changelog entry, and that the
@@ -77,13 +77,18 @@ TITLE_PATTERNS = (
     r"upgrade uv\.lock",
 )
 
-# Pull requests that only change files in .github/ and files with instructions
-# for AI agents do not need a changelog entry, unless they have the "needs
-# changelog entry" label.
+# Pull requests that only change files in .github/, repository configuration
+# files in the top-level directory, and files with instructions for AI agents
+# do not need a changelog entry, unless they have the "needs changelog entry"
+# label. pyproject.toml and noxfile.py are not included, because changes to them
+# can affect users or contributors.
 EXEMPT_FILES_PATTERN = (
     r"\.github/.*"
     r"|(.*/)?(AGENTS|CLAUDE|GEMINI)\.md"
     r"|\.(agents|claude|codex|cursor|gemini)/.*"
+    r"|\.(editorconfig|git-blame-ignore-revs|gitattributes|gitignore|mailmap)"
+    r"|\.pre-commit-config\.yaml|\.readthedocs\.yml|_typos\.toml|codecov\.yml"
+    r"|CITATION\.cff|CODEOWNERS|uv\.lock"
 )
 
 GUIDE_URL = (
