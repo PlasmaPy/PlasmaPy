@@ -1,0 +1,3 @@
+Pull requests that only change files in the :file:`.github` directory and
+repository configuration files, such as :file:`.pre-commit-config.yaml` and
+:file:`CITATION.cff`, no longer need a changelog entry.

@@ -7,18 +7,19 @@ it changes from GitHub. The script then does the following:
 
 #. Pass if the author is an excluded bot or the pull request has the "skip
    changelog checks" label.
-#. Pass if the pull request only changes instructions for AI agents.
+#. Pass if the pull request only changes files in :file:`.github`, repository
+   configuration files, and instructions for AI agents.
 #. Pass if there is no changelog entry and the title matches a pattern for
    minor or automated changes, such as "fix typo".
 #. Otherwise, check that there is at least one changelog entry, and that the
    name of each entry has the pull request number and a type of change from
    the towncrier configuration in :file:`pyproject.toml`. If the pull request
-   has the "no changelog entry needed" label, check instead that there are no
-   entries. The contents of entries are not checked.
+   has the "no changelog entry needed" label, pass if there are no entries.
+   The contents of entries are not checked.
 
-The "needs changelog entry" label turns off steps 2 and 3. If a check fails,
-the script prints an error message that is shown on GitHub and exits with a
-status of 1.
+The "needs changelog entry" label turns off steps 2 and 3, and overrides the
+"no changelog entry needed" label. If a check fails, the script prints an
+error message that is shown on GitHub and exits with a status of 1.
 
 This script must be run from the top-level directory of the repository. It
 needs the GitHub CLI to be authenticated (e.g., with ``GH_TOKEN``), and
@@ -76,13 +77,18 @@ TITLE_PATTERNS = (
     r"upgrade uv\.lock",
 )
 
-# Pull requests that only change files with instructions for AI agents do
-# not need a changelog entry, unless they have the "needs changelog entry"
-# label.
-AGENT_FILES_PATTERN = (
-    r"(.*/)?(AGENTS|CLAUDE|GEMINI)\.md"
+# Pull requests that only change files in .github/, repository configuration
+# files in the top-level directory, and files with instructions for AI agents
+# do not need a changelog entry, unless they have the "needs changelog entry"
+# label. pyproject.toml and noxfile.py are not included, because changes to them
+# can affect users or contributors.
+EXEMPT_FILES_PATTERN = (
+    r"\.github/.*"
+    r"|(.*/)?(AGENTS|CLAUDE|GEMINI)\.md"
     r"|\.(agents|claude|codex|cursor|gemini)/.*"
-    r"|\.github/(copilot-instructions\.md|instructions/.*)"
+    r"|\.(editorconfig|git-blame-ignore-revs|gitattributes|gitignore|mailmap)"
+    r"|\.pre-commit-config\.yaml|\.readthedocs\.yml|_typos\.toml|codecov\.yml"
+    r"|CITATION\.cff|CODEOWNERS|uv\.lock"
 )
 
 GUIDE_URL = (
@@ -98,12 +104,12 @@ def title_needs_no_entry(title: str, labels: Collection[str]) -> bool:
     )
 
 
-def only_changes_agent_files(paths: Collection[str], labels: Collection[str]) -> bool:
-    """Check if all of the changed files are instructions for AI agents."""
+def only_changes_exempt_files(paths: Collection[str], labels: Collection[str]) -> bool:
+    """Check if none of the changed files need a changelog entry."""
     return (
         NEEDS_ENTRY_LABEL not in labels
         and bool(paths)
-        and all(re.fullmatch(AGENT_FILES_PATTERN, path) for path in paths)
+        and all(re.fullmatch(EXEMPT_FILES_PATTERN, path) for path in paths)
     )
 
 
@@ -143,21 +149,9 @@ def find_problems(
     """
     entries = get_entries(files)
 
-    if NO_ENTRY_LABEL in labels:
-        if NEEDS_ENTRY_LABEL in labels:
-            return [
-                f"Remove either the {NO_ENTRY_LABEL!r} or {NEEDS_ENTRY_LABEL!r} label."
-            ]
-        if entries:
-            return [
-                (
-                    f"The {NO_ENTRY_LABEL!r} label is set, but there are changelog "
-                    f"entries: {', '.join(entries)}"
-                )
-            ]
-        return []
-
     if not entries:
+        if NO_ENTRY_LABEL in labels and NEEDS_ENTRY_LABEL not in labels:
+            return []
         return ["No changelog entry was found."]
 
     problems = []
@@ -242,8 +236,8 @@ def main() -> None:
     # Include deleted files and the former names of renamed files.
     paths = {file["filename"] for file in changes}
     paths |= {file.get("previous_filename", file["filename"]) for file in changes}
-    if only_changes_agent_files(paths, labels):
-        print("No changelog entry is needed for changes to agent instructions.")
+    if only_changes_exempt_files(paths, labels):
+        print("No changelog entry is needed for the files that were changed.")
         return
 
     # Validate any changelog entries, even if the title shows that none is needed.
