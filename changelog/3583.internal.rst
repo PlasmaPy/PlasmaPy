@@ -1,0 +1,3 @@
+Pull requests that only change files in the :file:`.github` directory no longer
+need a changelog entry, and are automatically given the "no changelog entry
+needed" label.
