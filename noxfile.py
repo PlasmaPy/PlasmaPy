@@ -775,6 +775,7 @@ def zizmor(session: nox.Session) -> None:
         session.log(ZIZMOR_TROUBLESHOOTING_MESSAGE)
 
     options = [
+        "--persona=pedantic",
         "--show-audit-urls=always",
     ]
 
