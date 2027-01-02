@@ -95,6 +95,13 @@ def test_title_needs_no_entry(title, labels, expected) -> None:
         (["AGENTS.md", "CLAUDE.md", "GEMINI.md", ".gemini/settings.json"], [], True),
         (["docs/AGENTS.md", ".claude/skills/example/SKILL.md"], [], True),
         ([".github/copilot-instructions.md"], [], True),
+        ([".github/labeler.yml", ".github/workflows/ci.yml"], [], True),
+        ([".github/workflows/ci.yml", "AGENTS.md"], [], True),
+        ([".github/workflows/ci.yml"], ["needs changelog entry"], False),
+        ([".github/workflows/ci.yml", "noxfile.py"], [], False),
+        ([".github/workflows/ci.yml", "changelog/1198.internal.rst"], [], False),
+        (["docs/.github/example.yml"], [], False),
+        ([".github_example/ci.yml"], [], False),
         (["AGENTS.md"], ["needs changelog entry"], False),
         (["AGENTS.md", "noxfile.py"], [], False),
         (["AGENTS.md", "changelog/1198.doc.rst"], [], False),
@@ -102,8 +109,8 @@ def test_title_needs_no_entry(title, labels, expected) -> None:
         ([], [], False),
     ],
 )
-def test_only_changes_agent_files(paths, labels, expected) -> None:
-    assert script.only_changes_agent_files(paths, labels) is expected
+def test_only_changes_exempt_files(paths, labels, expected) -> None:
+    assert script.only_changes_exempt_files(paths, labels) is expected
 
 
 @pytest.fixture
@@ -171,9 +178,23 @@ def test_main_passes_for_title(run_main, capsys) -> None:
     assert "The title shows" in capsys.readouterr().out
 
 
-def test_main_passes_for_agent_files(run_main, capsys) -> None:
-    run_main([("AGENTS.md", "modified"), ("CLAUDE.md", "removed")])
-    assert "agent instructions" in capsys.readouterr().out
+@pytest.mark.parametrize(
+    "files",
+    [
+        [("AGENTS.md", "modified"), ("CLAUDE.md", "removed")],
+        [(".github/labeler.yml", "modified"), (".github/old.yml", "removed")],
+    ],
+)
+def test_main_passes_for_exempt_files(run_main, capsys, files) -> None:
+    run_main(files)
+    assert "No changelog entry is needed for the files" in capsys.readouterr().out
+
+
+def test_main_validates_entry_with_github_files(run_main) -> None:
+    with pytest.raises(SystemExit):
+        run_main(
+            [(".github/labeler.yml", "modified"), ("changelog/1.doc.rst", "added")]
+        )
 
 
 def test_main_needs_entry_if_other_file_is_deleted(run_main) -> None:

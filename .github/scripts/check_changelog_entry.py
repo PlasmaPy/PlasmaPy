@@ -7,7 +7,8 @@ it changes from GitHub. The script then does the following:
 
 #. Pass if the author is an excluded bot or the pull request has the "skip
    changelog checks" label.
-#. Pass if the pull request only changes instructions for AI agents.
+#. Pass if the pull request only changes files in :file:`.github` and
+   instructions for AI agents.
 #. Pass if there is no changelog entry and the title matches a pattern for
    minor or automated changes, such as "fix typo".
 #. Otherwise, check that there is at least one changelog entry, and that the
@@ -76,13 +77,14 @@ TITLE_PATTERNS = (
     r"upgrade uv\.lock",
 )
 
-# Pull requests that only change files with instructions for AI agents do
-# not need a changelog entry, unless they have the "needs changelog entry"
-# label.
-AGENT_FILES_PATTERN = (
-    r"(.*/)?(AGENTS|CLAUDE|GEMINI)\.md"
+# Pull requests that only change files in .github/ and files with instructions
+# for AI agents do not need a changelog entry, unless they have the "needs
+# changelog entry" label. The labeler rule for the "no changelog entry needed"
+# label in .github/labeler.yml also covers .github/.
+EXEMPT_FILES_PATTERN = (
+    r"\.github/.*"
+    r"|(.*/)?(AGENTS|CLAUDE|GEMINI)\.md"
     r"|\.(agents|claude|codex|cursor|gemini)/.*"
-    r"|\.github/(copilot-instructions\.md|instructions/.*)"
 )
 
 GUIDE_URL = (
@@ -98,12 +100,12 @@ def title_needs_no_entry(title: str, labels: Collection[str]) -> bool:
     )
 
 
-def only_changes_agent_files(paths: Collection[str], labels: Collection[str]) -> bool:
-    """Check if all of the changed files are instructions for AI agents."""
+def only_changes_exempt_files(paths: Collection[str], labels: Collection[str]) -> bool:
+    """Check if none of the changed files need a changelog entry."""
     return (
         NEEDS_ENTRY_LABEL not in labels
         and bool(paths)
-        and all(re.fullmatch(AGENT_FILES_PATTERN, path) for path in paths)
+        and all(re.fullmatch(EXEMPT_FILES_PATTERN, path) for path in paths)
     )
 
 
@@ -242,8 +244,8 @@ def main() -> None:
     # Include deleted files and the former names of renamed files.
     paths = {file["filename"] for file in changes}
     paths |= {file.get("previous_filename", file["filename"]) for file in changes}
-    if only_changes_agent_files(paths, labels):
-        print("No changelog entry is needed for changes to agent instructions.")
+    if only_changes_exempt_files(paths, labels):
+        print("No changelog entry is needed for the files that were changed.")
         return
 
     # Validate any changelog entries, even if the title shows that none is needed.

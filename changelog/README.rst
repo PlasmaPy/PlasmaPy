@@ -108,8 +108,9 @@ Changelog guidelines
   titles, such as those that contain "fix typo".
 
 * Changelog entries are not required for pull requests that only change
-  files with instructions for AI agents, such as :file:`AGENTS.md` and
-  :file:`CLAUDE.md`.
+  files in the :file:`.github` directory and files with instructions for
+  AI agents, such as :file:`AGENTS.md` and :file:`CLAUDE.md`. An entry may
+  still be included, such as when adding a new workflow.
 
 * Use the past tense to describe the change, and the present tense to
   describe how the functionality currently works.
