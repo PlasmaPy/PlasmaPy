@@ -79,8 +79,7 @@ TITLE_PATTERNS = (
 
 # Pull requests that only change files in .github/ and files with instructions
 # for AI agents do not need a changelog entry, unless they have the "needs
-# changelog entry" label. The labeler rule for the "no changelog entry needed"
-# label in .github/labeler.yml also covers .github/.
+# changelog entry" label.
 EXEMPT_FILES_PATTERN = (
     r"\.github/.*"
     r"|(.*/)?(AGENTS|CLAUDE|GEMINI)\.md"
@@ -146,9 +145,6 @@ def find_problems(
     entries = get_entries(files)
 
     if not entries:
-        # The labeler adds the "no changelog entry needed" label automatically
-        # and does not remove it, so the label may be outdated. It is ignored if
-        # there are entries or the "needs changelog entry" label was added.
         if NO_ENTRY_LABEL in labels and NEEDS_ENTRY_LABEL not in labels:
             return []
         return ["No changelog entry was found."]
