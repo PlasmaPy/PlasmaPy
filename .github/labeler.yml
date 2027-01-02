@@ -100,6 +100,14 @@ notebooks:
       - '.jupyter/**'
       - 'docs/source/notebooks/**'
 
+# Apply this label only if all of the changed files are in .github/. Keep this
+# rule consistent with EXEMPT_FILES_PATTERN in
+# .github/scripts/check_changelog_entry.py.
+'no changelog entry needed':
+  - changed-files:
+    - any-glob-to-all-files:
+      - '.github/**'
+
 nox:
   - changed-files:
     - any-glob-to-any-file:
