@@ -197,6 +197,8 @@ def ion_sound_speed(  # noqa: PLR0917
     gamma_e: float = 1,
     gamma_i: float = 3,
     Z=None,
+    *,
+    mass_numb: int | None = None,
 ) -> u.Quantity[u.m / u.s]:
     r"""
     Return the ion sound speed for an electron-ion plasma.
@@ -250,8 +252,9 @@ def ion_sound_speed(  # noqa: PLR0917
         is used. This is effectively an average ion sound speed for the
         plasma where multiple charge states are present.
 
-    mass_numb : positive integer, optional
-        The mass number of an isotope corresponding to ``ion``.
+    mass_numb : positive integer, |keyword-only|, optional
+        The mass number of an isotope corresponding to ``ion``, if not
+        provided in ``ion``.
 
     Returns
     -------
@@ -348,6 +351,8 @@ def ion_sound_speed(  # noqa: PLR0917
     <Quantity 203155... m / s>
     >>> ion_sound_speed(T_e=500 * u.eV, T_i=200 * u.eV, n_e=n, k=k_1, ion="D+")
     <Quantity 229585... m / s>
+    >>> ion_sound_speed(T_e=500 * u.eV, T_i=200 * u.eV, ion="H", Z=1, mass_numb=2)
+    <Quantity 229586... m / s>
     """
     for gamma, species in zip([gamma_e, gamma_i], ["electrons", "ions"], strict=False):
         if not isinstance(gamma, Real):

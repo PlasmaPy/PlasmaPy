@@ -1,0 +1,3 @@
+Added ``mass_numb`` as a keyword-only parameter of
+`~plasmapy.formulary.speeds.ion_sound_speed`. The parameter was already
+described in the docstring, but providing it raised a `TypeError`.
