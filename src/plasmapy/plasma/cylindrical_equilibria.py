@@ -26,6 +26,19 @@ class ForceFreeFluxRope:
     is a cylindrically symmetric force-free equilibrium which is often used
     to approximate the magnetic structure of interplanetary coronal mass
     ejections (ICMEs).
+
+    Examples
+    --------
+    >>> import astropy.units as u
+    >>> from plasmapy.plasma import ForceFreeFluxRope
+    >>> flux_rope = ForceFreeFluxRope(B0=2 * u.T, alpha=3 / u.m)
+    >>> r = [0, 5] * u.m
+    >>> flux_rope.B_z(r)
+    <Quantity [ 2.        , -0.02844895] T>
+    >>> flux_rope.B_theta(r)
+    <Quantity [0.        , 0.41020808] T>
+    >>> flux_rope.B_magnitude(r)
+    <Quantity [2.       , 0.4111934] T>
     """
 
     def __init__(self, B0, alpha: float) -> None:
