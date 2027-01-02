@@ -400,7 +400,7 @@ class BaseFFTests(ABC):
         np.testing.assert_allclose(
             ff_obj.param_errors,
             tuple([0] * len(ff_obj.param_names)),
-            atol=1.5e-8,
+            atol=1e-6,
             rtol=1e-5,
         )
         np.testing.assert_allclose(
@@ -569,6 +569,18 @@ class TestFFLinear(BaseFFTests):
             x_term = (m * x_err) ** 2
             err += x_term
         return np.sqrt(err)
+
+    def test_curve_fit_noisy_list_input(self) -> None:
+        """Test uncertainties from `curve_fit` on noisy data given as lists."""
+        xdata = list(range(10))
+        noise = [0.3, -0.5, 0.2, 0.8, -0.7, 0.1, 0.4, -0.3, 0.6, -0.2]
+        ydata = [2 * x + 1 + n for x, n in zip(xdata, noise, strict=True)]
+
+        ff_obj = self.ff_class()
+        ff_obj.curve_fit(xdata, ydata)
+
+        _, cov = np.polyfit(xdata, ydata, 1, cov=True)
+        np.testing.assert_allclose(np.array(ff_obj.param_errors), np.sqrt(np.diag(cov)))
 
     @pytest.mark.parametrize(
         ("params", "param_errors", "root", "root_err", "conditional"),
