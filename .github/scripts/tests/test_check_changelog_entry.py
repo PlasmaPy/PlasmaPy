@@ -35,6 +35,11 @@ _TYPES = ["feature", "doc", "bugfix"]
         ([], ["changelog/1198.doc.rst", "changelog/README.rst"]),
         (["needs changelog entry"], ["changelog/1198.doc.rst"]),
         (["no changelog entry needed"], ["changelog/README.rst"]),
+        (["no changelog entry needed"], ["changelog/1198.doc.rst"]),
+        (
+            ["no changelog entry needed", "needs changelog entry"],
+            ["changelog/1198.doc.rst"],
+        ),
     ],
 )
 def test_no_problems(labels, files) -> None:
@@ -55,8 +60,12 @@ def test_no_problems(labels, files) -> None:
         ([], ["changelog/1198.doc.md"], "not a valid name"),
         ([], ["changelog/1198.rst"], "not a valid name"),
         ([], ["changelog/1198.doc.rst", "changelog/1198.x.rst"], "invalid type"),
-        (["no changelog entry needed"], ["changelog/1198.doc.rst"], "label is set"),
-        (["no changelog entry needed", "needs changelog entry"], [], "Remove either"),
+        (["no changelog entry needed"], ["changelog/1199.doc.rst"], "does not begin"),
+        (
+            ["no changelog entry needed", "needs changelog entry"],
+            [],
+            "No changelog entry",
+        ),
     ],
 )
 def test_problems(labels, files, expected) -> None:

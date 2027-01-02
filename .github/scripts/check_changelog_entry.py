@@ -14,12 +14,12 @@ it changes from GitHub. The script then does the following:
 #. Otherwise, check that there is at least one changelog entry, and that the
    name of each entry has the pull request number and a type of change from
    the towncrier configuration in :file:`pyproject.toml`. If the pull request
-   has the "no changelog entry needed" label, check instead that there are no
-   entries. The contents of entries are not checked.
+   has the "no changelog entry needed" label, pass if there are no entries.
+   The contents of entries are not checked.
 
-The "needs changelog entry" label turns off steps 2 and 3. If a check fails,
-the script prints an error message that is shown on GitHub and exits with a
-status of 1.
+The "needs changelog entry" label turns off steps 2 and 3, and overrides the
+"no changelog entry needed" label. If a check fails, the script prints an
+error message that is shown on GitHub and exits with a status of 1.
 
 This script must be run from the top-level directory of the repository. It
 needs the GitHub CLI to be authenticated (e.g., with ``GH_TOKEN``), and
@@ -145,21 +145,12 @@ def find_problems(
     """
     entries = get_entries(files)
 
-    if NO_ENTRY_LABEL in labels:
-        if NEEDS_ENTRY_LABEL in labels:
-            return [
-                f"Remove either the {NO_ENTRY_LABEL!r} or {NEEDS_ENTRY_LABEL!r} label."
-            ]
-        if entries:
-            return [
-                (
-                    f"The {NO_ENTRY_LABEL!r} label is set, but there are changelog "
-                    f"entries: {', '.join(entries)}"
-                )
-            ]
-        return []
-
     if not entries:
+        # The labeler adds the "no changelog entry needed" label automatically
+        # and does not remove it, so the label may be outdated. It is ignored if
+        # there are entries or the "needs changelog entry" label was added.
+        if NO_ENTRY_LABEL in labels and NEEDS_ENTRY_LABEL not in labels:
+            return []
         return ["No changelog entry was found."]
 
     problems = []

@@ -7,6 +7,10 @@
 # checks are defined in .github/scripts/check_changelog_entry.py. After
 # changing that script, run its tests with
 # `uv run pytest .github/scripts/tests`.
+#
+# Any changelog entries are still checked if a pull request has the
+# `no changelog entry needed` label. The `needs changelog entry` label
+# overrides that label.
 
 name: Changelog
 
