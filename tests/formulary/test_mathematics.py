@@ -1,5 +1,6 @@
 """Tests for the mathematics.py module."""
 
+import astropy.units as u
 import numpy as np
 import pytest
 from numpy.typing import NDArray
@@ -70,3 +71,54 @@ def test_rot_a_to_b_antiparallel_should_be_180_degrees() -> None:
     angle = rotation_angle_degrees(R)
 
     assert angle > 179.9, f"Rotation angle too small: {angle} degrees"
+
+
+_x = np.array([-2.5, 0.5, 3.0])
+
+
+@pytest.mark.parametrize(
+    ("x", "j", "expected"),
+    [
+        # Use the analytic solutions F_0(x) = ln(1 + exp(x)) and
+        # F_{-1}(x) = 1 / (1 + exp(-x)).
+        (0.5, np.array([0, -1]), [np.log1p(np.exp(0.5)), 1 / (1 + np.exp(-0.5))]),
+        (_x, 0, np.log1p(np.exp(_x))),
+        (_x, np.array([0, 0, 0]), np.log1p(np.exp(_x))),
+        (_x, np.array([[0], [-1]]), [np.log1p(np.exp(_x)), 1 / (1 + np.exp(-_x))]),
+        (_x * u.dimensionless_unscaled, 0, np.log1p(np.exp(_x))),
+        (100 * _x * u.percent, 0, np.log1p(np.exp(_x))),
+        (
+            0.5,
+            [0, -1] * u.dimensionless_unscaled,
+            [np.log1p(np.exp(0.5)), 1 / (1 + np.exp(-0.5))],
+        ),
+        (np.array(0.5), np.array(0), np.log1p(np.exp(0.5))),
+    ],
+)
+def test_fermi_integral_arrays(x, j, expected) -> None:
+    """Test ``Fermi_integral`` with arrays and dimensionless quantities."""
+    result = mathematics.Fermi_integral(x, j)
+    assert type(result) is np.ndarray
+    assert result.shape == np.shape(expected)
+    np.testing.assert_allclose(result, expected, rtol=1e-12)
+
+
+def test_fermi_integral_scalar_quantity() -> None:
+    """Test that a scalar quantity is treated as a number."""
+    result = mathematics.Fermi_integral(50 * u.percent, 0)
+    assert isinstance(result, complex)
+    assert result == mathematics.Fermi_integral(0.5, 0)
+
+
+@pytest.mark.parametrize(("x", "j"), [(2 * u.m, 0), (0, [1, 2] * u.s)])
+def test_fermi_integral_invalid_units(x, j) -> None:
+    """Test that quantities must be dimensionless."""
+    with pytest.raises(u.UnitsError):
+        mathematics.Fermi_integral(x, j)
+
+
+@pytest.mark.parametrize(("x", "j"), [("wrong", 0), (0, "wrong")])
+def test_fermi_integral_invalid_type(x, j) -> None:
+    """Test that arguments must be numbers or arrays."""
+    with pytest.raises(TypeError, match="Improper type"):
+        mathematics.Fermi_integral(x, j)

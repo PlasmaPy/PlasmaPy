@@ -1,0 +1,2 @@
+Enabled `~plasmapy.formulary.mathematics.Fermi_integral` to accept arrays for
+``j``, and a dimensionless `~astropy.units.Quantity` for either argument.
