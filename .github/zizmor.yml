@@ -2,6 +2,34 @@
 # files. Documentation: https://woodruffw.github.io/zizmor
 
 rules:
+
+# Disable audits from the pedantic persona that are mostly about style.
+
+  anonymous-definition:
+    disable: true
+  concurrency-limits:
+    disable: true
+  superfluous-actions:
+    disable: true
+  undocumented-permissions:
+    disable: true
+
+# Only allow the actions listed here. Before adding an action, check that
+# it is trustworthy and maintained.
+
+  forbidden-uses:
+    config:
+      allow:
+      - actions/*
+      - astral-sh/setup-uv
+      - codecov/codecov-action
+      - conda-incubator/setup-miniconda
+      - heliophysicsPy/bump-minimum-deps-action
+      - heliophysicsPy/pyhc-actions/*
+      - mamba-org/setup-micromamba
+      - peter-evans/create-pull-request
+      - pypa/gh-action-pypi-publish
+
   unpinned-uses:
     config:
       policies:
