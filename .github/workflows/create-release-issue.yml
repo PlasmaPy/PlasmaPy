@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      issues: write
+      issues: write  # to create the release checklist issue
 
     steps:
     - name: Checkout code

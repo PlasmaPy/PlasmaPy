@@ -28,7 +28,7 @@ jobs:
       github.event_name == 'pull_request' &&
       (github.event.action != 'labeled' || github.event.label.name == 're-execute notebooks')
     permissions:
-      pull-requests: read
+      pull-requests: read  # to list the changed files
     outputs:
       execute: ${{ steps.check.outputs.execute }}
 

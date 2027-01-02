@@ -15,7 +15,7 @@ jobs:
     if: "!contains(fromJSON('[''namurphy'', ''rocco8773'', ''dependabot[bot]'', ''plasmapy-requirements-bot[bot]'', ''pre-commit-ci[bot]'']'), github.event.pull_request.user.login)"
     runs-on: ubuntu-latest
     permissions:
-      pull-requests: write
+      pull-requests: write  # to post the welcome message
 
     steps:
 
