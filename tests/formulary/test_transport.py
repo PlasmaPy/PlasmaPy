@@ -621,18 +621,18 @@ class Test_classical_transport:
             ],
             "electron viscosity": [
                 7.51661800e-02,
-                5.23617668e-21,
-                2.09447067e-20,
-                1.61841341e-11,
-                3.23682681e-11,
+                1.65887381e-11,
+                6.63549521e-11,
+                9.10938371e-07,
+                1.82187674e-06,
             ],
             "ion thermal conductivity": [1.41709276e05, 4.20329493e-02, 6.90323924e01],
             "ion viscosity": [
-                8.43463595e00,
-                8.84513731e-13,
-                3.53805159e-12,
-                2.54483240e-06,
-                5.08966116e-06,
+                8.43463585e00,
+                1.52689934e-06,
+                6.10759162e-06,
+                3.34358292e-03,
+                6.68716105e-03,
             ],
         }.items(),
     )
@@ -1343,3 +1343,46 @@ def test__nondim_visc_i_ji_held(hall, Z, mu, theta: float, index, expected) -> N
     kappa_hat = _nondim_visc_i_ji_held(hall, Z, mu, theta)
     kappa_check = expected
     np.testing.assert_allclose(kappa_hat[index], kappa_check, rtol=2e-2, atol=1e-8)
+
+
+@pytest.mark.parametrize("B", [1e-6, 1e-3, 1] * u.T)
+def test_viscosity_magnetic_field_dependence(B) -> None:
+    """
+    Test that the viscosities depend on the Hall parameter as in
+    :cite:t:`braginskii:1965`.
+    """
+    ct = ClassicalTransport(
+        T_e=1e6 * u.K,
+        n_e=1e19 / u.m**3,
+        T_i=1e6 * u.K,
+        n_i=1e19 / u.m**3,
+        ion="p+",
+        B=B,
+    )
+
+    def ratios(hall, *, eta_0, c2, c0, d2, d0, a1, a0):
+        def perpendicular(x):
+            return (c2 * x**2 + c0) / (x**4 + a1 * x**2 + a0) / eta_0
+
+        def cross(x):
+            return (d2 * x**3 + d0 * x) / (x**4 + a1 * x**2 + a0) / eta_0
+
+        return [
+            1,
+            perpendicular(2 * hall),
+            perpendicular(hall),
+            cross(2 * hall),
+            cross(hall),
+        ]
+
+    eta_i = ct.ion_viscosity
+    eta_e = ct.electron_viscosity
+    expected_i = ratios(
+        ct.hall_i, eta_0=0.96, c2=1.2, c0=2.23, d2=1.0, d0=2.38, a1=4.03, a0=2.33
+    )
+    expected_e = ratios(
+        ct.hall_e, eta_0=0.733, c2=2.05, c0=8.50, d2=1.0, d0=7.91, a1=13.8, a0=11.6
+    )
+
+    assert np.allclose((eta_i / eta_i[0]).value, expected_i, rtol=1e-6, atol=0)
+    assert np.allclose((eta_e / eta_e[0]).value, expected_e, rtol=1e-6, atol=0)
