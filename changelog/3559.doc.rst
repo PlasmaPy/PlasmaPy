@@ -1,0 +1,4 @@
+Added links to `JuliaPlasma <https://github.com/JuliaPlasma>`__ and its
+`PlasmaFormulary.jl <https://github.com/JuliaPlasma/PlasmaFormulary.jl>`__
+package to the documentation home page, the Other Useful Projects page, and
+the main page for `plasmapy.formulary`.

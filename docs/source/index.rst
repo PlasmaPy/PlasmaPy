@@ -25,6 +25,10 @@ PlasmaPy is developed openly `on GitHub`_, where you can
 ideas and ask questions as `GitHub discussions`_ or during our
 |community meetings|.
 
+Community members also develop plasma software in the Julia programming
+language through the `JuliaPlasma`_ project, which includes the
+`PlasmaFormulary.jl`_ package.
+
 .. important::
 
    If you use PlasmaPy for work presented in a publication or talk,
@@ -108,3 +112,5 @@ Example notebooks
 .. _on GitHub: https://github.com/PlasmaPy/PlasmaPy
 .. _report a bug: https://github.com/PlasmaPy/PlasmaPy/issues/new?assignees=&labels=Bug&template=bug_report.yml
 .. _request a new feature: https://github.com/PlasmaPy/PlasmaPy/issues/new?assignees=&labels=Feature+request&template=feature_request.yml
+.. _JuliaPlasma: https://github.com/JuliaPlasma
+.. _PlasmaFormulary.jl: https://github.com/JuliaPlasma/PlasmaFormulary.jl
