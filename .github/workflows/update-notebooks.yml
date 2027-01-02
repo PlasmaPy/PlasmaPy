@@ -19,6 +19,7 @@ jobs:
   update-notebooks:
     name: Update example notebooks
     runs-on: ubuntu-latest
+    environment: pull-request-bot  # has the GitHub App credentials, and only allows main
     timeout-minutes: 30
     if: github.repository == 'PlasmaPy/PlasmaPy'
     permissions:
