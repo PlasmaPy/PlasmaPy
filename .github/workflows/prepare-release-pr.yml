@@ -28,6 +28,7 @@ jobs:
   create-pull-request:
     name: Create pull request
     runs-on: ubuntu-latest
+    environment: pull-request-bot  # has the GitHub App credentials, and only allows main
     permissions:
       contents: read
 
