@@ -42,7 +42,7 @@ jobs:
         persist-credentials: false
 
     - name: Install graphviz and pandoc for doc builds
-      uses: mamba-org/setup-micromamba@v3
+      uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
       with:
         create-args: graphviz pandoc -c conda-forge
         init-shell: bash powershell
@@ -51,7 +51,7 @@ jobs:
         post-cleanup: all
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v10.4.2
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         python-version: 3.14
 
