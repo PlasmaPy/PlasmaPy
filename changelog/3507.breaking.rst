@@ -1,0 +1,4 @@
+Changed `~plasmapy.formulary.collisions.lengths.impact_parameter` so that
+``bmin`` and ``bmax`` always have the shape that results from broadcasting the
+arguments. Previously, ``bmax`` could be a scalar when ``bmin`` was an array.
+Arguments with shapes that cannot be broadcast now raise a `ValueError`.
