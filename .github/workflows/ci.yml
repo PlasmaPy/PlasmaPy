@@ -26,6 +26,11 @@ on:
   - cron: 57 11 * * 1    # run shortly after uv.lock update
   workflow_dispatch:
 
+concurrency:
+  # Cancel outdated runs when a pull request is updated, but not other runs
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions: {}  # disable all GitHub permissions for the workflow
 
 env:

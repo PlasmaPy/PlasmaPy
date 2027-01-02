@@ -16,6 +16,11 @@ on:
   - cron: 27 2 1 * *
   workflow_dispatch:
 
+concurrency:
+  # Cancel outdated runs when a pull request is updated, but not other runs
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions: {}
 
 jobs:
