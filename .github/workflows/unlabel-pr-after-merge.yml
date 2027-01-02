@@ -1,6 +1,6 @@
 # Remove labels after a pull request has been merged.
 
-name: Close PR
+name: Remove labels from merged pull requests
 
 on:
   # Pull requests from forks get a read-only token with `pull_request`, so
