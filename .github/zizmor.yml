@@ -1,5 +1,9 @@
 # zizmor finds potential security vulnerabilities in GitHub workflow
-# files. Documentation: https://woodruffw.github.io/zizmor
+# files. Documentation: https://docs.zizmor.sh
+#
+# If a finding does not need to be fixed, append a comment like
+# `# zizmor: ignore[unpinned-uses]` to the line or change the settings
+# below.
 
 rules:
 
@@ -36,10 +40,3 @@ rules:
         mamba-org/setup-micromamba: ref-pin
         heliophysicsPy/pyhc-actions/*: ref-pin
         pypa/*: ref-pin
-        scientific-python/*: ref-pin
-        ts-graphviz/setup-graphviz: ref-pin
-
-# Put settings that we intend to fix later on below this line. If we
-# decide that a potential security vulnerability does not necessitate a
-# fix, append a comment like `# zizmor: ignore[unpinned-uses]` to the
-# line or set the appropriate configuration options above.
