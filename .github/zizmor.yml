@@ -46,4 +46,4 @@ rules:
 
   use-trusted-publishing:
     ignore:
-    - publish-to-pypi.yml:37:7
+    - publish-to-pypi.yml:38:7
