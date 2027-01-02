@@ -14,6 +14,7 @@ permissions: {}  # disable all GitHub permissions for the workflow
 
 jobs:
   stale:
+    name: Close dormant issues and pull requests
     runs-on: ubuntu-latest
     permissions:
       actions: write  # to save progress between runs in the cache

@@ -5,8 +5,6 @@ rules:
 
 # Disable audits from the pedantic persona that are mostly about style.
 
-  anonymous-definition:
-    disable: true
   concurrency-limits:
     disable: true
   superfluous-actions:

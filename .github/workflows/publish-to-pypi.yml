@@ -15,6 +15,7 @@ permissions:
 jobs:
 
   deploy:
+    name: Publish to PyPI
     runs-on: ubuntu-latest
 
     steps:
