@@ -1,7 +1,10 @@
 import astropy.units as u
 import numpy as np
 import pytest
+from astropy.constants import mu0
+from astropy.tests.helper import assert_quantity_allclose
 
+from plasmapy.formulary import magnetostatics
 from plasmapy.plasma.sources import plasma3d
 
 
@@ -104,4 +107,29 @@ def test_Plasma3D_derived_vars() -> None:
     assert test_plasma.alfven_speed.unit.si == u.m / u.s
     np.testing.assert_allclose(
         test_plasma.alfven_speed.value, 10.92548431, rtol=1e-5, atol=1e-8
+    )
+
+
+def test_add_multiple_magnetostatic_fields() -> None:
+    """Test that each field is added when several are provided in one call."""
+    plasma = plasma3d.Plasma3D(
+        domain_x=[1, 2] * u.m,
+        domain_y=[-3, 3] * u.m,
+        domain_z=[-1, 0, 1] * u.m,
+    )
+    origin = [0, 0, 0] * u.m
+    current_z = 2 * u.A
+    current_y = 3 * u.A
+    plasma.add_magnetostatic(
+        magnetostatics.InfiniteStraightWire([0, 0, 1], origin, current_z),
+        magnetostatics.InfiniteStraightWire([0, 1, 0], origin, current_y),
+    )
+    x, y, z = u.Quantity(plasma.grid, u.m)
+    coeff_z = mu0 * current_z / (2 * np.pi * (x**2 + y**2))
+    coeff_y = mu0 * current_y / (2 * np.pi * (x**2 + z**2))
+    expected = u.Quantity(
+        [-coeff_z * y + coeff_y * z, coeff_z * x, -coeff_y * x], unit=u.T
+    )
+    assert_quantity_allclose(
+        plasma.magnetic_field, expected, rtol=1e-12, atol=1e-20 * u.T
     )
