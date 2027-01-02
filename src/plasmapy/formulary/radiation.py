@@ -31,7 +31,7 @@ def thermal_bremsstrahlung(  # noqa: PLR0917
     T_e: u.Quantity[u.K],
     n_i: u.Quantity[u.m**-3] = None,
     ion: ParticleLike = "p+",
-    kmax: u.Quantity[u.m] = None,
+    kmax: u.Quantity[1 / u.m] = None,
 ) -> u.Quantity[u.kg * u.m**-1 * u.s**-2]:
     r"""
     Calculate the bremsstrahlung emission spectrum for a Maxwellian
@@ -81,9 +81,9 @@ def thermal_bremsstrahlung(  # noqa: PLR0917
         An instance of `~plasmapy.particles.particle_class.Particle`, or
         a string convertible to |Particle|.
 
-    kmax :  `~astropy.units.Quantity`
-        Cutoff wavenumber (convertible to radians per meter). Defaults
-        to the inverse of the electron de Broglie wavelength.
+    kmax : `~astropy.units.Quantity`, optional
+        Cutoff wavenumber in units convertible to inverse meters.
+        Defaults to the inverse of the electron de Broglie wavelength.
 
     Returns
     -------

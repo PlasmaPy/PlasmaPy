@@ -1343,3 +1343,22 @@ def test__nondim_visc_i_ji_held(hall, Z, mu, theta: float, index, expected) -> N
     kappa_hat = _nondim_visc_i_ji_held(hall, Z, mu, theta)
     kappa_check = expected
     np.testing.assert_allclose(kappa_hat[index], kappa_check, rtol=2e-2, atol=1e-8)
+
+
+def test_ClassicalTransport_uses_velocities_in_Coulomb_logarithms() -> None:
+    """Test that ``V_ei`` and ``V_ii`` are used to find the Coulomb logarithms."""
+    T = 1e6 * u.K
+    n = 1e19 / u.m**3
+    V_ei = 6e6 * u.m / u.s
+    V_ii = 2e5 * u.m / u.s
+
+    transport = ClassicalTransport(T, n, T, n, "p+", V_ei=V_ei, V_ii=V_ii)
+    default_transport = ClassicalTransport(T, n, T, n, "p+")
+
+    expected_ei = Coulomb_logarithm(T, n, ("e-", "p+"), V=V_ei)
+    expected_ii = Coulomb_logarithm(T, n, ("p+", "p+"), V=V_ii)
+    assert_quantity_allclose(transport.coulomb_log_ei, expected_ei, rtol=1e-12)
+    assert_quantity_allclose(transport.coulomb_log_ii, expected_ii, rtol=1e-12)
+
+    assert not np.isclose(transport.coulomb_log_ei, default_transport.coulomb_log_ei)
+    assert not np.isclose(transport.coulomb_log_ii, default_transport.coulomb_log_ii)
