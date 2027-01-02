@@ -15,7 +15,7 @@ jobs:
   remove-labels:
     runs-on: ubuntu-latest
     permissions:
-      pull-requests: write
+      pull-requests: write  # to remove labels
 
     steps:
 

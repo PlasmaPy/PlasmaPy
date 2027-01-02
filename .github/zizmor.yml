@@ -11,8 +11,6 @@ rules:
     disable: true
   superfluous-actions:
     disable: true
-  undocumented-permissions:
-    disable: true
 
 # Only allow the actions listed here. Before adding an action, check that
 # it is trustworthy and maintained.
